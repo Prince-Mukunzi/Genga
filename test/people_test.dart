@@ -2,54 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/providers/people_provider.dart';
-import 'package:genga/core/providers/plan_provider.dart';
 import 'package:genga/core/utils/recurrence.dart';
 
 void main() {
-  group('occurrencesBetween', () {
-    test('skips the template date and stops before the end day', () {
-      final start = DateTime(2026, 1, 31);
-      final result = occurrencesBetween(
-        start,
-        'monthly',
-        DateTime(2026, 1, 1),
-        DateTime(2026, 4, 30),
-      );
-      expect(result, [
-        DateTime(2026, 2, 28),
-        DateTime(2026, 3, 31),
-      ]);
-    });
-
-    test('weekly bills land several times in one window', () {
-      final result = occurrencesBetween(
-        DateTime(2026, 11, 2),
-        'weekly',
-        DateTime(2026, 11, 10),
-        DateTime(2026, 11, 30),
-      );
-      expect(result.map((d) => d.day), [16, 23]);
-    });
-  });
-
-  group('nextPayday', () {
-    test('later this month when the day has not passed', () {
-      expect(nextPayday(25, DateTime(2026, 11, 18)), DateTime(2026, 11, 25));
-    });
-
-    test('rolls to next month on and after payday', () {
-      expect(nextPayday(18, DateTime(2026, 11, 18)), DateTime(2026, 12, 18));
-    });
-
-    test('clamps the 31st to short months', () {
-      expect(nextPayday(31, DateTime(2027, 2, 3)), DateTime(2027, 2, 28));
-    });
-
-    test('falls back to the first of next month', () {
-      expect(nextPayday(null, DateTime(2026, 11, 18)), DateTime(2026, 12, 1));
-    });
-  });
-
   group('GroupView', () {
     final members = [
       for (var i = 0; i < 3; i++)

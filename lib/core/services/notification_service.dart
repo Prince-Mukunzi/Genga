@@ -25,10 +25,8 @@ class DueReminder {
 }
 
 class NotificationService {
-  static const _legacyDailyId = 9999;
-  static const _dailyId = 9900;
+  static const _dailyId = 9999;
   static const _weeklyId = 9998;
-  static const _dailyDays = 7;
   static const _dueIdBase = 100000;
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -106,32 +104,22 @@ class NotificationService {
     return true;
   }
 
-  /// Tonight's reminder carries today's numbers; the following days get the
-  /// generic nudge. One-shots instead of a repeating schedule because the
-  /// text changes daily. Rescheduled whenever the ledger changes.
-  Future<void> scheduleDailyClose({
+  Future<void> scheduleDailyReminder({
     required int hour,
     required int minute,
-    required String title,
-    required String body,
   }) async {
     await init();
-    await cancelDailyReminder();
-    final first = _nextAt(hour: hour, minute: minute);
-    final isTonight = first.day == tz.TZDateTime.now(tz.local).day;
-    for (var i = 0; i < _dailyDays; i++) {
-      final custom = i == 0 && isTonight;
-      await _plugin.zonedSchedule(
-        _dailyId + i,
-        custom ? title : 'Log today\'s spending',
-        custom ? body : 'Takes ten seconds. Your future self will thank you.',
-        first.add(Duration(days: i)),
-        _details('reminders', 'Daily reminder'),
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      );
-    }
+    await _plugin.zonedSchedule(
+      _dailyId,
+      'Log today\'s spending',
+      'Takes ten seconds. Your future self will thank you.',
+      _nextAt(hour: hour, minute: minute),
+      _details('reminders', 'Daily reminder'),
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
   }
 
   Future<void> scheduleWeeklySummary() async {
@@ -175,10 +163,7 @@ class NotificationService {
 
   Future<void> cancelDailyReminder() async {
     await init();
-    await _plugin.cancel(_legacyDailyId);
-    for (var i = 0; i < _dailyDays; i++) {
-      await _plugin.cancel(_dailyId + i);
-    }
+    await _plugin.cancel(_dailyId);
   }
 
   Future<void> cancelWeeklySummary() async {

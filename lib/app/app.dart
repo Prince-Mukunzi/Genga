@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/core/providers/database_provider.dart';
-import 'package:genga/core/providers/plan_provider.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/core/services/invite_link_service.dart';
@@ -213,12 +212,6 @@ class _GengaAppState extends ConsumerState<GengaApp>
   @override
   Widget build(BuildContext context) {
     final goRouter = ref.watch(routerProvider);
-    ref.listen(
-      safeToSpendProvider.select(
-        (p) => (p.spentToday.round(), p.leftToday.round()),
-      ),
-      (_, _) => ref.read(preferencesProvider.notifier).refreshDailyClose(),
-    );
 
     return CupertinoApp.router(
       debugShowCheckedModeBanner: false,

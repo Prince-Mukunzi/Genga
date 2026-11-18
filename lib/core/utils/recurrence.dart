@@ -18,24 +18,6 @@ DateTime nextOccurrence(DateTime start, String recurrence, {DateTime? after}) {
   return next;
 }
 
-/// Occurrences after the first one (the template itself is already a
-/// recorded transaction) whose day falls in [from, to).
-List<DateTime> occurrencesBetween(
-  DateTime start,
-  String recurrence,
-  DateTime from,
-  DateTime to,
-) {
-  final result = <DateTime>[];
-  final first = dayOf(from);
-  for (var step = 1; ; step++) {
-    final d = occurrenceAt(start, recurrence, step);
-    if (!dayOf(d).isBefore(dayOf(to))) break;
-    if (!dayOf(d).isBefore(first)) result.add(d);
-  }
-  return result;
-}
-
 DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
 bool sameDay(DateTime a, DateTime b) =>
