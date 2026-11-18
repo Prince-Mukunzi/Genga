@@ -21,6 +21,7 @@ import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/core/services/currency_service.dart';
+import 'package:genga/core/services/dialed_payments.dart';
 import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/core/services/widget_data_service.dart';
 import 'package:genga/features/pay/contact_picker.dart';
@@ -88,6 +89,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   Account? _selectedAccount;
   Account? _toAccount;
   double? _momoBalance;
+  bool _checkingCapture = false;
 
   double get _amount => double.tryParse(_amountStr) ?? 0;
 
@@ -132,6 +134,12 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _momoBalance = widget.momoBalance;
       if (widget.fromShortcut) {
         ref.read(momoSetupProvider.notifier).markCaptured();
+        if ((amount ?? 0) > 0) {
+          _checkingCapture = true;
+          WidgetsBinding.instance.addPostFrameCallback(
+            (_) => _skipIfDialed(amount!),
+          );
+        }
       }
     }
   }
@@ -166,6 +174,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(currencyRatesProvider);
+    if (_checkingCapture) {
+      return const GengaScaffold(child: SizedBox.shrink());
+    }
     final accounts = ref.watch(accountsProvider);
     final allAccounts = accounts.valueOrNull ?? [];
 
@@ -680,7 +691,18 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           createdBy: Value(createdBy),
         );
 
-        await db.insertTransaction(entry);
+        final id = await db.insertTransaction(entry);
+        if (usesMomoCodes) {
+          await DialedPayments.remember(
+            DialedPayment(
+              transactionId: id,
+              accountId: account.id,
+              amount: amount,
+              fee: feeAmount,
+              at: DateTime.now(),
+            ),
+          );
+        }
         ref.read(widgetDataServiceProvider).updateWidgetData();
       }
     } catch (_) {
@@ -850,6 +872,39 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       );
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// The MoMo SMS shortcut fires for payments Genga dialed too. Those are
+  /// already recorded, so only the balance check is worth doing.
+  Future<void> _skipIfDialed(double amount) async {
+    final dialed = await DialedPayments.claim(amount);
+    if (!mounted) return;
+    if (dialed == null) {
+      setState(() => _checkingCapture = false);
+      return;
+    }
+    final accounts = await ref.read(accountsProvider.future);
+    if (!mounted) return;
+    final account = accounts.where((a) => a.id == dialed.accountId).firstOrNull;
+    if (account != null) {
+      await _checkMomoBalance(
+        account,
+        ref.read(accountBalanceProvider(account.id)),
+        savedId: dialed.transactionId,
+        hasOwnNote: true,
+      );
+    }
+    if (!mounted) return;
+    showGengaToast(
+      context,
+      'Already recorded when you paid in Genga',
+      icon: AppIcons.checkmarkCircle,
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
     }
   }
 
