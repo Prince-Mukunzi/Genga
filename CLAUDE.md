@@ -11,13 +11,17 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Need | Use |
 | --- | --- |
 | Primary / secondary / destructive button | `GengaButton` (`.secondary`, `.danger`) |
+| Circular icon button (close, back, more, edit) | `GengaIconButton` |
+| Toggle | `GengaSwitch` |
 | Anything tappable | `Pressable` (never a bare `GestureDetector` for taps) |
-| Selectable chip or filter | `GengaFilterChip` |
+| Selectable chip or filter | `GengaFilterChip` (`leading:` for a dot or avatar) |
+| Caption above a grouped list | `SectionLabel` |
+| Category list row | `CategoryRow` |
 | Text input | `GengaTextField` |
 | Bottom sheet | `showGengaBottomSheet` + `SheetTitle` / `SheetOption` |
 | Action sheet / confirm dialog | `showGengaActionSheet` / `showGengaConfirm` |
 | Toast | `showGengaToast` |
-| Swipe to edit/delete a row | `SwipeDismiss` |
+| Swipe a screen or sheet away | `SwipeDismiss` |
 | Transaction row | `TransactionTile` |
 | Amount display | `AmountText` / `AnimatedAmount` |
 | Category icon | `CategoryIcon` |
@@ -59,7 +63,7 @@ If you add a new shared widget, add it to this table.
 
 ## Navigation
 
-- Navigate with go_router (`context.go` / `context.push`). Do not push raw `CupertinoPageRoute`s from feature code.
+- Top-level destinations go through go_router (`context.go` / `context.push`). Screens that edit a specific object (a transaction, account, category) are pushed with `CupertinoPageRoute` so the object can be passed directly; follow that existing pattern rather than adding a route.
 
 ## Design taste
 
