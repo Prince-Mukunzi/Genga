@@ -105,6 +105,14 @@ abstract final class GengaColors {
   static const Color walletRivetLight = Color(0xFF8A8A90);
   static const Color walletRivetDark = Color(0xFF3A3A3F);
 
+  // ── Paper receipt (split, IOUs, savings circles) ──
+  static const Color receiptPaper = offWhite;
+  static const Color receiptInk = onOffWhite;
+  static const Color receiptMuted = Color(0xFF6E6C68);
+  static const Color receiptRule = Color(0xFFBDB9B2);
+  static const Color receiptOwed = Color(0xFF1E8E3E);
+  static const Color receiptOwe = Color(0xFFC4302B);
+
   // ── iOS Shortcuts replica (MoMo capture guide) ──
   static const Color iosBlue = CupertinoColors.systemBlue;
   static const Color iosCard = Color(0xFF1C1C1E);

@@ -36,6 +36,7 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Icons | `AppIcon` + `AppIcons` (Hugeicons) |
 | Screen scaffold | `GengaScaffold` |
 | Entrance motion | `EntranceAnimation` |
+| Receipt-style card (splits, IOUs, circles) | `ReceiptCard` + `ReceiptLine` / `ReceiptRule` / `ReceiptField` |
 
 If you add a new shared widget, add it to this table.
 

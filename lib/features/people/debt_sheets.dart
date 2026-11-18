@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:genga/app/theme/colors.dart';
-import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/core/models/enums.dart';
@@ -13,19 +12,15 @@ import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/people_provider.dart';
 import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/features/pay/contact_picker.dart';
-import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
-import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
-import 'package:genga/shared/widgets/genga_switch.dart';
-import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/genga_toast.dart';
-import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/pressable.dart';
-import 'package:genga/shared/widgets/sheet_parts.dart';
+import 'package:genga/shared/widgets/receipt_card.dart';
+import 'package:genga/shared/animations/springs.dart';
 
 String rwf(double v) => AmountText.format(v.roundToDouble());
 
@@ -35,9 +30,14 @@ double _parseAmount(String text) =>
 Future<void> showDebtSheet(BuildContext context, DebtDirection direction) {
   return showGengaBottomSheet<void>(
     context: context,
+    maxHeightFraction: 0.9,
     builder: (_) => _DebtSheet(direction: direction),
   );
 }
+
+String _stamp(String what, String fallback) =>
+    '${what.trim().isEmpty ? fallback : what.trim()} · '
+    '${DateFormat.MMMd().format(DateTime.now())}';
 
 class _DebtSheet extends ConsumerStatefulWidget {
   final DebtDirection direction;
@@ -82,58 +82,77 @@ class _DebtSheetState extends ConsumerState<_DebtSheet> {
         date: DateTime.now(),
       ),
     ]);
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    showGengaToast(context, 'IOU saved', icon: AppIcons.checkmarkCircle);
   }
 
   @override
   Widget build(BuildContext context) {
+    final theyOwe = _direction == DebtDirection.theyOwe;
+    final name = _person?.name;
+    final amount = _parseAmount(_amount.text);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetTitle('Lent or borrowed'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  for (final d in DebtDirection.values) ...[
-                    GengaFilterChip(
-                      label: d == DebtDirection.theyOwe
-                          ? 'They owe me'
-                          : 'I owe them',
-                      isActive: _direction == d,
-                      onTap: () => setState(() => _direction = d),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
+            _DirectionSwitch(
+              direction: _direction,
+              onChanged: (d) => setState(() => _direction = d),
             ),
-            const SizedBox(height: 14),
-            _PersonButton(person: _person, onTap: _pickPerson),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              child: GengaTextField(
-                controller: _amount,
-                placeholder: '0',
-                prefixText: 'RWF ',
-                keyboardType: TextInputType.number,
-              ),
+            const SizedBox(height: 16),
+            ReceiptCard(
+              caption: _stamp(_note.text, 'IOU'),
+              children: [
+                const SizedBox(height: 10),
+                ReceiptField(
+                  controller: _amount,
+                  placeholder: '0',
+                  style: GengaTypography.receiptAmount,
+                  numeric: true,
+                  autofocus: true,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const Text(
+                  'RWF',
+                  textAlign: TextAlign.center,
+                  style: GengaTypography.receiptCaption,
+                ),
+                const ReceiptRule(),
+                ReceiptLine(
+                  icon: AppIcons.personAdd,
+                  label: _person?.name ?? 'Choose person',
+                  muted: _person == null,
+                  onTap: _pickPerson,
+                ),
+                ReceiptField(
+                  controller: _note,
+                  placeholder: 'What for? Lunch, fuel, rent',
+                  style: GengaTypography.receiptLine,
+                  align: TextAlign.start,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const ReceiptRule(),
+                ReceiptLine(
+                  label: theyOwe
+                      ? '${name ?? 'Someone'} owes you'
+                      : 'You owe ${name ?? 'someone'}',
+                  value: rwf(amount),
+                  valueColor: theyOwe
+                      ? GengaColors.receiptOwed
+                      : GengaColors.receiptOwe,
+                  total: true,
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              child: GengaTextField(
-                controller: _note,
-                placeholder: 'What for? Lunch, fuel, rent',
-                textCapitalization: TextCapitalization.sentences,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-              child: GengaButton(label: 'Save', onTap: _save),
+            const SizedBox(height: 20),
+            GengaButton(
+              label: _person == null ? 'Choose person' : 'Save IOU',
+              onTap: _save,
             ),
           ],
         ),
@@ -142,49 +161,45 @@ class _DebtSheetState extends ConsumerState<_DebtSheet> {
   }
 }
 
-class _PersonButton extends StatelessWidget {
-  final PickedRecipient? person;
-  final VoidCallback onTap;
+/// "They owe me" or "I owe them", as two words that swap emphasis.
+class _DirectionSwitch extends StatelessWidget {
+  final DebtDirection direction;
+  final ValueChanged<DebtDirection> onChanged;
 
-  const _PersonButton({required this.person, required this.onTap});
+  const _DirectionSwitch({required this.direction, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
-    final p = person;
-    return Pressable(
-      scale: 0.98,
-      onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: GengaColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(GengaRadii.md),
-        ),
-        child: Row(
-          children: [
-            if (p == null)
-              const AppIcon(
-                AppIcons.personAdd,
-                size: 20,
-                color: GengaColors.textSecondary,
-              )
-            else
-              InitialsAvatar(p.name, size: 28),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                p?.name ?? 'Choose person',
-                style: GengaTypography.body.copyWith(
-                  color: p == null ? GengaColors.textTertiary : null,
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (final d in DebtDirection.values) ...[
+          Pressable(
+            scale: 0.95,
+            haptic: true,
+            onTap: () => onChanged(d),
+            child: AnimatedDefaultTextStyle(
+              duration: GengaSprings.quick,
+              style: GengaTypography.headline.copyWith(
+                color: d == direction
+                    ? GengaColors.textPrimary
+                    : GengaColors.textTertiary,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                child: Text(
+                  d == DebtDirection.theyOwe ? 'They owe me' : 'I owe them',
                 ),
               ),
             ),
-            if (p != null && p.phone.isNotEmpty && p.phone != p.name)
-              Text(p.phone, style: GengaTypography.caption1),
-          ],
-        ),
-      ),
+          ),
+          if (d != DebtDirection.values.last)
+            const Text('/', style: GengaTypography.subhead),
+        ],
+      ],
     );
   }
 }
@@ -198,7 +213,7 @@ Future<void> showSplitSheet(
 }) {
   return showGengaBottomSheet<void>(
     context: context,
-    maxHeightFraction: 0.9,
+    maxHeightFraction: 0.92,
     builder: (_) =>
         _SplitSheet(amount: amount, note: note, transactionId: transactionId),
   );
@@ -225,6 +240,7 @@ class _SplitSheetState extends ConsumerState<_SplitSheet> {
   );
   late final _note = TextEditingController(text: widget.note);
   final _people = <PickedRecipient>[];
+  final _fixed = <PickedRecipient, double>{};
   bool _includeMe = true;
 
   @override
@@ -234,33 +250,60 @@ class _SplitSheetState extends ConsumerState<_SplitSheet> {
     super.dispose();
   }
 
-  double get _share {
-    final heads = _people.length + (_includeMe ? 1 : 0);
-    return heads == 0 ? 0 : _parseAmount(_amount.text) / heads;
+  double get _total => _parseAmount(_amount.text);
+
+  double get _fixedSum => _people
+      .where(_fixed.containsKey)
+      .fold<double>(0, (s, p) => s + _fixed[p]!);
+
+  /// What everyone without a set amount pays, including you.
+  double get _evenShare {
+    final heads =
+        _people.where((p) => !_fixed.containsKey(p)).length +
+        (_includeMe ? 1 : 0);
+    return heads == 0 ? 0 : (_total - _fixedSum) / heads;
   }
+
+  double _shareOf(PickedRecipient p) => _fixed[p] ?? _evenShare;
+
+  double get _owed => _people.fold<double>(0, (s, p) => s + _shareOf(p));
+
+  bool get _overBudget => _fixedSum > _total + 0.5;
 
   Future<void> _addPerson() async {
     final picked = await showContactPicker(context, forPeople: true);
     if (picked != null) setState(() => _people.add(picked));
   }
 
+  Future<void> _setShare(PickedRecipient p) async {
+    final value = await showGengaAmountPrompt(
+      context,
+      title: "${p.name}'s share",
+      message: 'Everyone else splits what is left evenly.',
+      initial: _fixed[p],
+      confirmLabel: 'Set share',
+    );
+    if (value == null || !mounted) return;
+    setState(() => value <= 0 ? _fixed.remove(p) : _fixed[p] = value);
+  }
+
   Future<void> _save() async {
     if (_people.isEmpty) return _addPerson();
-    final share = _share.roundToDouble();
-    if (share <= 0) return;
+    if (_total <= 0 || _overBudget) return;
     HapticFeedback.mediumImpact();
     final note = _note.text.trim();
     await ref.read(databaseProvider).insertDebts([
       for (final p in _people)
-        DebtsCompanion.insert(
-          personName: p.name,
-          personPhone: Value(p.phone),
-          amount: share,
-          direction: DebtDirection.theyOwe,
-          note: Value(note),
-          date: DateTime.now(),
-          transactionId: Value(widget.transactionId),
-        ),
+        if (_shareOf(p).round() > 0)
+          DebtsCompanion.insert(
+            personName: p.name,
+            personPhone: Value(p.phone),
+            amount: _shareOf(p).roundToDouble(),
+            direction: DebtDirection.theyOwe,
+            note: Value(note),
+            date: DateTime.now(),
+            transactionId: Value(widget.transactionId),
+          ),
     ]);
     if (!mounted) return;
     Navigator.of(context).pop();
@@ -273,84 +316,99 @@ class _SplitSheetState extends ConsumerState<_SplitSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final count = _people.length;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetTitle('Split a bill'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GengaTextField(
-                controller: _amount,
-                placeholder: 'Total',
-                prefixText: 'RWF ',
-                keyboardType: TextInputType.number,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              child: GengaTextField(
-                controller: _note,
-                placeholder: 'What for? Dinner, trip, rent',
-                textCapitalization: TextCapitalization.sentences,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GroupedList(
-                children: [
-                  GroupedRow(
-                    leading: const InitialsAvatar('You', size: 32),
-                    title: 'Include me',
-                    subtitle: 'You paid and keep a share',
-                    trailing: GengaSwitch(
-                      value: _includeMe,
-                      onChanged: (v) => setState(() => _includeMe = v),
-                    ),
+            ReceiptCard(
+              caption: _stamp(_note.text, 'Split'),
+              children: [
+                const SizedBox(height: 10),
+                ReceiptField(
+                  controller: _amount,
+                  placeholder: '0',
+                  style: GengaTypography.receiptAmount,
+                  numeric: true,
+                  autofocus: widget.amount == null,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const Text(
+                  'RWF',
+                  textAlign: TextAlign.center,
+                  style: GengaTypography.receiptCaption,
+                ),
+                const SizedBox(height: 6),
+                ReceiptField(
+                  controller: _note,
+                  placeholder: 'What for? Dinner, trip, rent',
+                  style: GengaTypography.receiptLine.copyWith(
+                    color: GengaColors.receiptMuted,
                   ),
-                  for (final p in _people)
-                    GroupedRow(
-                      leading: InitialsAvatar(p.name, size: 32),
-                      title: p.name,
-                      value: rwf(_share),
-                      trailing: Pressable(
-                        scale: 0.85,
-                        onTap: () => setState(() => _people.remove(p)),
-                        child: const AppIcon(
-                          AppIcons.xmark,
-                          size: 16,
-                          color: GengaColors.textTertiary,
-                        ),
-                      ),
-                    ),
-                  GroupedRow(
-                    leading: const SizedBox(
-                      width: 32,
-                      child: AppIcon(
-                        AppIcons.personAdd,
-                        size: 20,
-                        color: GengaColors.textSecondary,
-                      ),
-                    ),
-                    title: 'Add person',
-                    onTap: _addPerson,
+                  onChanged: (_) => setState(() {}),
+                ),
+                const ReceiptRule(),
+                if (_includeMe)
+                  ReceiptLine(
+                    label: 'You',
+                    value: rwf(_evenShare),
+                    onRemove: () => setState(() => _includeMe = false),
+                  )
+                else
+                  ReceiptLine(
+                    label: '+ Include yourself',
+                    muted: true,
+                    onTap: () => setState(() => _includeMe = true),
                   ),
-                ],
-              ),
+                for (final p in _people)
+                  ReceiptLine(
+                    label: _fixed.containsKey(p) ? '${p.name} · set' : p.name,
+                    value: rwf(_shareOf(p)),
+                    onTap: () => _setShare(p),
+                    onRemove: () => setState(() {
+                      _people.remove(p);
+                      _fixed.remove(p);
+                    }),
+                  ),
+                ReceiptLine(
+                  label: '+ Add person',
+                  muted: true,
+                  onTap: _addPerson,
+                ),
+                const ReceiptRule(),
+                if (_overBudget)
+                  const ReceiptLine(
+                    label: 'Shares are more than the bill',
+                    valueColor: GengaColors.receiptOwe,
+                    muted: true,
+                  ),
+                ReceiptLine(
+                  label: 'Owed to you',
+                  value: rwf(_owed),
+                  valueColor: GengaColors.receiptOwed,
+                  total: true,
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-              child: GengaButton(
-                label: _people.isEmpty
-                    ? 'Add someone to split with'
-                    : 'Split ${rwf(_share)} each',
-                onTap: _save,
+            if (count > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  'Tap a name to set their exact share.',
+                  textAlign: TextAlign.center,
+                  style: GengaTypography.footnote,
+                ),
               ),
+            const SizedBox(height: 20),
+            GengaButton(
+              label: count == 0
+                  ? 'Add someone to split with'
+                  : 'Split with $count ${count == 1 ? 'person' : 'people'}',
+              onTap: _save,
             ),
           ],
         ),
@@ -399,37 +457,33 @@ class _PersonSheet extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SheetTitle(person.name),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
-          child: Text(
-            theyOwe
-                ? '${person.name} owes you ${rwf(net)}'
-                : 'You owe ${person.name} ${rwf(-net)}',
-            style: GengaTypography.subhead,
-          ),
-        ),
+        const SizedBox(height: 6),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: GroupedList(
+            child: ReceiptCard(
+              caption: person.name,
               children: [
+                const ReceiptRule(),
                 for (final d in person.items)
-                  GroupedRow(
-                    title: d.note.isEmpty
-                        ? 'Added ${DateFormat.MMMd().format(d.date)}'
-                        : d.note,
-                    subtitle: d.note.isEmpty
-                        ? null
-                        : DateFormat.MMMd().format(d.date),
+                  ReceiptLine(
+                    label:
+                        '${DateFormat.MMMd().format(d.date)}  '
+                        '${d.note.isEmpty ? d.direction.label : d.note}',
                     value: d.direction == DebtDirection.theyOwe
                         ? '+${rwf(d.amount)}'
                         : '−${rwf(d.amount)}',
-                    valueColor: d.direction == DebtDirection.theyOwe
-                        ? GengaColors.income
-                        : GengaColors.expense,
                     onTap: () => _itemActions(context, ref, d),
                   ),
+                const ReceiptRule(),
+                ReceiptLine(
+                  label: theyOwe ? 'Owes you' : 'You owe',
+                  value: rwf(net.abs()),
+                  valueColor: theyOwe
+                      ? GengaColors.receiptOwed
+                      : GengaColors.receiptOwe,
+                  total: true,
+                ),
               ],
             ),
           ),

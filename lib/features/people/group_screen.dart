@@ -15,16 +15,13 @@ import 'package:genga/features/pay/contact_picker.dart';
 import 'package:genga/features/people/debt_sheets.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
-import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
-import 'package:genga/shared/widgets/genga_text_field.dart';
-import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/pressable.dart';
-import 'package:genga/shared/widgets/section_label.dart';
+import 'package:genga/shared/widgets/receipt_card.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 
 String groupPayoutLine(GroupView g) {
@@ -100,7 +97,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
                 iconSize: 20,
                 fill: GengaColors.surfaceElevated,
                 icon: AppIcons.ellipsis,
-                onTap: () => _groupActions(g),
+                onTap: () => _groupActions(g, round),
               ),
             ],
           ),
@@ -126,56 +123,64 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(rwf(g.pot), style: GengaTypography.amountHero),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Center(
-            child: Text(
-              recipient == null
-                  ? 'Add members to start the rotation'
-                  : '${recipient.isMe ? 'You receive' : '${recipient.name} receives'} on '
-                        '${DateFormat('EEE, MMM d').format(g.payoutDate(round))}',
-              style: GengaTypography.footnote,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Center(
-            child: Text(
-              '${g.paidCount(round)} of $n paid · ${rwf(g.group.contribution)} each',
-              style: GengaTypography.footnote,
-            ),
-          ),
-          const SizedBox(height: 28),
-          const SectionLabel('Members in payout order'),
-          GroupedList(
+          const SizedBox(height: 16),
+          ReceiptCard(
+            key: ValueKey(round),
+            caption: recipient == null
+                ? g.group.name
+                : 'Payout · ${DateFormat('EEE, MMM d').format(g.payoutDate(round))}',
             children: [
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(rwf(g.pot), style: GengaTypography.receiptAmount),
+              ),
+              Text(
+                recipient == null
+                    ? 'Add members to start the rotation'
+                    : recipient.isMe
+                    ? 'Goes to you'
+                    : 'Goes to ${recipient.name}',
+                textAlign: TextAlign.center,
+                style: GengaTypography.receiptLine.copyWith(
+                  color: GengaColors.receiptMuted,
+                ),
+              ),
+              const ReceiptRule(),
               for (var i = 0; i < n; i++)
-                _MemberRow(
-                  member: g.members[i],
-                  receivesThisRound: recipient?.id == g.members[i].id,
-                  nextPayout: _nextPayoutFor(g, i, round),
-                  paid: g.hasPaid(g.members[i].id, round),
-                  onToggle: () => _togglePaid(g, g.members[i], round),
-                  onTap: () => _memberActions(g, i, round),
+                ReceiptLine(
+                  label:
+                      '${i + 1}. ${g.members[i].isMe ? 'You' : g.members[i].name}'
+                      '${recipient?.id == g.members[i].id ? '  ← takes the pot' : ''}',
+                  value: g.hasPaid(g.members[i].id, round)
+                      ? 'Paid'
+                      : rwf(g.group.contribution),
+                  valueColor: g.hasPaid(g.members[i].id, round)
+                      ? GengaColors.receiptOwed
+                      : GengaColors.receiptMuted,
+                  onTap: () => _togglePaid(g, g.members[i], round),
                 ),
-              GroupedRow(
-                leading: const SizedBox(
-                  width: 36,
-                  child: AppIcon(
-                    AppIcons.personAdd,
-                    size: 20,
-                    color: GengaColors.textSecondary,
-                  ),
-                ),
-                title: 'Add member',
+              ReceiptLine(
+                label: '+ Add member',
+                muted: true,
                 onTap: () => _addMember(g),
               ),
+              const ReceiptRule(),
+              ReceiptLine(
+                label: 'Collected',
+                value:
+                    '${rwf(g.paidCount(round) * g.group.contribution)} of ${rwf(g.pot)}',
+                total: true,
+              ),
             ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+            child: Text(
+              'Tap a member to mark them paid. Use the menu to reorder or remove.',
+              textAlign: TextAlign.center,
+              style: GengaTypography.footnote,
+            ),
           ),
           if (unpaid.isNotEmpty && n > 1) ...[
             const SizedBox(height: 20),
@@ -188,15 +193,6 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
         ],
       ),
     );
-  }
-
-  DateTime _nextPayoutFor(GroupView g, int index, int fromRound) {
-    final n = g.members.length;
-    var r = fromRound;
-    while (r % n != index) {
-      r++;
-    }
-    return g.payoutDate(r);
   }
 
   Future<void> _togglePaid(GroupView g, SavingsGroupMember m, int round) async {
@@ -259,7 +255,7 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
     );
   }
 
-  Future<void> _groupActions(GroupView g) {
+  Future<void> _groupActions(GroupView g, int round) {
     return showGengaActionSheet(
       context,
       title: g.group.name,
@@ -267,6 +263,13 @@ class _GroupScreenState extends ConsumerState<GroupScreen> {
           '${g.group.frequency.label}, ${rwf(g.group.contribution)} each, '
           'started ${DateFormat.yMMMd().format(g.group.startDate)}.',
       actions: [
+        for (var i = 0; i < g.members.length; i++)
+          SheetAction(
+            label: g.members[i].isMe ? 'You' : g.members[i].name,
+            detail: 'Reorder or remove',
+            icon: AppIcons.personFill,
+            onTap: () => _memberActions(g, i, round),
+          ),
         SheetAction(
           label: 'Delete group',
           icon: AppIcons.trash,
@@ -319,49 +322,6 @@ class _RoundArrow extends StatelessWidget {
           color: onTap == null
               ? GengaColors.inactiveBar
               : GengaColors.textSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-class _MemberRow extends StatelessWidget {
-  final SavingsGroupMember member;
-  final bool receivesThisRound;
-  final DateTime nextPayout;
-  final bool paid;
-  final VoidCallback onToggle;
-  final VoidCallback onTap;
-
-  const _MemberRow({
-    required this.member,
-    required this.receivesThisRound,
-    required this.nextPayout,
-    required this.paid,
-    required this.onToggle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GroupedRow(
-      leading: InitialsAvatar(member.name, highlight: receivesThisRound),
-      title: member.isMe ? '${member.name} (you)' : member.name,
-      subtitle: receivesThisRound
-          ? 'Receives this round'
-          : 'Receives ${DateFormat.MMMd().format(nextPayout)}',
-      onTap: onTap,
-      trailing: Pressable(
-        scale: 0.85,
-        haptic: true,
-        onTap: onToggle,
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: AppIcon(
-            paid ? AppIcons.checkmarkCircleFill : AppIcons.circle,
-            size: 24,
-            color: paid ? GengaColors.income : GengaColors.textTertiary,
-          ),
         ),
       ),
     );
@@ -448,76 +408,68 @@ class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
     );
   }
 
+  void _nextFrequency() {
+    const all = GroupFrequency.values;
+    HapticFeedback.selectionClick();
+    setState(
+      () => _frequency = all[(all.indexOf(_frequency) + 1) % all.length],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SheetTitle('New savings circle'),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Text(
-                'Everyone puts in the same amount each round and one member '
-                'takes the pot, in turn.',
-                style: GengaTypography.footnote,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GengaTextField(
-                controller: _name,
-                placeholder: 'Group name',
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-              child: GengaTextField(
-                controller: _amount,
-                placeholder: 'Each person puts in',
-                prefixText: 'RWF ',
-                keyboardType: TextInputType.number,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                children: [
-                  for (final f in GroupFrequency.values) ...[
-                    GengaFilterChip(
-                      label: f.label,
-                      isActive: _frequency == f,
-                      onTap: () => setState(() => _frequency = f),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: GroupedList(
-                children: [
-                  GroupedRow(
-                    title: 'First payout',
-                    value: DateFormat('EEE, MMM d').format(_first),
-                    chevron: true,
-                    onTap: _pickDate,
+            ReceiptCard(
+              caption: 'New savings circle',
+              children: [
+                const SizedBox(height: 8),
+                ReceiptField(
+                  controller: _name,
+                  placeholder: 'Circle name',
+                  style: GengaTypography.receiptTotal,
+                  autofocus: true,
+                ),
+                ReceiptField(
+                  controller: _amount,
+                  placeholder: '0',
+                  style: GengaTypography.receiptAmount,
+                  numeric: true,
+                ),
+                const Text(
+                  'RWF EACH, EVERY ROUND',
+                  textAlign: TextAlign.center,
+                  style: GengaTypography.receiptCaption,
+                ),
+                const ReceiptRule(),
+                ReceiptLine(
+                  label: 'Every',
+                  value: _frequency.label,
+                  onTap: _nextFrequency,
+                ),
+                ReceiptLine(
+                  label: 'First payout',
+                  value: DateFormat('EEE, MMM d').format(_first),
+                  onTap: _pickDate,
+                ),
+                const ReceiptRule(),
+                Text(
+                  'Everyone puts in the same amount each round and one '
+                  'member takes the pot, in turn.',
+                  style: GengaTypography.receiptLine.copyWith(
+                    color: GengaColors.receiptMuted,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
-              child: GengaButton(label: 'Create group', onTap: _save),
-            ),
+            const SizedBox(height: 20),
+            GengaButton(label: 'Start circle', onTap: _save),
           ],
         ),
       ),

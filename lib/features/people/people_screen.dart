@@ -12,11 +12,11 @@ import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
-import 'package:genga/shared/widgets/figure_row.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
 import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/morph_card.dart';
+import 'package:genga/shared/widgets/receipt_card.dart';
 import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 
@@ -56,7 +56,7 @@ class PeopleScreen extends ConsumerWidget {
               ),
               Expanded(
                 child: Text(
-                  'People',
+                  'IOUs',
                   textAlign: TextAlign.center,
                   style: GengaTypography.headline,
                 ),
@@ -76,46 +76,39 @@ class PeopleScreen extends ConsumerWidget {
             EntranceAnimation.stagger(index: 0, child: const _Intro())
           else ...[
             if (people.isNotEmpty) ...[
-              EntranceAnimation.stagger(
-                index: 0,
-                child: Row(
-                  children: [
-                    Figure(
-                      icon: AppIcons.arrowDownLeft,
-                      color: GengaColors.income,
-                      label: 'Owed to you',
-                      value: AmountText.plain(owedToMe),
+              ReceiptCard(
+                caption: 'IOUs · ${DateFormat.MMMd().format(DateTime.now())}',
+                children: [
+                  const ReceiptRule(),
+                  for (final p in people)
+                    ReceiptLine(
+                      label: p.name,
+                      value: p.net > 0
+                          ? '+${AmountText.plain(p.net)}'
+                          : '−${AmountText.plain(-p.net)}',
+                      onTap: () => showPersonSheet(context, p),
                     ),
-                    const FigureRule(),
-                    Figure(
-                      icon: AppIcons.arrowUpRight,
-                      color: GengaColors.expense,
-                      label: 'You owe',
-                      value: AmountText.plain(iOwe),
-                    ),
-                  ],
-                ),
+                  const ReceiptRule(),
+                  ReceiptLine(
+                    label: 'Owed to you',
+                    value: AmountText.plain(owedToMe),
+                    valueColor: GengaColors.receiptOwed,
+                    total: true,
+                  ),
+                  ReceiptLine(
+                    label: 'You owe',
+                    value: AmountText.plain(iOwe),
+                    valueColor: GengaColors.receiptOwe,
+                    total: true,
+                  ),
+                ],
               ),
-              const SizedBox(height: 26),
-              const SectionLabel('Balances'),
-              EntranceAnimation.stagger(
-                index: 1,
-                child: GroupedList(
-                  children: [
-                    for (final p in people)
-                      GroupedRow(
-                        leading: InitialsAvatar(p.name),
-                        title: p.name,
-                        subtitle: _personSubtitle(p),
-                        value: p.net > 0
-                            ? '+${AmountText.plain(p.net)}'
-                            : '−${AmountText.plain(-p.net)}',
-                        valueColor: p.net > 0
-                            ? GengaColors.income
-                            : GengaColors.expense,
-                        onTap: () => showPersonSheet(context, p),
-                      ),
-                  ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
+                child: Text(
+                  'Tap a name for the details, a reminder, or to settle up.',
+                  textAlign: TextAlign.center,
+                  style: GengaTypography.footnote,
                 ),
               ),
               const SizedBox(height: 26),
@@ -150,13 +143,6 @@ class PeopleScreen extends ConsumerWidget {
       ),
     );
   }
-
-  String _personSubtitle(PersonBalance p) {
-    final latest = p.items.first;
-    final what = latest.note.isEmpty ? latest.direction.label : latest.note;
-    final more = p.items.length > 1 ? ' and ${p.items.length - 1} more' : '';
-    return '$what$more · ${DateFormat.MMMd().format(latest.date)}';
-  }
 }
 
 final _addKey = GlobalKey();
@@ -164,8 +150,9 @@ final _addKey = GlobalKey();
 Future<void> _addMenu(BuildContext context) =>
     showPeopleMenu(context, anchor: _addKey, withBalances: false);
 
-/// The three ways to start something with other people, morphing out of
-/// [anchor]. From Home it also offers the full People screen.
+/// The ways to start something with other people, morphing out of
+/// [anchor]. From Home, IOUs opens the People screen where balances live;
+/// on that screen it adds a new IOU instead.
 Future<void> showPeopleMenu(
   BuildContext context, {
   required GlobalKey anchor,
@@ -180,7 +167,7 @@ Future<void> showPeopleMenu(
     context: context,
     anchor: anchor,
     width: 280,
-    height: withBalances ? 236 : 182,
+    height: 182,
     builder: (_) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
@@ -191,26 +178,27 @@ Future<void> showPeopleMenu(
             leading: const _IntroIcon(AppIcons.userGroup),
             onTap: () => open(() => showSplitSheet(context)),
           ),
-          SheetOption(
-            selected: false,
-            label: 'Lent or borrowed',
-            leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
-            onTap: () =>
-                open(() => showDebtSheet(context, DebtDirection.theyOwe)),
-          ),
+          if (withBalances)
+            SheetOption(
+              selected: false,
+              label: 'IOUs',
+              leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
+              onTap: () => open(() => GoRouter.of(context).push('/people')),
+            )
+          else
+            SheetOption(
+              selected: false,
+              label: 'New IOU',
+              leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
+              onTap: () =>
+                  open(() => showDebtSheet(context, DebtDirection.theyOwe)),
+            ),
           SheetOption(
             selected: false,
             label: 'Start a savings circle',
             leading: const _IntroIcon(AppIcons.coins),
             onTap: () => open(() => showCreateGroupSheet(context)),
           ),
-          if (withBalances)
-            SheetOption(
-              selected: false,
-              label: 'Who owes who',
-              leading: const _IntroIcon(AppIcons.chevronRight),
-              onTap: () => open(() => GoRouter.of(context).push('/people')),
-            ),
         ],
       ),
     ),
