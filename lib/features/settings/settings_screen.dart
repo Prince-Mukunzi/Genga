@@ -17,6 +17,9 @@ import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:genga/core/family/family_models.dart';
+import 'package:genga/core/family/family_providers.dart';
+import 'package:genga/features/family/space_screen.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
@@ -103,7 +106,7 @@ class SettingsScreen extends ConsumerWidget {
               onNew: () => showCreateSpaceSheet(context, ref),
               onMembers: activeSpace != null && activeSpace.type != 'personal'
                   ? () => activeSpace.remoteId != null
-                        ? context.go('/members')
+                        ? openSpaceScreen(context)
                         : Navigator.of(context, rootNavigator: true).push(
                             CupertinoPageRoute(
                               builder: (_) =>
@@ -486,6 +489,7 @@ class SettingsScreen extends ConsumerWidget {
     final nameController = TextEditingController(text: activeSpace.name);
     final canDeleteSpace =
         (ref.read(spacesProvider).valueOrNull?.length ?? 0) > 1;
+    final me = ref.read(myFamilyMemberProvider).valueOrNull;
 
     var selectedIcon = activeSpace.iconKey;
 
@@ -559,7 +563,24 @@ class SettingsScreen extends ConsumerWidget {
                     if (ctx.mounted) Navigator.of(ctx).pop();
                   },
                 ),
-                if (canDeleteSpace) ...[
+                if (activeSpace.remoteId != null) ...[
+                  const SizedBox(height: 12),
+                  GengaButton.danger(
+                    label: me?.role == FamilyRole.admin
+                        ? 'Delete Space'
+                        : 'Leave Space',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      if (me == null) {
+                        ref
+                            .read(databaseProvider)
+                            .leaveFamilySpace(activeSpace.id);
+                      } else {
+                        removeSharedSpace(context, ref, activeSpace, me);
+                      }
+                    },
+                  ),
+                ] else if (canDeleteSpace) ...[
                   const SizedBox(height: 12),
                   GengaButton.danger(
                     label: 'Delete Space',

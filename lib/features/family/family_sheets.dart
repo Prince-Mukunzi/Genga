@@ -26,14 +26,17 @@ double _parse(String text) =>
 
 /// Runs a Firestore write and turns a failure into a toast instead of a
 /// silent no-op.
-Future<void> familyWrite(
+/// Returns whether the write went through; a failure is shown as a toast.
+Future<bool> familyWrite(
   BuildContext context,
   Future<void> Function() run,
 ) async {
   try {
     await run();
+    return true;
   } catch (e) {
     if (context.mounted) showGengaToast(context, familyErrorMessage(e));
+    return false;
   }
 }
 

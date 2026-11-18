@@ -140,6 +140,20 @@ class FamilyBackend {
   Future<void> removeMember(String fid, String uid) =>
       col(fid, 'members').doc(uid).delete();
 
+  /// Firestore keeps subcollections when their parent goes, so this removes
+  /// every member instead; with no members left nothing else is readable.
+  Future<void> deleteFamily(String fid) async {
+    final me = await ready();
+    final members = await col(fid, 'members').get().timeout(_timeout);
+    final batch = _db.batch();
+    for (final d in members.docs) {
+      if (d.id != me) batch.delete(d.reference);
+    }
+    batch.delete(family(fid));
+    await batch.commit().timeout(_timeout);
+    await col(fid, 'members').doc(me).delete().timeout(_timeout);
+  }
+
   Stream<List<MoneyRequest>> requests(String fid, {String? onlyFrom}) {
     Query<Map<String, dynamic>> q = col(fid, 'requests');
     if (onlyFrom != null) q = q.where('fromUid', isEqualTo: onlyFrom);
