@@ -5,7 +5,6 @@ import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:intl/intl.dart';
-import 'package:genga/shared/widgets/currency_sheet.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter/services.dart';
@@ -275,21 +274,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              IgnorePointer(
-                                child: Opacity(
-                                  opacity: 0,
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(
-                                      bottom: 14,
-                                      right: 6,
-                                    ),
-                                    child: CurrencyLabel(
-                                      currency: currency,
-                                      onTap: () {},
-                                    ),
-                                  ),
-                                ),
-                              ),
                               Flexible(
                                 child: AnimatedAmount(
                                   displayText: formatAmountDisplay(_amountStr),
@@ -299,9 +283,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                               const SizedBox(width: 6),
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 14),
-                                child: CurrencyLabel(
-                                  currency: currency,
-                                  onTap: _showCurrencyPicker,
+                                child: Text(
+                                  currency,
+                                  style: GengaTypography.subhead,
                                 ),
                               ),
                             ],
@@ -586,10 +570,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   Future<void> _toggleNote() async {
     final result = await showNoteSheet(context: context, initial: _note);
     if (result != null && mounted) setState(() => _note = result);
-  }
-
-  void _showCurrencyPicker() {
-    showCurrencySheet(context, ref);
   }
 
   Future<void> _pickAccount({required bool isTo}) async {

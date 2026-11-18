@@ -126,42 +126,6 @@ class AccountPill extends StatelessWidget {
   }
 }
 
-class CurrencyLabel extends StatelessWidget {
-  final String currency;
-  final VoidCallback onTap;
-
-  const CurrencyLabel({super.key, required this.currency, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      haptic: true,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              currency,
-              style: GengaTypography.subhead.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.4,
-              ),
-            ),
-            const SizedBox(width: 4),
-            const AppIcon(
-              AppIcons.chevronDown,
-              size: 11,
-              color: GengaColors.textTertiary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class DetailsSummary extends StatelessWidget {
   final DateTime date;
   final Recurrence recurrence;
