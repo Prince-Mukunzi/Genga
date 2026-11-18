@@ -66,64 +66,66 @@ class NavPill extends StatelessWidget {
     const curve = Curves.easeOutCubic;
     const duration = GengaSprings.medium;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(100),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(
-            color: GengaColors.surfaceElevated.withValues(alpha: 0.78),
-            borderRadius: BorderRadius.circular(100),
-            border: Border.all(color: GengaColors.borderLight, width: 0.5),
-          ),
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragUpdate: (d) {
-              final count = navPillDestinations.length;
-              final slot = (d.localPosition.dx / (total / count)).floor();
-              final i = slot.clamp(0, count - 1);
-              if (i == index) return;
-              HapticFeedback.selectionClick();
-              onSelect(i);
-            },
-            child: AnimatedContainer(
-              duration: duration,
-              curve: curve,
-              width: total,
-              height: _height,
-              child: Stack(
-                children: [
-                  AnimatedPositioned(
-                    duration: duration,
-                    curve: curve,
-                    left: left,
-                    width: widths[index],
-                    top: 0,
-                    bottom: 0,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: GengaColors.offWhite,
-                        borderRadius: BorderRadius.circular(100),
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(100),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: GengaColors.surfaceElevated.withValues(alpha: 0.78),
+              borderRadius: BorderRadius.circular(100),
+              border: Border.all(color: GengaColors.borderLight, width: 0.5),
+            ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragUpdate: (d) {
+                final count = navPillDestinations.length;
+                final slot = (d.localPosition.dx / (total / count)).floor();
+                final i = slot.clamp(0, count - 1);
+                if (i == index) return;
+                HapticFeedback.selectionClick();
+                onSelect(i);
+              },
+              child: AnimatedContainer(
+                duration: duration,
+                curve: curve,
+                width: total,
+                height: _height,
+                child: Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: duration,
+                      curve: curve,
+                      left: left,
+                      width: widths[index],
+                      top: 0,
+                      bottom: 0,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: GengaColors.offWhite,
+                          borderRadius: BorderRadius.circular(100),
+                        ),
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      for (var i = 0; i < navPillDestinations.length; i++)
-                        _PillItem(
-                          destination: navPillDestinations[i],
-                          active: i == index,
-                          width: widths[i],
-                          onTap: () {
-                            if (i == index) return;
-                            HapticFeedback.selectionClick();
-                            onSelect(i);
-                          },
-                        ),
-                    ],
-                  ),
-                ],
+                    Row(
+                      children: [
+                        for (var i = 0; i < navPillDestinations.length; i++)
+                          _PillItem(
+                            destination: navPillDestinations[i],
+                            active: i == index,
+                            width: widths[i],
+                            onTap: () {
+                              if (i == index) return;
+                              HapticFeedback.selectionClick();
+                              onSelect(i);
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
