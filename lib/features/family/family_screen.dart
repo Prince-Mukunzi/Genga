@@ -7,6 +7,7 @@ import 'package:genga/core/family/family_models.dart';
 import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
+import 'package:genga/features/family/family_entry_screen.dart';
 import 'package:genga/features/family/family_invite_sheet.dart';
 import 'package:genga/features/family/family_sheets.dart';
 import 'package:genga/features/family/household_report_screen.dart';
@@ -77,13 +78,19 @@ class FamilyScreen extends ConsumerWidget {
                   style: GengaTypography.headline,
                 ),
               ),
-              if (scope != null && space != null)
+              if (scope != null &&
+                  space != null &&
+                  scope.me.role == FamilyRole.admin)
                 GengaIconButton(
                   size: 40,
                   iconSize: 20,
                   fill: GengaColors.surfaceElevated,
-                  icon: AppIcons.ellipsis,
-                  onTap: () => _menu(context, ref, space, scope),
+                  icon: AppIcons.add,
+                  onTap: () => showFamilyInviteSheet(
+                    context,
+                    fid: scope.fid,
+                    familyName: space.name,
+                  ),
                 )
               else
                 const SizedBox(width: 40),
@@ -93,46 +100,6 @@ class FamilyScreen extends ConsumerWidget {
           body,
         ],
       ),
-    );
-  }
-
-  Future<void> _menu(
-    BuildContext context,
-    WidgetRef ref,
-    Space space,
-    FamilyScope scope,
-  ) {
-    final admin = scope.me.role == FamilyRole.admin;
-    return showGengaActionSheet(
-      context,
-      title: space.name,
-      message:
-          'You are ${scope.me.role == FamilyRole.admin ? 'the admin' : 'an ${scope.me.role.label.toLowerCase()}'} here.',
-      actions: [
-        if (admin)
-          SheetAction(
-            label: 'Invite someone',
-            icon: AppIcons.personAdd,
-            onTap: () => showFamilyInviteSheet(
-              context,
-              fid: scope.fid,
-              familyName: space.name,
-            ),
-          ),
-        if (scope.me.role.isAdult)
-          SheetAction(
-            label: 'Household report',
-            icon: AppIcons.pieChart,
-            onTap: () => _openReport(context),
-          ),
-        if (!admin)
-          SheetAction(
-            label: 'Leave family',
-            icon: AppIcons.logout,
-            destructive: true,
-            onTap: () => _leave(context, ref, space, scope.me),
-          ),
-      ],
     );
   }
 }
@@ -298,7 +265,6 @@ class _AdultView extends ConsumerWidget {
           ),
           centerColor: CupertinoTheme.of(context).primaryColor,
           onCenterTap: admin ? invite : null,
-          onAdd: admin ? invite : null,
           members: [
             for (final m in active)
               OrbitMember(
@@ -375,7 +341,7 @@ class _AdultView extends ConsumerWidget {
               GroupedRow(
                 leading: const _Glyph(AppIcons.add),
                 title: 'Add a bill',
-                onTap: () => showBillSheet(context, ref, scope),
+                onTap: () => openBillEntry(context, scope),
               ),
             ],
           ),
@@ -388,12 +354,12 @@ class _AdultView extends ConsumerWidget {
                 _BudgetRow(
                   budget: b,
                   spent: byCategory[b.category] ?? 0,
-                  onTap: () => editBudget(context, ref, scope, b.category, b),
+                  onTap: () => openBudgetEntry(context, scope, existing: b),
                 ),
               GroupedRow(
                 leading: const _Glyph(AppIcons.add),
                 title: 'Add a budget',
-                onTap: () => pickBudgetCategory(context, ref, scope),
+                onTap: () => openBudgetEntry(context, scope),
               ),
             ],
           ),
@@ -412,6 +378,7 @@ class _AdultView extends ConsumerWidget {
             ],
           ),
         ),
+        if (!admin) _LeaveRow(me: scope.me),
       ],
     );
   }
@@ -582,7 +549,32 @@ class _ChildView extends ConsumerWidget {
             ],
           ),
         ],
+        _LeaveRow(me: scope.me),
       ],
+    );
+  }
+}
+
+class _LeaveRow extends ConsumerWidget {
+  final FamilyMember me;
+
+  const _LeaveRow({required this.me});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final space = ref.watch(activeSpaceProvider).valueOrNull;
+    if (space == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 26),
+      child: GroupedList(
+        children: [
+          GroupedRow(
+            leading: const _Glyph(AppIcons.logout),
+            title: 'Leave ${space.name}',
+            onTap: () => _leave(context, ref, space, me),
+          ),
+        ],
+      ),
     );
   }
 }
