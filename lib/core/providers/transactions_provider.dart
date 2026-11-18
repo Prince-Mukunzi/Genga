@@ -47,9 +47,11 @@ class LedgerTotals {
   final Map<int, AccountTotals> accounts;
   final double spentThisMonth;
   final double incomeThisMonth;
+  final Map<int, double> categorySpentThisMonth;
 
   const LedgerTotals({
     required this.accounts,
+    required this.categorySpentThisMonth,
     required this.spentThisMonth,
     required this.incomeThisMonth,
   });
@@ -67,6 +69,7 @@ final ledgerTotalsProvider = Provider<LedgerTotals>((ref) {
   };
   final spent = <int, double>{};
   final income = <int, double>{};
+  final byCategory = <int, double>{};
   var totalSpent = 0.0;
   var totalIncome = 0.0;
 
@@ -87,6 +90,10 @@ final ledgerTotalsProvider = Provider<LedgerTotals>((ref) {
         if (thisMonth) {
           spent[txn.accountId] = (spent[txn.accountId] ?? 0) + cost;
           totalSpent += cost;
+          final category = txn.categoryId;
+          if (category != null) {
+            byCategory[category] = (byCategory[category] ?? 0) + txn.amount;
+          }
         }
       case TransactionType.transfer:
         balance[txn.accountId] = (balance[txn.accountId] ?? 0) - cost;
@@ -106,8 +113,14 @@ final ledgerTotalsProvider = Provider<LedgerTotals>((ref) {
     },
     spentThisMonth: totalSpent,
     incomeThisMonth: totalIncome,
+    categorySpentThisMonth: byCategory,
   );
 });
+
+final categorySpentThisMonthProvider = Provider<Map<int, double>>(
+  (ref) =>
+      ref.watch(ledgerTotalsProvider.select((l) => l.categorySpentThisMonth)),
+);
 
 final totalSpentThisMonthProvider = Provider<double>(
   (ref) => ref.watch(ledgerTotalsProvider.select((l) => l.spentThisMonth)),

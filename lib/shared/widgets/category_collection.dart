@@ -5,6 +5,7 @@ import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/core/providers/category_layout_provider.dart';
+import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/features/settings/category_constants.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/icons/app_icons.dart';
@@ -12,6 +13,7 @@ import 'package:genga/shared/widgets/category_icon.dart';
 import 'package:genga/shared/widgets/category_row.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/pressable.dart';
+import 'package:genga/shared/widgets/progress_line.dart';
 import 'package:genga/shared/widgets/section_label.dart';
 
 /// Categories grouped under their section labels, drawn as rows or as a
@@ -35,6 +37,7 @@ class CategoryCollection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final layout = ref.watch(categoryLayoutProvider);
+    final spent = ref.watch(categorySpentThisMonthProvider);
     final grouped = <String, List<Category>>{};
     for (final c in categories) {
       grouped.putIfAbsent(c.groupName, () => []).add(c);
@@ -67,6 +70,7 @@ class CategoryCollection extends ConsumerWidget {
                       items: grouped[keys[g]]!,
                       selectedId: selectedId,
                       onTap: onTap,
+                      spent: spent,
                     ),
                   )
                 : _List(
@@ -74,6 +78,7 @@ class CategoryCollection extends ConsumerWidget {
                     selectedId: selectedId,
                     onTap: onTap,
                     fill: fill,
+                    spent: spent,
                   ),
           ),
           const SizedBox(height: 8),
@@ -96,12 +101,14 @@ class _List extends StatelessWidget {
   final int? selectedId;
   final ValueChanged<Category> onTap;
   final Color fill;
+  final Map<int, double> spent;
 
   const _List({
     required this.items,
     required this.selectedId,
     required this.onTap,
     required this.fill,
+    required this.spent,
   });
 
   @override
@@ -118,6 +125,7 @@ class _List extends StatelessWidget {
               category: items[i],
               selected: items[i].id == selectedId,
               onTap: () => onTap(items[i]),
+              spent: spent[items[i].id] ?? 0,
             ),
             if (i < items.length - 1)
               Padding(
@@ -135,11 +143,13 @@ class _Grid extends StatelessWidget {
   final List<Category> items;
   final int? selectedId;
   final ValueChanged<Category> onTap;
+  final Map<int, double> spent;
 
   const _Grid({
     required this.items,
     required this.selectedId,
     required this.onTap,
+    required this.spent,
   });
 
   @override
@@ -153,11 +163,12 @@ class _Grid extends StatelessWidget {
         crossAxisCount: 4,
         mainAxisSpacing: 14,
         crossAxisSpacing: 6,
-        mainAxisExtent: 78,
+        mainAxisExtent: 86,
       ),
       itemBuilder: (context, i) {
         final c = items[i];
         final selected = c.id == selectedId;
+        final limit = c.budgetLimit ?? 0;
         return Pressable(
           scale: 0.94,
           onTap: () => onTap(c),
@@ -190,6 +201,13 @@ class _Grid extends StatelessWidget {
                   color: GengaColors.textSecondary,
                 ),
               ),
+              if (limit > 0) ...[
+                const SizedBox(height: 5),
+                SizedBox(
+                  width: 36,
+                  child: ProgressLine(value: (spent[c.id] ?? 0) / limit),
+                ),
+              ],
             ],
           ),
         );

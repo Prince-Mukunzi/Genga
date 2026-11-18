@@ -286,6 +286,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                               ),
                             ),
                           ),
+                          ?_budgetLine(),
                           AnimatedSize(
                             duration: GengaSprings.medium,
                             curve: GengaSprings.smooth,
@@ -804,6 +805,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         createdBy: Value(createdBy),
       );
 
+      final budgetLeft = _budgetLeftAfter(amount);
+      final budgetName = _category?.name;
       final savedId = await db.insertTransaction(entry);
       final savedNote = _note.trim();
       HapticFeedback.heavyImpact();
@@ -826,8 +829,12 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       if (mounted) {
         showGengaToast(
           context,
-          'Transaction saved',
-          icon: AppIcons.checkmarkCircle,
+          budgetLeft != null && budgetLeft < 0
+              ? 'Saved. ${AmountText.plain(-budgetLeft)} over the $budgetName budget'
+              : 'Transaction saved',
+          icon: budgetLeft != null && budgetLeft < 0
+              ? AppIcons.alertCircle
+              : AppIcons.checkmarkCircle,
         );
         _resetForm();
       }
@@ -844,6 +851,36 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// What is left of the chosen category's monthly budget after this amount.
+  /// Null when there is no budget to show.
+  double? _budgetLeftAfter(double amount) {
+    final limit = _category?.budgetLimit ?? 0;
+    final id = _category?.id;
+    if (_type != TransactionType.expense || limit <= 0 || id == null) {
+      return null;
+    }
+    final spent = ref.read(categorySpentThisMonthProvider)[id] ?? 0;
+    return limit - spent - amount;
+  }
+
+  Widget? _budgetLine() {
+    ref.watch(categorySpentThisMonthProvider);
+    final left = _budgetLeftAfter(_amount);
+    if (left == null) return null;
+    final name = _category!.name;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        left < 0
+            ? '${AmountText.plain(-left)} over the $name budget'
+            : '${AmountText.plain(left)} left in the $name budget',
+        style: GengaTypography.footnote.copyWith(
+          color: left < 0 ? GengaColors.warning : null,
+        ),
+      ),
+    );
   }
 
   static bool _isMtn(Account a) => brandFor(a.accountType).id == 'mtn_momo';
