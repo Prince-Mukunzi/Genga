@@ -56,7 +56,7 @@ If you add a new shared widget, add it to this table.
 
 ## Startup
 
-- The splash is: logo 1 s, then name 0.5 s, then into the app (1.5 s total). Do not lengthen it.
+- The splash is: logo alone 0.5 s, then the logo rises as the name fades in at the center for 1 s, then into the app (1.5 s total). Fades only, no slides. Do not lengthen it.
 - Nothing slow runs before `runApp`. Services that are not needed for the first frame (notifications, timezone data, analytics, widget sync) initialize after the first frame.
 
 ## Performance

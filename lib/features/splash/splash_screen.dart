@@ -14,22 +14,39 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-const _logoPhase = Duration(milliseconds: 1000);
-const _namePhase = GengaSprings.slow;
+const _total = Duration(milliseconds: 1500);
 
-class _SplashScreenState extends State<SplashScreen> {
-  bool _showName = false;
-  final _timers = <Timer>[];
+/// Fractions of [_total]: the logo arrives alone for the first 0.5 s, then
+/// rises while the name fades in where it stood.
+const _logoIn = Interval(0, 1 / 3, curve: GengaSprings.standard);
+const _handOff = Interval(1 / 3, 0.62, curve: GengaSprings.standard);
+
+const _logoSize = 112.0;
+const _logoRise = 92.0;
+
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: _total,
+  );
+  late final Animation<double> _logoFade = CurvedAnimation(
+    parent: _c,
+    curve: _logoIn,
+  );
+  late final Animation<double> _logoScale = Tween<double>(
+    begin: 0.86,
+    end: 1,
+  ).animate(_logoFade);
+  late final Animation<double> _shift = CurvedAnimation(
+    parent: _c,
+    curve: _handOff,
+  );
 
   @override
   void initState() {
     super.initState();
-    _timers.add(
-      Timer(_logoPhase, () {
-        if (mounted) setState(() => _showName = true);
-      }),
-    );
-    _timers.add(Timer(_logoPhase + _namePhase, _open));
+    _c.forward().whenComplete(_open);
   }
 
   Future<void> _open() async {
@@ -40,17 +57,17 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   void dispose() {
-    for (final t in _timers) {
-      t.cancel();
-    }
+    _c.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return ColoredBox(
       color: GengaColors.background,
       child: Stack(
+        alignment: Alignment.center,
         children: [
           const Positioned.fill(
             child: DecoratedBox(
@@ -63,55 +80,57 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
             ),
           ),
-          Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 800),
-                  curve: GengaSprings.standard,
-                  builder: (context, t, child) => Opacity(
-                    opacity: t,
-                    child: Transform.scale(
-                      scale: 0.86 + 0.14 * t,
-                      child: child,
-                    ),
+          AnimatedBuilder(
+            animation: _shift,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(0, -_logoRise * _shift.value),
+              child: Transform.scale(
+                scale: 1 - 0.2 * _shift.value,
+                child: child,
+              ),
+            ),
+            child: FadeTransition(
+              opacity: _logoFade,
+              child: ScaleTransition(
+                scale: _logoScale,
+                child: ColorFiltered(
+                  colorFilter: const ColorFilter.mode(
+                    GengaColors.offWhite,
+                    BlendMode.srcIn,
                   ),
-                  child: ColorFiltered(
-                    colorFilter: const ColorFilter.mode(
-                      GengaColors.offWhite,
-                      BlendMode.srcIn,
-                    ),
-                    child: Image.asset(
-                      'assets/images/app_logo.png',
-                      width: 112,
-                      cacheWidth: 336,
-                      filterQuality: FilterQuality.high,
-                    ),
+                  child: Image.asset(
+                    'assets/images/app_logo.png',
+                    width: _logoSize,
+                    cacheWidth: 336,
+                    filterQuality: FilterQuality.high,
                   ),
                 ),
-                const SizedBox(height: 22),
-                AnimatedSlide(
-                  duration: GengaSprings.medium,
-                  curve: GengaSprings.entrance,
-                  offset: _showName ? Offset.zero : const Offset(0, 0.5),
-                  child: AnimatedOpacity(
-                    duration: GengaSprings.medium,
-                    curve: GengaSprings.entrance,
-                    opacity: _showName ? 1 : 0,
-                    child: Text(
-                      'Genga',
-                      style: GengaTypography.largeTitle.copyWith(
-                        color: GengaColors.offWhite,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                        decoration: TextDecoration.none,
-                      ),
-                    ),
-                  ),
+              ),
+            ),
+          ),
+          FadeTransition(
+            opacity: _shift,
+            child: Text(
+              'Genga',
+              style: GengaTypography.largeTitle.copyWith(
+                color: GengaColors.offWhite,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.5,
+                decoration: TextDecoration.none,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: bottom + 28,
+            child: FadeTransition(
+              opacity: _logoFade,
+              child: Text(
+                'by Mukunzi',
+                style: GengaTypography.footnote.copyWith(
+                  color: GengaColors.textTertiary,
+                  decoration: TextDecoration.none,
                 ),
-              ],
+              ),
             ),
           ),
         ],
