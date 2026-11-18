@@ -463,16 +463,13 @@ class _AccountRow extends ConsumerWidget {
                   Navigator.of(ctx).pop();
                   return;
                 }
-                // Adjust by updating the account's initialBalance directly
-                // instead of creating a phantom transaction. This avoids
-                // polluting the transaction list and inflating income/expense
-                // totals.
-                final db = ref.read(databaseProvider);
-                final updatedAccount = account.copyWith(
-                  initialBalance: account.initialBalance + diff,
-                );
-                await db.updateAccount(updatedAccount);
-                // Sync widget data after adjustment.
+                await ref
+                    .read(databaseProvider)
+                    .logBalanceDifference(
+                      accountId: account.id,
+                      difference: diff,
+                      note: 'Balance adjusted',
+                    );
                 ref.read(widgetDataServiceProvider).updateWidgetData();
                 if (ctx.mounted) {
                   HapticFeedback.mediumImpact();

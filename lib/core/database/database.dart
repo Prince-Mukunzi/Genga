@@ -17,6 +17,8 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
+const balanceSyncType = 'system';
+
 class DeletedTransactionView {
   final TransactionEntry transaction;
   final DateTime deletedAt;
@@ -751,7 +753,9 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<Category>> getAllCategories() => select(categories).get();
 
-  Stream<List<Category>> watchAllCategories() => select(categories).watch();
+  Stream<List<Category>> watchAllCategories() => (select(
+    categories,
+  )..where((c) => c.type.equals(balanceSyncType).not())).watch();
 
   Future<int> insertCategory(CategoriesCompanion entry) =>
       into(categories).insert(entry);
@@ -1057,6 +1061,45 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<int> emptyDeletedTransactions() => delete(deletedTransactions).go();
+
+  /// The category reconciliation differences are logged under. It has its
+  /// own type so pickers and the categories screen never offer it.
+  Future<int> balanceSyncCategoryId() async {
+    final existing = await (select(
+      categories,
+    )..where((c) => c.type.equals(balanceSyncType))).getSingleOrNull();
+    if (existing != null) return existing.id;
+    return into(categories).insert(
+      CategoriesCompanion.insert(
+        name: 'Balance sync',
+        iconKey: 'arrow_2_circlepath',
+        color: GengaColors.textSecondary.toARGB32(),
+        groupName: const Value('System'),
+        type: const Value(balanceSyncType),
+      ),
+    );
+  }
+
+  /// Logs the gap between what Genga tracked and the real balance as a
+  /// Balance sync transaction, so the correction shows in history.
+  Future<int?> logBalanceDifference({
+    required int accountId,
+    required double difference,
+    String note = '',
+  }) async {
+    if (difference.abs() < 0.005) return null;
+    final category = await balanceSyncCategoryId();
+    return insertTransaction(
+      TransactionsCompanion.insert(
+        accountId: accountId,
+        amount: difference.abs(),
+        type: difference > 0 ? TransactionType.income : TransactionType.expense,
+        categoryId: Value(category),
+        date: DateTime.now(),
+        note: Value(note),
+      ),
+    );
+  }
 
   Stream<List<TransactionWithCategory>> watchTransactionsByDateRange({
     required DateTime from,

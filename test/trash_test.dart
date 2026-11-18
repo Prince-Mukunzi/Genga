@@ -59,4 +59,19 @@ void main() {
     expect(left.map((d) => d.transaction.id), [recent]);
   });
 
+  test('balance differences go to a category pickers never see', () async {
+    await db.logBalanceDifference(accountId: account, difference: -3000);
+    await db.logBalanceDifference(accountId: account, difference: 1200);
+
+    final txns = await db.select(db.transactions).get();
+    expect(txns.map((t) => t.type), [
+      TransactionType.expense,
+      TransactionType.income,
+    ]);
+    expect(txns.map((t) => t.amount), [3000, 1200]);
+    expect(txns.map((t) => t.categoryId).toSet(), hasLength(1));
+
+    final visible = await db.watchAllCategories().first;
+    expect(visible.any((c) => c.id == txns.first.categoryId), isFalse);
+  });
 }

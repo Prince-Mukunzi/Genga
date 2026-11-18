@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
 import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/radii.dart';
@@ -16,7 +15,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
-import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
@@ -507,23 +505,13 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
                   Navigator.of(ctx).pop();
                   return;
                 }
-                final db = ref.read(databaseProvider);
-                final updatedAccount = widget.account.copyWith(
-                  initialBalance: widget.account.initialBalance + diff,
-                );
-                await db.updateAccount(updatedAccount);
-                await db.insertTransaction(
-                  TransactionsCompanion.insert(
-                    accountId: widget.account.id,
-                    amount: diff.abs(),
-                    type: diff > 0
-                        ? TransactionType.income
-                        : TransactionType.expense,
-                    date: DateTime.now(),
-                    note: const Value('Balance correction'),
-                    recurrence: const Value('none'),
-                  ),
-                );
+                await ref
+                    .read(databaseProvider)
+                    .logBalanceDifference(
+                      accountId: widget.account.id,
+                      difference: diff,
+                      note: 'Balance adjusted',
+                    );
                 ref.read(widgetDataServiceProvider).updateWidgetData();
                 if (ctx.mounted) {
                   HapticFeedback.mediumImpact();

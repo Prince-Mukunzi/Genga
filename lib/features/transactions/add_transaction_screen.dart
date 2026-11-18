@@ -823,8 +823,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
       final budgetLeft = _budgetLeftAfter(amount);
       final budgetName = _category?.name;
-      final savedId = await db.insertTransaction(entry);
-      final savedNote = _note.trim();
+      await db.insertTransaction(entry);
       HapticFeedback.heavyImpact();
       ref.read(widgetDataServiceProvider).updateWidgetData();
 
@@ -861,8 +860,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       await _checkMomoBalance(
         account,
         balanceBefore + change,
-        savedId: savedId,
-        hasOwnNote: savedNote.isNotEmpty,
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -885,8 +882,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       await _checkMomoBalance(
         account,
         ref.read(accountBalanceProvider(account.id)),
-        savedId: dialed.transactionId,
-        hasOwnNote: true,
       );
     }
     if (!mounted) return;
@@ -936,10 +931,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   Future<void> _checkMomoBalance(
     Account account,
-    double expected, {
-    required int savedId,
-    required bool hasOwnNote,
-  }) async {
+    double expected,
+  ) async {
     final momo = _momoBalance;
     _momoBalance = null;
     if (momo == null || !_isMtn(account) || !mounted) return;
@@ -957,20 +950,19 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     );
     if (!useMomo) return;
 
-    final db = ref.read(databaseProvider);
-    final fresh = (ref.read(accountsProvider).valueOrNull ?? [])
-        .where((a) => a.id == account.id)
-        .firstOrNull;
-    final base = fresh ?? account;
-    await db.updateAccount(
-      base.copyWith(initialBalance: base.initialBalance + (momo - expected)),
-    );
-    if (!hasOwnNote) {
-      final diff = momo - expected;
-      final sign = diff > 0 ? '+' : '-';
-      await db.setTransactionNote(
-        savedId,
-        'Balance synced with MoMo ($sign${AmountText.plain(diff.abs())})',
+    final id = await ref
+        .read(databaseProvider)
+        .logBalanceDifference(
+          accountId: account.id,
+          difference: momo - expected,
+          note: 'Synced with MoMo',
+        );
+    if (id != null && mounted) {
+      final db = ref.read(databaseProvider);
+      showGengaUndoToast(
+        context,
+        'Balance synced with MoMo',
+        onUndo: () => db.deleteTransaction(id),
       );
     }
     ref.read(widgetDataServiceProvider).updateWidgetData();
