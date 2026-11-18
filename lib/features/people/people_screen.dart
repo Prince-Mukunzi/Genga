@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
@@ -14,9 +15,10 @@ import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/figure_row.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
-import 'package:genga/shared/widgets/genga_sheets.dart';
 import 'package:genga/shared/widgets/grouped_list.dart';
+import 'package:genga/shared/widgets/morph_card.dart';
 import 'package:genga/shared/widgets/section_label.dart';
+import 'package:genga/shared/widgets/sheet_parts.dart';
 
 class PeopleScreen extends ConsumerWidget {
   const PeopleScreen({super.key});
@@ -59,16 +61,14 @@ class PeopleScreen extends ConsumerWidget {
                   style: GengaTypography.headline,
                 ),
               ),
-              if (empty)
-                const SizedBox(width: 40)
-              else
-                GengaIconButton(
-                  size: 40,
-                  iconSize: 20,
-                  fill: GengaColors.surfaceElevated,
-                  icon: AppIcons.add,
-                  onTap: () => _addMenu(context),
-                ),
+              GengaIconButton(
+                key: _addKey,
+                size: 40,
+                iconSize: 20,
+                fill: GengaColors.surfaceElevated,
+                icon: AppIcons.add,
+                onTap: () => _addMenu(context),
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -159,32 +159,61 @@ class PeopleScreen extends ConsumerWidget {
   }
 }
 
-Future<void> _addMenu(BuildContext context) {
-  return showGengaActionSheet(
-    context,
-    title: 'Add',
-    actions: [
-      SheetAction(
-        label: 'Split a bill',
-        icon: AppIcons.userGroup,
-        onTap: () => showSplitSheet(context),
+final _addKey = GlobalKey();
+
+Future<void> _addMenu(BuildContext context) =>
+    showPeopleMenu(context, anchor: _addKey, withBalances: false);
+
+/// The three ways to start something with other people, morphing out of
+/// [anchor]. From Home it also offers the full People screen.
+Future<void> showPeopleMenu(
+  BuildContext context, {
+  required GlobalKey anchor,
+  bool withBalances = true,
+}) {
+  void open(void Function() action) {
+    Navigator.of(context, rootNavigator: true).pop();
+    action();
+  }
+
+  return showMorphCard(
+    context: context,
+    anchor: anchor,
+    width: 280,
+    height: withBalances ? 236 : 182,
+    builder: (_) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          SheetOption(
+            selected: false,
+            label: 'Split a bill',
+            leading: const _IntroIcon(AppIcons.userGroup),
+            onTap: () => open(() => showSplitSheet(context)),
+          ),
+          SheetOption(
+            selected: false,
+            label: 'Lent or borrowed',
+            leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
+            onTap: () =>
+                open(() => showDebtSheet(context, DebtDirection.theyOwe)),
+          ),
+          SheetOption(
+            selected: false,
+            label: 'Start a savings circle',
+            leading: const _IntroIcon(AppIcons.coins),
+            onTap: () => open(() => showCreateGroupSheet(context)),
+          ),
+          if (withBalances)
+            SheetOption(
+              selected: false,
+              label: 'Who owes who',
+              leading: const _IntroIcon(AppIcons.chevronRight),
+              onTap: () => open(() => GoRouter.of(context).push('/people')),
+            ),
+        ],
       ),
-      SheetAction(
-        label: 'Someone owes me',
-        icon: AppIcons.arrowDownLeft,
-        onTap: () => showDebtSheet(context, DebtDirection.theyOwe),
-      ),
-      SheetAction(
-        label: 'I owe someone',
-        icon: AppIcons.arrowUpRight,
-        onTap: () => showDebtSheet(context, DebtDirection.iOwe),
-      ),
-      SheetAction(
-        label: 'New savings circle',
-        icon: AppIcons.coins,
-        onTap: () => showCreateGroupSheet(context),
-      ),
-    ],
+    ),
   );
 }
 
@@ -216,43 +245,14 @@ class _Intro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 20),
-          child: Text(
-            'Split bills with friends, remember who owes you, and run your '
-            'savings circle without the notebook.',
-            style: GengaTypography.subhead,
-          ),
-        ),
-        GroupedList(
-          children: [
-            GroupedRow(
-              leading: const _IntroIcon(AppIcons.userGroup),
-              title: 'Split a bill',
-              subtitle: 'Dinner, rent, a trip',
-              chevron: true,
-              onTap: () => showSplitSheet(context),
-            ),
-            GroupedRow(
-              leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
-              title: 'Lent or borrowed',
-              subtitle: 'Remember who owes who',
-              chevron: true,
-              onTap: () => showDebtSheet(context, DebtDirection.theyOwe),
-            ),
-            GroupedRow(
-              leading: const _IntroIcon(AppIcons.coins),
-              title: 'Start a savings circle',
-              subtitle: 'Everyone chips in, one person takes it all',
-              chevron: true,
-              onTap: () => showCreateGroupSheet(context),
-            ),
-          ],
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 40, 8, 0),
+      child: Text(
+        'Split bills with friends, remember who owes you, and run your '
+        'savings circle without the notebook. Tap + to start.',
+        textAlign: TextAlign.center,
+        style: GengaTypography.subhead,
+      ),
     );
   }
 }

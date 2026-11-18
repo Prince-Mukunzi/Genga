@@ -25,8 +25,13 @@ import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 
+import 'package:genga/core/family/family_providers.dart';
+import 'package:genga/features/family/family_screen.dart';
+import 'package:genga/features/family/join_family_sheet.dart';
+import 'package:genga/features/people/people_screen.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
 
+import 'widgets/family_line.dart';
 import 'widgets/wallet_view.dart';
 import 'widgets/recent_transactions_card.dart';
 
@@ -144,11 +149,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(right: 8),
                                 child: GestureDetector(
-                                  onTap: () {
+                                  onTap: () async {
                                     Navigator.of(ctx).pop();
-                                    context.push(
-                                      '/space-settings',
-                                      extra: allSpaces[i],
+                                    final space = allSpaces[i];
+                                    if (space.remoteId == null) {
+                                      context.push(
+                                        '/space-settings',
+                                        extra: space,
+                                      );
+                                      return;
+                                    }
+                                    await ref
+                                        .read(databaseProvider)
+                                        .setActiveSpace(space.id);
+                                    if (!mounted) return;
+                                    Navigator.of(
+                                      context,
+                                      rootNavigator: true,
+                                    ).push(
+                                      CupertinoPageRoute<void>(
+                                        builder: (_) => const FamilyScreen(),
+                                      ),
                                     );
                                   },
                                   child: const AppIcon(
@@ -181,13 +202,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            GengaButton.secondary(
-              label: 'New space',
-              onTap: () {
-                Navigator.of(ctx).pop();
-                showCreateSpaceSheet(context, ref);
-              },
-              icon: AppIcons.add,
+            Row(
+              children: [
+                Expanded(
+                  child: GengaButton.secondary(
+                    label: 'New space',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      showCreateSpaceSheet(context, ref);
+                    },
+                    icon: AppIcons.add,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GengaButton.secondary(
+                    label: 'Join a family',
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      showJoinFamilySheet(context);
+                    },
+                    icon: AppIcons.qrCode,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -217,6 +255,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final prefs = ref.watch(preferencesProvider);
     ref.watch(currencyRatesProvider);
     final immersive = ref.watch(immersiveProvider);
+    final isFamily = ref.watch(activeFamilyIdProvider) != null;
 
     final selected = list.where((a) => a.id == _selectedAccountId).firstOrNull;
     final glow = selected != null
@@ -259,6 +298,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       rate: prefs.currencyRate,
                     ),
                   ),
+                  if (isFamily) ...[
+                    const SizedBox(height: 18),
+                    AnimatedOpacity(
+                      duration: GengaSprings.quick,
+                      opacity: immersive ? 0.15 : 1,
+                      child: EntranceAnimation.stagger(
+                        index: 3,
+                        slideOffset: 16,
+                        child: const FamilyLine(),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -357,55 +408,62 @@ class _TopBar extends ConsumerWidget {
             ),
           ),
         ),
-        AnimatedSwitcher(
-          duration: GengaSprings.medium,
-          switchInCurve: GengaSprings.smooth,
-          child: onCheckBalance == null
-              ? const SizedBox(key: ValueKey('none'), height: 46)
-              : Pressable(
-                  key: const ValueKey('balance'),
-                  onTap: onCheckBalance,
-                  haptic: true,
-                  child: Container(
-                    height: 46,
-                    padding: const EdgeInsets.fromLTRB(6, 0, 18, 0),
-                    decoration: BoxDecoration(
-                      color: CupertinoTheme.of(context).primaryColor
-                          .withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(GengaRadii.pill),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: CupertinoTheme.of(context).primaryColor,
-                          ),
-                          child: const Center(
-                            child: AppIcon(
-                              AppIcons.wallet04,
-                              size: 16,
-                              color: GengaColors.onOffWhite,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Balance',
-                          style: GengaTypography.subhead.copyWith(
-                            color: GengaColors.textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+        EntranceAnimation.stagger(
+          index: 0,
+          slideOffset: 12,
+          from: EntranceFrom.right,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _BarIcon(
+                key: _peopleKey,
+                icon: AppIcons.resourcesAdd,
+                fill: accent.withValues(alpha: 0.15),
+                onTap: () => showPeopleMenu(context, anchor: _peopleKey),
+              ),
+              if (onCheckBalance != null) ...[
+                const SizedBox(width: 8),
+                _BarIcon(
+                  icon: AppIcons.callOutgoing,
+                  fill: accent.withValues(alpha: 0.15),
+                  onTap: onCheckBalance!,
                 ),
+              ],
+            ],
+          ),
         ),
       ],
+    );
+  }
+}
+
+final _peopleKey = GlobalKey();
+
+class _BarIcon extends StatelessWidget {
+  final HugeIconData icon;
+  final Color fill;
+  final VoidCallback onTap;
+
+  const _BarIcon({
+    super.key,
+    required this.icon,
+    required this.fill,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      haptic: true,
+      child: Container(
+        width: 46,
+        height: 46,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+        child: Center(
+          child: AppIcon(icon, size: 20, color: GengaColors.textPrimary),
+        ),
+      ),
     );
   }
 }
