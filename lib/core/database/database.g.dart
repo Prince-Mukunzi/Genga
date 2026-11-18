@@ -91,6 +91,17 @@ class $SpacesTable extends Spaces with TableInfo<$SpacesTable, Space> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -112,6 +123,7 @@ class $SpacesTable extends Spaces with TableInfo<$SpacesTable, Space> {
     type,
     inviteCode,
     isActive,
+    remoteId,
     createdAt,
   ];
   @override
@@ -171,6 +183,12 @@ class $SpacesTable extends Spaces with TableInfo<$SpacesTable, Space> {
         isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
       );
     }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -214,6 +232,10 @@ class $SpacesTable extends Spaces with TableInfo<$SpacesTable, Space> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
       )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -235,6 +257,7 @@ class Space extends DataClass implements Insertable<Space> {
   final String type;
   final String inviteCode;
   final bool isActive;
+  final String? remoteId;
   final DateTime createdAt;
   const Space({
     required this.id,
@@ -244,6 +267,7 @@ class Space extends DataClass implements Insertable<Space> {
     required this.type,
     required this.inviteCode,
     required this.isActive,
+    this.remoteId,
     required this.createdAt,
   });
   @override
@@ -256,6 +280,9 @@ class Space extends DataClass implements Insertable<Space> {
     map['type'] = Variable<String>(type);
     map['invite_code'] = Variable<String>(inviteCode);
     map['is_active'] = Variable<bool>(isActive);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -269,6 +296,9 @@ class Space extends DataClass implements Insertable<Space> {
       type: Value(type),
       inviteCode: Value(inviteCode),
       isActive: Value(isActive),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
       createdAt: Value(createdAt),
     );
   }
@@ -286,6 +316,7 @@ class Space extends DataClass implements Insertable<Space> {
       type: serializer.fromJson<String>(json['type']),
       inviteCode: serializer.fromJson<String>(json['inviteCode']),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -300,6 +331,7 @@ class Space extends DataClass implements Insertable<Space> {
       'type': serializer.toJson<String>(type),
       'inviteCode': serializer.toJson<String>(inviteCode),
       'isActive': serializer.toJson<bool>(isActive),
+      'remoteId': serializer.toJson<String?>(remoteId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -312,6 +344,7 @@ class Space extends DataClass implements Insertable<Space> {
     String? type,
     String? inviteCode,
     bool? isActive,
+    Value<String?> remoteId = const Value.absent(),
     DateTime? createdAt,
   }) => Space(
     id: id ?? this.id,
@@ -321,6 +354,7 @@ class Space extends DataClass implements Insertable<Space> {
     type: type ?? this.type,
     inviteCode: inviteCode ?? this.inviteCode,
     isActive: isActive ?? this.isActive,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
     createdAt: createdAt ?? this.createdAt,
   );
   Space copyWithCompanion(SpacesCompanion data) {
@@ -334,6 +368,7 @@ class Space extends DataClass implements Insertable<Space> {
           ? data.inviteCode.value
           : this.inviteCode,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -348,6 +383,7 @@ class Space extends DataClass implements Insertable<Space> {
           ..write('type: $type, ')
           ..write('inviteCode: $inviteCode, ')
           ..write('isActive: $isActive, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -362,6 +398,7 @@ class Space extends DataClass implements Insertable<Space> {
     type,
     inviteCode,
     isActive,
+    remoteId,
     createdAt,
   );
   @override
@@ -375,6 +412,7 @@ class Space extends DataClass implements Insertable<Space> {
           other.type == this.type &&
           other.inviteCode == this.inviteCode &&
           other.isActive == this.isActive &&
+          other.remoteId == this.remoteId &&
           other.createdAt == this.createdAt);
 }
 
@@ -386,6 +424,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
   final Value<String> type;
   final Value<String> inviteCode;
   final Value<bool> isActive;
+  final Value<String?> remoteId;
   final Value<DateTime> createdAt;
   const SpacesCompanion({
     this.id = const Value.absent(),
@@ -395,6 +434,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
     this.type = const Value.absent(),
     this.inviteCode = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   SpacesCompanion.insert({
@@ -405,6 +445,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
     this.type = const Value.absent(),
     this.inviteCode = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        color = Value(color),
@@ -417,6 +458,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
     Expression<String>? type,
     Expression<String>? inviteCode,
     Expression<bool>? isActive,
+    Expression<String>? remoteId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -427,6 +469,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
       if (type != null) 'type': type,
       if (inviteCode != null) 'invite_code': inviteCode,
       if (isActive != null) 'is_active': isActive,
+      if (remoteId != null) 'remote_id': remoteId,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -439,6 +482,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
     Value<String>? type,
     Value<String>? inviteCode,
     Value<bool>? isActive,
+    Value<String?>? remoteId,
     Value<DateTime>? createdAt,
   }) {
     return SpacesCompanion(
@@ -449,6 +493,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
       type: type ?? this.type,
       inviteCode: inviteCode ?? this.inviteCode,
       isActive: isActive ?? this.isActive,
+      remoteId: remoteId ?? this.remoteId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -477,6 +522,9 @@ class SpacesCompanion extends UpdateCompanion<Space> {
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -493,6 +541,7 @@ class SpacesCompanion extends UpdateCompanion<Space> {
           ..write('type: $type, ')
           ..write('inviteCode: $inviteCode, ')
           ..write('isActive: $isActive, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1628,6 +1677,17 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
       'REFERENCES spaces (id)',
     ),
   );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1651,6 +1711,7 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
     isPrimary,
     initialBalance,
     spaceId,
+    remoteId,
     createdAt,
   ];
   @override
@@ -1728,6 +1789,12 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         spaceId.isAcceptableOrUnknown(data['space_id']!, _spaceIdMeta),
       );
     }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1779,6 +1846,10 @@ class $AccountsTable extends Accounts with TableInfo<$AccountsTable, Account> {
         DriftSqlType.int,
         data['${effectivePrefix}space_id'],
       ),
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1802,6 +1873,7 @@ class Account extends DataClass implements Insertable<Account> {
   final bool isPrimary;
   final double initialBalance;
   final int? spaceId;
+  final String? remoteId;
   final DateTime createdAt;
   const Account({
     required this.id,
@@ -1813,6 +1885,7 @@ class Account extends DataClass implements Insertable<Account> {
     required this.isPrimary,
     required this.initialBalance,
     this.spaceId,
+    this.remoteId,
     required this.createdAt,
   });
   @override
@@ -1828,6 +1901,9 @@ class Account extends DataClass implements Insertable<Account> {
     map['initial_balance'] = Variable<double>(initialBalance);
     if (!nullToAbsent || spaceId != null) {
       map['space_id'] = Variable<int>(spaceId);
+    }
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -1846,6 +1922,9 @@ class Account extends DataClass implements Insertable<Account> {
       spaceId: spaceId == null && nullToAbsent
           ? const Value.absent()
           : Value(spaceId),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
       createdAt: Value(createdAt),
     );
   }
@@ -1865,6 +1944,7 @@ class Account extends DataClass implements Insertable<Account> {
       isPrimary: serializer.fromJson<bool>(json['isPrimary']),
       initialBalance: serializer.fromJson<double>(json['initialBalance']),
       spaceId: serializer.fromJson<int?>(json['spaceId']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1881,6 +1961,7 @@ class Account extends DataClass implements Insertable<Account> {
       'isPrimary': serializer.toJson<bool>(isPrimary),
       'initialBalance': serializer.toJson<double>(initialBalance),
       'spaceId': serializer.toJson<int?>(spaceId),
+      'remoteId': serializer.toJson<String?>(remoteId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1895,6 +1976,7 @@ class Account extends DataClass implements Insertable<Account> {
     bool? isPrimary,
     double? initialBalance,
     Value<int?> spaceId = const Value.absent(),
+    Value<String?> remoteId = const Value.absent(),
     DateTime? createdAt,
   }) => Account(
     id: id ?? this.id,
@@ -1906,6 +1988,7 @@ class Account extends DataClass implements Insertable<Account> {
     isPrimary: isPrimary ?? this.isPrimary,
     initialBalance: initialBalance ?? this.initialBalance,
     spaceId: spaceId.present ? spaceId.value : this.spaceId,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
     createdAt: createdAt ?? this.createdAt,
   );
   Account copyWithCompanion(AccountsCompanion data) {
@@ -1923,6 +2006,7 @@ class Account extends DataClass implements Insertable<Account> {
           ? data.initialBalance.value
           : this.initialBalance,
       spaceId: data.spaceId.present ? data.spaceId.value : this.spaceId,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1939,6 +2023,7 @@ class Account extends DataClass implements Insertable<Account> {
           ..write('isPrimary: $isPrimary, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('spaceId: $spaceId, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1955,6 +2040,7 @@ class Account extends DataClass implements Insertable<Account> {
     isPrimary,
     initialBalance,
     spaceId,
+    remoteId,
     createdAt,
   );
   @override
@@ -1970,6 +2056,7 @@ class Account extends DataClass implements Insertable<Account> {
           other.isPrimary == this.isPrimary &&
           other.initialBalance == this.initialBalance &&
           other.spaceId == this.spaceId &&
+          other.remoteId == this.remoteId &&
           other.createdAt == this.createdAt);
 }
 
@@ -1983,6 +2070,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
   final Value<bool> isPrimary;
   final Value<double> initialBalance;
   final Value<int?> spaceId;
+  final Value<String?> remoteId;
   final Value<DateTime> createdAt;
   const AccountsCompanion({
     this.id = const Value.absent(),
@@ -1994,6 +2082,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.isPrimary = const Value.absent(),
     this.initialBalance = const Value.absent(),
     this.spaceId = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   AccountsCompanion.insert({
@@ -2006,6 +2095,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     this.isPrimary = const Value.absent(),
     this.initialBalance = const Value.absent(),
     this.spaceId = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : name = Value(name),
        iconKey = Value(iconKey),
@@ -2020,6 +2110,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Expression<bool>? isPrimary,
     Expression<double>? initialBalance,
     Expression<int>? spaceId,
+    Expression<String>? remoteId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2032,6 +2123,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       if (isPrimary != null) 'is_primary': isPrimary,
       if (initialBalance != null) 'initial_balance': initialBalance,
       if (spaceId != null) 'space_id': spaceId,
+      if (remoteId != null) 'remote_id': remoteId,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2046,6 +2138,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     Value<bool>? isPrimary,
     Value<double>? initialBalance,
     Value<int?>? spaceId,
+    Value<String?>? remoteId,
     Value<DateTime>? createdAt,
   }) {
     return AccountsCompanion(
@@ -2058,6 +2151,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
       isPrimary: isPrimary ?? this.isPrimary,
       initialBalance: initialBalance ?? this.initialBalance,
       spaceId: spaceId ?? this.spaceId,
+      remoteId: remoteId ?? this.remoteId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2092,6 +2186,9 @@ class AccountsCompanion extends UpdateCompanion<Account> {
     if (spaceId.present) {
       map['space_id'] = Variable<int>(spaceId.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2110,6 +2207,7 @@ class AccountsCompanion extends UpdateCompanion<Account> {
           ..write('isPrimary: $isPrimary, ')
           ..write('initialBalance: $initialBalance, ')
           ..write('spaceId: $spaceId, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2296,6 +2394,17 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _remoteIdMeta = const VerificationMeta(
+    'remoteId',
+  );
+  @override
+  late final GeneratedColumn<String> remoteId = GeneratedColumn<String>(
+    'remote_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2325,6 +2434,7 @@ class $TransactionsTable extends Transactions
     momoFee,
     createdBy,
     updatedBy,
+    remoteId,
     createdAt,
   ];
   @override
@@ -2435,6 +2545,12 @@ class $TransactionsTable extends Transactions
         updatedBy.isAcceptableOrUnknown(data['updated_by']!, _updatedByMeta),
       );
     }
+    if (data.containsKey('remote_id')) {
+      context.handle(
+        _remoteIdMeta,
+        remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2512,6 +2628,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}updated_by'],
       )!,
+      remoteId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}remote_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2545,6 +2665,7 @@ class TransactionEntry extends DataClass
   final double momoFee;
   final String createdBy;
   final String updatedBy;
+  final String? remoteId;
   final DateTime createdAt;
   const TransactionEntry({
     required this.id,
@@ -2562,6 +2683,7 @@ class TransactionEntry extends DataClass
     required this.momoFee,
     required this.createdBy,
     required this.updatedBy,
+    this.remoteId,
     required this.createdAt,
   });
   @override
@@ -2590,6 +2712,9 @@ class TransactionEntry extends DataClass
     map['momo_fee'] = Variable<double>(momoFee);
     map['created_by'] = Variable<String>(createdBy);
     map['updated_by'] = Variable<String>(updatedBy);
+    if (!nullToAbsent || remoteId != null) {
+      map['remote_id'] = Variable<String>(remoteId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2615,6 +2740,9 @@ class TransactionEntry extends DataClass
       momoFee: Value(momoFee),
       createdBy: Value(createdBy),
       updatedBy: Value(updatedBy),
+      remoteId: remoteId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(remoteId),
       createdAt: Value(createdAt),
     );
   }
@@ -2642,6 +2770,7 @@ class TransactionEntry extends DataClass
       momoFee: serializer.fromJson<double>(json['momoFee']),
       createdBy: serializer.fromJson<String>(json['createdBy']),
       updatedBy: serializer.fromJson<String>(json['updatedBy']),
+      remoteId: serializer.fromJson<String?>(json['remoteId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2666,6 +2795,7 @@ class TransactionEntry extends DataClass
       'momoFee': serializer.toJson<double>(momoFee),
       'createdBy': serializer.toJson<String>(createdBy),
       'updatedBy': serializer.toJson<String>(updatedBy),
+      'remoteId': serializer.toJson<String?>(remoteId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2686,6 +2816,7 @@ class TransactionEntry extends DataClass
     double? momoFee,
     String? createdBy,
     String? updatedBy,
+    Value<String?> remoteId = const Value.absent(),
     DateTime? createdAt,
   }) => TransactionEntry(
     id: id ?? this.id,
@@ -2703,6 +2834,7 @@ class TransactionEntry extends DataClass
     momoFee: momoFee ?? this.momoFee,
     createdBy: createdBy ?? this.createdBy,
     updatedBy: updatedBy ?? this.updatedBy,
+    remoteId: remoteId.present ? remoteId.value : this.remoteId,
     createdAt: createdAt ?? this.createdAt,
   );
   TransactionEntry copyWithCompanion(TransactionsCompanion data) {
@@ -2732,6 +2864,7 @@ class TransactionEntry extends DataClass
       momoFee: data.momoFee.present ? data.momoFee.value : this.momoFee,
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
+      remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2754,6 +2887,7 @@ class TransactionEntry extends DataClass
           ..write('momoFee: $momoFee, ')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2776,6 +2910,7 @@ class TransactionEntry extends DataClass
     momoFee,
     createdBy,
     updatedBy,
+    remoteId,
     createdAt,
   );
   @override
@@ -2797,6 +2932,7 @@ class TransactionEntry extends DataClass
           other.momoFee == this.momoFee &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
+          other.remoteId == this.remoteId &&
           other.createdAt == this.createdAt);
 }
 
@@ -2816,6 +2952,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
   final Value<double> momoFee;
   final Value<String> createdBy;
   final Value<String> updatedBy;
+  final Value<String?> remoteId;
   final Value<DateTime> createdAt;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -2833,6 +2970,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.momoFee = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -2851,6 +2989,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.momoFee = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
+    this.remoteId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : amount = Value(amount),
        type = Value(type),
@@ -2872,6 +3011,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Expression<double>? momoFee,
     Expression<String>? createdBy,
     Expression<String>? updatedBy,
+    Expression<String>? remoteId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2890,6 +3030,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       if (momoFee != null) 'momo_fee': momoFee,
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
+      if (remoteId != null) 'remote_id': remoteId,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2910,6 +3051,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Value<double>? momoFee,
     Value<String>? createdBy,
     Value<String>? updatedBy,
+    Value<String?>? remoteId,
     Value<DateTime>? createdAt,
   }) {
     return TransactionsCompanion(
@@ -2928,6 +3070,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       momoFee: momoFee ?? this.momoFee,
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
+      remoteId: remoteId ?? this.remoteId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2982,6 +3125,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     if (updatedBy.present) {
       map['updated_by'] = Variable<String>(updatedBy.value);
     }
+    if (remoteId.present) {
+      map['remote_id'] = Variable<String>(remoteId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3006,6 +3152,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
           ..write('momoFee: $momoFee, ')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
+          ..write('remoteId: $remoteId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -5673,6 +5820,7 @@ typedef $$SpacesTableCreateCompanionBuilder = SpacesCompanion Function({
   Value<String> type,
   Value<String> inviteCode,
   Value<bool> isActive,
+  Value<String?> remoteId,
   Value<DateTime> createdAt,
 });
 typedef $$SpacesTableUpdateCompanionBuilder = SpacesCompanion Function({
@@ -5683,6 +5831,7 @@ typedef $$SpacesTableUpdateCompanionBuilder = SpacesCompanion Function({
   Value<String> type,
   Value<String> inviteCode,
   Value<bool> isActive,
+  Value<String?> remoteId,
   Value<DateTime> createdAt,
 });
 
@@ -5790,6 +5939,11 @@ class $$SpacesTableFilterComposer
 
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5918,6 +6072,11 @@ class $$SpacesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5955,6 +6114,9 @@ class $$SpacesTableAnnotationComposer
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -6075,6 +6237,7 @@ class $$SpacesTableTableManager
                 Value<String> type = const Value.absent(),
                 Value<String> inviteCode = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => SpacesCompanion(
                 id: id,
@@ -6084,6 +6247,7 @@ class $$SpacesTableTableManager
                 type: type,
                 inviteCode: inviteCode,
                 isActive: isActive,
+                remoteId: remoteId,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -6095,6 +6259,7 @@ class $$SpacesTableTableManager
                 Value<String> type = const Value.absent(),
                 Value<String> inviteCode = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => SpacesCompanion.insert(
                 id: id,
@@ -6104,6 +6269,7 @@ class $$SpacesTableTableManager
                 type: type,
                 inviteCode: inviteCode,
                 isActive: isActive,
+                remoteId: remoteId,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -6947,6 +7113,7 @@ typedef $$AccountsTableCreateCompanionBuilder = AccountsCompanion Function({
   Value<bool> isPrimary,
   Value<double> initialBalance,
   Value<int?> spaceId,
+  Value<String?> remoteId,
   Value<DateTime> createdAt,
 });
 typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
@@ -6959,6 +7126,7 @@ typedef $$AccountsTableUpdateCompanionBuilder = AccountsCompanion Function({
   Value<bool> isPrimary,
   Value<double> initialBalance,
   Value<int?> spaceId,
+  Value<String?> remoteId,
   Value<DateTime> createdAt,
 });
 
@@ -7030,6 +7198,11 @@ class $$AccountsTableFilterComposer
 
   ColumnFilters<double> get initialBalance => $composableBuilder(
     column: $table.initialBalance,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7111,6 +7284,11 @@ class $$AccountsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7177,6 +7355,9 @@ class $$AccountsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -7241,6 +7422,7 @@ class $$AccountsTableTableManager
                 Value<bool> isPrimary = const Value.absent(),
                 Value<double> initialBalance = const Value.absent(),
                 Value<int?> spaceId = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => AccountsCompanion(
                 id: id,
@@ -7252,6 +7434,7 @@ class $$AccountsTableTableManager
                 isPrimary: isPrimary,
                 initialBalance: initialBalance,
                 spaceId: spaceId,
+                remoteId: remoteId,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7265,6 +7448,7 @@ class $$AccountsTableTableManager
                 Value<bool> isPrimary = const Value.absent(),
                 Value<double> initialBalance = const Value.absent(),
                 Value<int?> spaceId = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => AccountsCompanion.insert(
                 id: id,
@@ -7276,6 +7460,7 @@ class $$AccountsTableTableManager
                 isPrimary: isPrimary,
                 initialBalance: initialBalance,
                 spaceId: spaceId,
+                remoteId: remoteId,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -7360,6 +7545,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<double> momoFee,
       Value<String> createdBy,
       Value<String> updatedBy,
+      Value<String?> remoteId,
       Value<DateTime> createdAt,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -7379,6 +7565,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<double> momoFee,
       Value<String> createdBy,
       Value<String> updatedBy,
+      Value<String?> remoteId,
       Value<DateTime> createdAt,
     });
 
@@ -7506,6 +7693,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get updatedBy => $composableBuilder(
     column: $table.updatedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7653,6 +7845,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get remoteId => $composableBuilder(
+    column: $table.remoteId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -7779,6 +7976,9 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<String> get updatedBy =>
       $composableBuilder(column: $table.updatedBy, builder: (column) => column);
 
+  GeneratedColumn<String> get remoteId =>
+      $composableBuilder(column: $table.remoteId, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -7899,6 +8099,7 @@ class $$TransactionsTableTableManager
                 Value<double> momoFee = const Value.absent(),
                 Value<String> createdBy = const Value.absent(),
                 Value<String> updatedBy = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -7916,6 +8117,7 @@ class $$TransactionsTableTableManager
                 momoFee: momoFee,
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                remoteId: remoteId,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -7935,6 +8137,7 @@ class $$TransactionsTableTableManager
                 Value<double> momoFee = const Value.absent(),
                 Value<String> createdBy = const Value.absent(),
                 Value<String> updatedBy = const Value.absent(),
+                Value<String?> remoteId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -7952,6 +8155,7 @@ class $$TransactionsTableTableManager
                 momoFee: momoFee,
                 createdBy: createdBy,
                 updatedBy: updatedBy,
+                remoteId: remoteId,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0

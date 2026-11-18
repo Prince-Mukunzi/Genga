@@ -6,9 +6,12 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/core/database/database.dart';
+import 'package:genga/core/family/family_models.dart';
+import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/services/analytics_service.dart';
+import 'package:genga/features/family/join_family_sheet.dart';
 import 'package:genga/core/services/invite_link_service.dart';
 import 'package:genga/core/services/notification_service.dart';
 import 'package:genga/core/services/widget_data_service.dart';
@@ -72,6 +75,17 @@ class _GengaAppState extends ConsumerState<GengaApp>
 
   Future<void> _handleDeepLink(Uri uri) async {
     final db = ref.read(databaseProvider);
+
+    final familyCode = uri.scheme == 'genga' && uri.host == 'family'
+        ? FamilyCode.parse(uri.toString())
+        : null;
+    if (familyCode != null) {
+      final navContext = rootNavigatorKey.currentContext;
+      if (navContext != null) {
+        showJoinFamilySheet(navContext, code: familyCode.display);
+      }
+      return;
+    }
 
     final joinRequest = InviteLinkService.parseJoinRequest(uri);
     if (joinRequest != null) {
@@ -212,6 +226,7 @@ class _GengaAppState extends ConsumerState<GengaApp>
   @override
   Widget build(BuildContext context) {
     final goRouter = ref.watch(routerProvider);
+    ref.watch(familySyncManagerProvider);
 
     return CupertinoApp.router(
       debugShowCheckedModeBanner: false,

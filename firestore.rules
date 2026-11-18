@@ -1,0 +1,104 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function memberPath(fid) {
+      return /databases/$(database)/documents/families/$(fid)/members/$(request.auth.uid);
+    }
+
+    function role(fid) {
+      return get(memberPath(fid)).data.role;
+    }
+
+    function isMember(fid) {
+      return signedIn() && exists(memberPath(fid))
+        && role(fid) in ['admin', 'adult', 'child'];
+    }
+
+    function isAdult(fid) {
+      return isMember(fid) && role(fid) in ['admin', 'adult'];
+    }
+
+    function isAdmin(fid) {
+      return isMember(fid) && role(fid) == 'admin';
+    }
+
+    function familyAfter(fid) {
+      return getAfter(/databases/$(database)/documents/families/$(fid)).data;
+    }
+
+    match /families/{fid} {
+      // Anyone holding the id may see the name before asking to join; the
+      // id alone does not let them in.
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.adminUid == request.auth.uid;
+      allow update, delete: if isAdmin(fid);
+
+      match /private/{doc} {
+        allow read, update: if isAdmin(fid);
+        allow create: if signedIn() && familyAfter(fid).adminUid == request.auth.uid;
+      }
+
+      match /members/{uid} {
+        allow read: if isMember(fid) || request.auth.uid == uid;
+        allow create: if signedIn() && request.auth.uid == uid && (
+          (request.resource.data.role == 'admin'
+            && familyAfter(fid).adminUid == uid)
+          || (request.resource.data.role == 'pending'
+            && request.resource.data.code
+              == get(/databases/$(database)/documents/families/$(fid)/private/join).data.code)
+        );
+        allow update: if isAdmin(fid) || (
+          request.auth.uid == uid
+          && request.resource.data.role == resource.data.role
+        );
+        allow delete: if isAdmin(fid) || request.auth.uid == uid;
+      }
+
+      match /accounts/{id} {
+        allow read: if isMember(fid);
+        allow write: if isAdult(fid);
+      }
+
+      match /transactions/{id} {
+        allow read: if isAdult(fid)
+          || (isMember(fid) && resource.data.byUid == request.auth.uid);
+        allow create: if isMember(fid) && request.resource.data.byUid == request.auth.uid;
+        allow update, delete: if isAdult(fid)
+          || (isMember(fid) && resource.data.byUid == request.auth.uid);
+      }
+
+      match /budgets/{id} {
+        allow read: if isMember(fid);
+        allow write: if isAdult(fid);
+      }
+
+      match /bills/{id} {
+        allow read: if isMember(fid);
+        allow write: if isAdult(fid);
+      }
+
+      match /requests/{id} {
+        allow read: if isAdult(fid)
+          || (isMember(fid) && resource.data.fromUid == request.auth.uid);
+        allow create: if isMember(fid)
+          && request.resource.data.fromUid == request.auth.uid
+          && request.resource.data.status == 'pending';
+        allow update: if isAdult(fid);
+        allow delete: if isAdmin(fid)
+          || (isMember(fid) && resource.data.fromUid == request.auth.uid
+            && resource.data.status == 'pending');
+      }
+
+      match /allowances/{uid} {
+        allow read: if isAdult(fid) || (isMember(fid) && request.auth.uid == uid);
+        allow write: if isAdult(fid);
+      }
+    }
+  }
+}

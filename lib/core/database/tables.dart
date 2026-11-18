@@ -9,6 +9,7 @@ class Spaces extends Table {
   TextColumn get type => text().withDefault(const Constant('personal'))();
   TextColumn get inviteCode => text().withDefault(const Constant(''))();
   BoolColumn get isActive => boolean().withDefault(const Constant(false))();
+  TextColumn get remoteId => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -57,6 +58,7 @@ class Accounts extends Table {
   BoolColumn get isPrimary => boolean().withDefault(const Constant(false))();
   RealColumn get initialBalance => real().withDefault(const Constant(0))();
   IntColumn get spaceId => integer().nullable().references(Spaces, #id)();
+  TextColumn get remoteId => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -78,6 +80,7 @@ class Transactions extends Table {
   RealColumn get momoFee => real().withDefault(const Constant(0))();
   TextColumn get createdBy => text().withDefault(const Constant(''))();
   TextColumn get updatedBy => text().withDefault(const Constant(''))();
+  TextColumn get remoteId => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 

@@ -52,6 +52,10 @@ dependencies:
   timezone: ^0.10.1
   flutter_timezone: ^5.1.1
   video_player: ^2.14.1
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  mobile_scanner: ^7.5.0
   # posthog_flutter: ^4.7.1  # re-enable when API key is configured
   # sentry_flutter: ^8.12.0  # re-enable with ^9.0.0 once DSN is configured
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -35,8 +36,25 @@ class AppDatabase extends _$AppDatabase {
 
   AppDatabase.forTesting(super.e);
 
+  final _changes = StreamController<LocalChange>.broadcast();
+
+  /// User edits to accounts and transactions. Rows written by family sync
+  /// go through the `*FromRemote` methods and never appear here, so pushing
+  /// these back up cannot echo.
+  Stream<LocalChange> get localChanges => _changes.stream;
+
+  void _emit(LocalChange change) {
+    if (!_changes.isClosed) _changes.add(change);
+  }
+
   @override
-  int get schemaVersion => 14;
+  Future<void> close() async {
+    await _changes.close();
+    return super.close();
+  }
+
+  @override
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -95,6 +113,12 @@ class AppDatabase extends _$AppDatabase {
         }
         await _createIndexes();
       }
+      if (from < 15) {
+        await _addColumnIfMissing(m, spaces, spaces.remoteId);
+        await _addColumnIfMissing(m, accounts, accounts.remoteId);
+        await _addColumnIfMissing(m, transactions, transactions.remoteId);
+        await _createIndexes();
+      }
     },
   );
 
@@ -109,6 +133,9 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_debts_settled ON debts (settled_at)',
       'CREATE INDEX IF NOT EXISTS idx_group_members_group ON savings_group_members (group_id)',
       'CREATE INDEX IF NOT EXISTS idx_group_payments_group ON savings_group_payments (group_id)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_spaces_remote ON spaces (remote_id)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_remote ON accounts (remote_id)',
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_remote ON transactions (remote_id)',
     ];
     for (final sql in statements) {
       await customStatement(sql);
@@ -750,13 +777,26 @@ class AppDatabase extends _$AppDatabase {
     return query.watch();
   }
 
-  Future<int> insertAccount(AccountsCompanion entry) =>
-      into(accounts).insert(entry);
+  Future<int> insertAccount(AccountsCompanion entry) async {
+    final id = await into(accounts).insert(entry);
+    _emit(AccountChanged(id));
+    return id;
+  }
 
-  Future<bool> updateAccount(Account entry) => update(accounts).replace(entry);
+  Future<bool> updateAccount(Account entry) async {
+    final ok = await update(accounts).replace(entry);
+    _emit(AccountChanged(entry.id));
+    return ok;
+  }
 
-  Future<int> deleteAccount(int id) =>
-      (delete(accounts)..where((a) => a.id.equals(id))).go();
+  Future<int> deleteAccount(int id) async {
+    final row = await (select(
+      accounts,
+    )..where((a) => a.id.equals(id))).getSingleOrNull();
+    final count = await (delete(accounts)..where((a) => a.id.equals(id))).go();
+    if (row != null) _emit(AccountDeleted(row));
+    return count;
+  }
 
   Future<Account?> getPrimaryAccount() async {
     final query = select(accounts)
@@ -914,21 +954,35 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  Future<int> insertTransaction(TransactionsCompanion entry) =>
-      into(transactions).insert(entry);
+  Future<int> insertTransaction(TransactionsCompanion entry) async {
+    final id = await into(transactions).insert(entry);
+    _emit(TransactionChanged(id));
+    return id;
+  }
 
-  Future<bool> updateTransaction(TransactionEntry entry) =>
-      update(transactions).replace(entry);
+  Future<bool> updateTransaction(TransactionEntry entry) async {
+    final ok = await update(transactions).replace(entry);
+    _emit(TransactionChanged(entry.id));
+    return ok;
+  }
 
-  Future<int> setTransactionNote(int id, String note) =>
-      (update(transactions)..where((t) => t.id.equals(id))).write(
-        TransactionsCompanion(note: Value(note)),
-      );
+  Future<int> setTransactionNote(int id, String note) async {
+    final count = await (update(transactions)..where((t) => t.id.equals(id)))
+        .write(TransactionsCompanion(note: Value(note)));
+    _emit(TransactionChanged(id));
+    return count;
+  }
 
-  Future<void> deleteTransaction(int id) => transaction(() async {
-    await (delete(billPayments)..where((b) => b.recurringId.equals(id))).go();
-    await (delete(transactions)..where((t) => t.id.equals(id))).go();
-  });
+  Future<void> deleteTransaction(int id) async {
+    final row = await (select(
+      transactions,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    await transaction(() async {
+      await (delete(billPayments)..where((b) => b.recurringId.equals(id))).go();
+      await (delete(transactions)..where((t) => t.id.equals(id))).go();
+    });
+    if (row != null) _emit(TransactionDeleted(row));
+  }
 
   Stream<List<TransactionWithCategory>> watchTransactionsByDateRange({
     required DateTime from,
@@ -1125,6 +1179,153 @@ class AppDatabase extends _$AppDatabase {
       toAccount: row.readTableOrNull(_toAccounts),
     );
   }
+
+  // ════════════════════════════════════════════════════════════
+  // Family sync
+  // ════════════════════════════════════════════════════════════
+
+  Future<Space?> getSpaceByRemoteId(String remoteId) => (select(
+    spaces,
+  )..where((s) => s.remoteId.equals(remoteId))).getSingleOrNull();
+
+  Future<void> setSpaceRemoteId(int spaceId, String remoteId) =>
+      (update(spaces)..where((s) => s.id.equals(spaceId))).write(
+        SpacesCompanion(remoteId: Value(remoteId)),
+      );
+
+  Future<Account?> getAccount(int id) =>
+      (select(accounts)..where((a) => a.id.equals(id))).getSingleOrNull();
+
+  Future<TransactionEntry?> getTransaction(int id) => (select(
+    transactions,
+  )..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<Category?> getCategory(int id) =>
+      (select(categories)..where((c) => c.id.equals(id))).getSingleOrNull();
+
+  Future<void> setAccountRemoteId(int id, String remoteId) =>
+      (update(accounts)..where((a) => a.id.equals(id))).write(
+        AccountsCompanion(remoteId: Value(remoteId)),
+      );
+
+  Future<void> setTransactionRemoteId(int id, String remoteId) =>
+      (update(transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(remoteId: Value(remoteId)),
+      );
+
+  Future<Account?> accountByRemoteId(String remoteId) => (select(
+    accounts,
+  )..where((a) => a.remoteId.equals(remoteId))).getSingleOrNull();
+
+  Future<List<TransactionEntry>> transactionsForAccounts(List<int> ids) =>
+      (select(transactions)..where((t) => t.accountId.isIn(ids))).get();
+
+  Future<void> upsertAccountFromRemote({
+    required int spaceId,
+    required String remoteId,
+    required AccountsCompanion data,
+  }) async {
+    final existing = await accountByRemoteId(remoteId);
+    if (existing == null) {
+      await into(accounts).insert(
+        data.copyWith(spaceId: Value(spaceId), remoteId: Value(remoteId)),
+      );
+    } else {
+      await (update(
+        accounts,
+      )..where((a) => a.id.equals(existing.id))).write(data);
+    }
+  }
+
+  Future<void> deleteAccountFromRemote(String remoteId) =>
+      transaction(() async {
+        final existing = await accountByRemoteId(remoteId);
+        if (existing == null) return;
+        await (delete(
+          transactions,
+        )..where((t) => t.accountId.equals(existing.id))).go();
+        await (delete(
+          accounts,
+        )..where((a) => a.id.equals(existing.id))).go();
+      });
+
+  Future<void> upsertTransactionFromRemote({
+    required String remoteId,
+    required TransactionsCompanion data,
+  }) async {
+    final existing = await (select(
+      transactions,
+    )..where((t) => t.remoteId.equals(remoteId))).getSingleOrNull();
+    if (existing == null) {
+      await into(
+        transactions,
+      ).insert(data.copyWith(remoteId: Value(remoteId)));
+    } else {
+      await (update(
+        transactions,
+      )..where((t) => t.id.equals(existing.id))).write(data);
+    }
+  }
+
+  Future<void> deleteTransactionFromRemote(String remoteId) => (delete(
+    transactions,
+  )..where((t) => t.remoteId.equals(remoteId))).go();
+
+  /// Categories are local to each phone, so shared transactions carry the
+  /// category by name and are matched (or created) on arrival.
+  Future<int> categoryIdFor({
+    required String name,
+    required String type,
+    required String iconKey,
+    required int color,
+  }) async {
+    final found = await (select(categories)
+          ..where((c) => c.name.equals(name) & c.type.equals(type))
+          ..limit(1))
+        .getSingleOrNull();
+    if (found != null) return found.id;
+    return into(categories).insert(
+      CategoriesCompanion.insert(
+        name: name,
+        iconKey: iconKey,
+        color: color,
+        type: Value(type),
+      ),
+    );
+  }
+
+  Future<void> setUserNameInSpace(int spaceId, String name) async {
+    final me = await getCurrentUserMember(spaceId);
+    if (me == null) {
+      await into(spaceMembers).insert(
+        SpaceMembersCompanion.insert(
+          spaceId: spaceId,
+          displayName: name,
+          isCurrentUser: const Value(true),
+        ),
+      );
+    } else if (me.displayName != name) {
+      await (update(spaceMembers)..where((m) => m.id.equals(me.id))).write(
+        SpaceMembersCompanion(displayName: Value(name)),
+      );
+    }
+  }
+
+  Future<void> leaveFamilySpace(int spaceId) => transaction(() async {
+    final ids = await (select(accounts)
+          ..where((a) => a.spaceId.equals(spaceId)))
+        .map((a) => a.id)
+        .get();
+    await (delete(transactions)..where((t) => t.accountId.isIn(ids))).go();
+    await (delete(accounts)..where((a) => a.spaceId.equals(spaceId))).go();
+    await (delete(spaceMembers)..where((m) => m.spaceId.equals(spaceId))).go();
+    await (delete(spaces)..where((s) => s.id.equals(spaceId))).go();
+    final personal = await (select(spaces)
+          ..where((s) => s.type.equals('personal'))
+          ..limit(1))
+        .getSingleOrNull();
+    if (personal != null) await setActiveSpace(personal.id);
+  });
 }
 
 LazyDatabase _openConnection() {
@@ -1133,4 +1334,28 @@ LazyDatabase _openConnection() {
     final file = File(p.join(dbFolder.path, 'genga.sqlite'));
     return NativeDatabase.createInBackground(file);
   });
+}
+
+sealed class LocalChange {
+  const LocalChange();
+}
+
+class AccountChanged extends LocalChange {
+  final int id;
+  const AccountChanged(this.id);
+}
+
+class AccountDeleted extends LocalChange {
+  final Account row;
+  const AccountDeleted(this.row);
+}
+
+class TransactionChanged extends LocalChange {
+  final int id;
+  const TransactionChanged(this.id);
+}
+
+class TransactionDeleted extends LocalChange {
+  final TransactionEntry row;
+  const TransactionDeleted(this.row);
 }

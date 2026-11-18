@@ -24,6 +24,7 @@ import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
+import 'package:genga/features/family/family_screen.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
 import 'package:genga/features/settings/space_settings_screen.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
@@ -87,9 +88,11 @@ class SettingsScreen extends ConsumerWidget {
               onSwitch: () => _showSwitchSpace(context, ref),
               onNew: () => showCreateSpaceSheet(context, ref),
               onMembers: activeSpace != null && activeSpace.type != 'personal'
-                  ? () => Navigator.of(context).push(
+                  ? () => Navigator.of(context, rootNavigator: true).push(
                       CupertinoPageRoute(
-                        builder: (_) => SpaceSettingsScreen(space: activeSpace),
+                        builder: (_) => activeSpace.remoteId != null
+                            ? const FamilyScreen()
+                            : SpaceSettingsScreen(space: activeSpace),
                       ),
                     )
                   : null,
@@ -119,14 +122,8 @@ class SettingsScreen extends ConsumerWidget {
                   icon: AppIcons.arrow2Circlepath,
                   color: GengaColors.warning,
                   label: 'Recurring',
-                  onTap: () => context.push('/recurring'),
-                ),
-                _IconRow(
-                  icon: AppIcons.userGroup,
-                  color: GengaColors.tintGray,
-                  label: 'People',
                   isLast: true,
-                  onTap: () => context.push('/people'),
+                  onTap: () => context.push('/recurring'),
                 ),
               ],
             ),
@@ -1267,10 +1264,7 @@ class _Footer extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          'Version $kAppVersion',
-          style: GengaTypography.footnote,
-        ),
+        Text('Version $kAppVersion', style: GengaTypography.footnote),
       ],
     );
   }
