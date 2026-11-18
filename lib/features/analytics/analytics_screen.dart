@@ -298,7 +298,6 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     final delta = prevExpense > 0
         ? (expense - prevExpense) / prevExpense
         : null;
-    final net = income - expense;
 
     return ListView(
       physics: const BouncingScrollPhysics(),
@@ -341,9 +340,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               const FigureRule(),
               Figure(
                 icon: AppIcons.arrowUpRight,
-                color: net < 0 ? GengaColors.expense : GengaColors.income,
-                label: 'Net',
-                value: '${net < 0 ? '-' : ''}${AmountText.plain(net.abs())}',
+                color: GengaColors.expense,
+                label: 'Expense',
+                value: AmountText.plain(expense),
               ),
               if (fees > 0) ...[
                 const FigureRule(),
