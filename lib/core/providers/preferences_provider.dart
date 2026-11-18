@@ -14,6 +14,7 @@ const _kDueAlerts = 'pref_due_alerts';
 const _kCurrency = 'pref_currency';
 const _kCurrencyRate = 'pref_currency_rate';
 const _kAnalyticsEnabled = 'pref_analytics_enabled';
+const _kHideBalance = 'pref_hide_balance';
 
 class PreferencesState {
   final bool notifications;
@@ -24,6 +25,7 @@ class PreferencesState {
   final String currency;
   final double currencyRate;
   final bool analyticsEnabled;
+  final bool hideBalance;
 
   const PreferencesState({
     this.notifications = false,
@@ -34,6 +36,7 @@ class PreferencesState {
     this.currency = 'RWF',
     this.currencyRate = 1.0,
     this.analyticsEnabled = false,
+    this.hideBalance = false,
   });
 
   int get reminderHour => reminderMinutes ~/ 60;
@@ -48,6 +51,7 @@ class PreferencesState {
     String? currency,
     double? currencyRate,
     bool? analyticsEnabled,
+    bool? hideBalance,
   }) {
     return PreferencesState(
       notifications: notifications ?? this.notifications,
@@ -58,6 +62,7 @@ class PreferencesState {
       currency: currency ?? this.currency,
       currencyRate: currencyRate ?? this.currencyRate,
       analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
+      hideBalance: hideBalance ?? this.hideBalance,
     );
   }
 }
@@ -87,6 +92,7 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
       currency: prefs.getString(_kCurrency) ?? 'RWF',
       currencyRate: prefs.getDouble(_kCurrencyRate) ?? 1.0,
       analyticsEnabled: prefs.getBool(_kAnalyticsEnabled) ?? false,
+      hideBalance: prefs.getBool(_kHideBalance) ?? false,
     );
     await reschedule();
   }
@@ -189,6 +195,12 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
       'from': oldCurrency,
       'to': code,
     });
+  }
+
+  Future<void> setHideBalance(bool value) async {
+    state = state.copyWith(hideBalance: value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kHideBalance, value);
   }
 
   Future<void> setAnalyticsEnabled(bool value) async {

@@ -43,7 +43,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  bool _hidden = false;
   int? _selectedAccountId;
   bool _checkedOnboarding = false;
 
@@ -261,6 +260,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     final prefs = ref.watch(preferencesProvider);
     ref.watch(currencyRatesProvider);
+    final hidden = prefs.hideBalance;
     final immersive = ref.watch(immersiveProvider);
     final isFamily = ref.watch(activeFamilyIdProvider) != null;
 
@@ -303,9 +303,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         onSelect: (id) =>
                             setState(() => _selectedAccountId = id),
                         onOpen: (id) => context.push('/account/$id'),
-                        hidden: _hidden,
-                        onToggleHidden: () =>
-                            setState(() => _hidden = !_hidden),
+                        hidden: hidden,
+                        onToggleHidden: () => ref
+                            .read(preferencesProvider.notifier)
+                            .setHideBalance(!hidden),
                         currency: prefs.currency,
                         rate: prefs.currencyRate,
                       ),
