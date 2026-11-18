@@ -27,7 +27,6 @@ class Pressable extends StatefulWidget {
 class _PressableState extends State<Pressable>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  bool _pressed = false;
 
   @override
   void initState() {
@@ -63,34 +62,26 @@ class _PressableState extends State<Pressable>
       behavior: HitTestBehavior.opaque,
       onTapDown: enabled
           ? (_) {
-              setState(() => _pressed = true);
               _animateScale(widget.scale);
             }
           : null,
       onTapUp: enabled
           ? (_) {
-              setState(() => _pressed = false);
               _animateScale(1.0);
               if (widget.haptic) HapticFeedback.lightImpact();
               widget.onTap?.call();
             }
           : null,
-      onTapCancel: () {
-        setState(() => _pressed = false);
-        _animateScale(1.0);
-      },
+      onTapCancel: () => _animateScale(1.0),
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
+          final depth = widget.scale >= 1
+              ? 0.0
+              : ((1 - _controller.value) / (1 - widget.scale)).clamp(0.0, 1.0);
           return Transform.scale(
             scale: _controller.value,
-            child: AnimatedOpacity(
-              opacity: _pressed ? 0.7 : 1.0,
-              duration: _pressed
-                  ? GengaSprings.pressDuration
-                  : GengaSprings.releaseDuration,
-              child: child,
-            ),
+            child: Opacity(opacity: 1 - 0.3 * depth, child: child),
           );
         },
         child: widget.child,
