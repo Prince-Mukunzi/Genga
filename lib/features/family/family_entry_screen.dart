@@ -15,7 +15,6 @@ import 'package:genga/features/transactions/widgets/category_picker.dart';
 import 'package:genga/features/transactions/widgets/note_sheet.dart';
 import 'package:genga/features/transactions/widgets/transaction_form_widgets.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
-import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/animated_amount.dart';
 import 'package:genga/shared/widgets/filter_chip.dart';
@@ -198,8 +197,10 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        widget.isBill ? _billLine() : _budgetLine(),
+                        if (!widget.isBill) ...[
+                          const SizedBox(height: 10),
+                          _budgetLine(),
+                        ],
                       ],
                     ),
                   ),
@@ -255,37 +256,6 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
     );
   }
 
-  Widget _billLine() {
-    final due = FamilyBill(
-      id: '',
-      name: '',
-      amount: 0,
-      dueDay: _day,
-      paidMonth: '',
-      paidBy: '',
-    ).nextDue(DateTime.now());
-    return Pressable(
-      haptic: true,
-      onTap: _pickDay,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const AppIcon(
-            AppIcons.calendar,
-            size: 15,
-            color: GengaColors.textSecondary,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            '${widget.isSalary ? 'Payday' : 'Every month'} on the '
-            '$_day${ordinal(_day)} · next ${dueWord(due)}',
-            style: GengaTypography.footnote,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _budgetLine() {
     final c = _category;
     if (c == null) {
@@ -322,6 +292,12 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
+          _chip(
+            '${widget.isSalary ? 'Payday' : 'Due'} $_day${ordinal(_day)}',
+            'calendar',
+            false,
+            _pickDay,
+          ),
           if (custom) _chip(_name, _icon, true, _pickName),
           for (final (name, icon) in presets)
             _chip(name, icon, _name == name, () {
