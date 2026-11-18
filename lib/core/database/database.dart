@@ -98,9 +98,6 @@ class AppDatabase extends _$AppDatabase {
       if (from < 12) {
         await _consolidateCategories();
       }
-      if (from < 13) {
-        await _createIndexes();
-      }
       if (from < 14) {
         for (final TableInfo table in [
           billPayments,
@@ -111,14 +108,15 @@ class AppDatabase extends _$AppDatabase {
         ]) {
           await m.createTable(table);
         }
-        await _createIndexes();
       }
       if (from < 15) {
         await _addColumnIfMissing(m, spaces, spaces.remoteId);
         await _addColumnIfMissing(m, accounts, accounts.remoteId);
         await _addColumnIfMissing(m, transactions, transactions.remoteId);
-        await _createIndexes();
       }
+      // Indexes cover tables and columns from every version, so they can
+      // only be built once all the steps above have run.
+      await _createIndexes();
     },
   );
 
