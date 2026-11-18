@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/genga_button.dart';
+import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter/services.dart';
@@ -102,6 +103,23 @@ class _DetailContent extends ConsumerWidget {
                   ],
                 ),
               ),
+              if (txn.type == TransactionType.expense) ...[
+                GengaIconButton(
+                  icon: AppIcons.userGroup,
+                  size: 40,
+                  fill: GengaColors.surfaceElevated,
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    showSplitSheet(
+                      context,
+                      amount: txn.amount,
+                      note: txn.note.isEmpty ? (cat?.name ?? '') : txn.note,
+                      transactionId: txn.id,
+                    );
+                  },
+                ),
+                if (canDelete) const SizedBox(width: 10),
+              ],
               if (canDelete)
                 Pressable(
                   scale: 0.9,
@@ -176,22 +194,6 @@ class _DetailContent extends ConsumerWidget {
               value: txn.updatedBy,
             ),
           const SizedBox(height: 18),
-          if (txn.type == TransactionType.expense) ...[
-            GengaButton.secondary(
-              label: 'Split with friends',
-              icon: AppIcons.userGroup,
-              onTap: () {
-                Navigator.of(context).pop();
-                showSplitSheet(
-                  context,
-                  amount: txn.amount,
-                  note: txn.note.isEmpty ? (cat?.name ?? '') : txn.note,
-                  transactionId: txn.id,
-                );
-              },
-            ),
-            const SizedBox(height: 10),
-          ],
           GengaButton(
             label: 'Edit',
             onTap: () {
