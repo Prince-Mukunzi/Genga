@@ -22,3 +22,16 @@ VoidCallback? mtnBalanceDialer(List<Account> accounts) {
   if (mtn.isEmpty) return null;
   return balanceDialerFor(mtn.first);
 }
+
+String localPhone(String phone) {
+  var cleaned = phone.replaceAll(RegExp(r'[\s\-\(\)]'), '');
+  if (cleaned.startsWith('+250')) {
+    cleaned = '0${cleaned.substring(4)}';
+  } else if (cleaned.startsWith('250') && cleaned.length == 12) {
+    cleaned = '0${cleaned.substring(3)}';
+  }
+  return cleaned;
+}
+
+Future<void> sendMomo({required String phone, required double amount}) =>
+    dialUssd('*182*1*1*${localPhone(phone)}*${amount.round()}#');

@@ -29,6 +29,7 @@ import 'package:genga/features/settings/create_space_sheet.dart';
 
 import 'widgets/wallet_view.dart';
 import 'widgets/recent_transactions_card.dart';
+import 'widgets/today_line.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -259,6 +260,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       rate: prefs.currencyRate,
                     ),
                   ),
+                  if (list.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    AnimatedOpacity(
+                      duration: GengaSprings.quick,
+                      opacity: immersive ? 0.15 : 1,
+                      child: EntranceAnimation.stagger(
+                        index: 3,
+                        slideOffset: 16,
+                        child: const TodayLine(),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -138,6 +138,13 @@ abstract final class GengaTypography {
     decoration: TextDecoration.none,
   );
 
+  static const TextStyle amountInline = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.w600,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: GengaColors.textPrimary,
+  );
+
   static const TextStyle amountRow = TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w600,

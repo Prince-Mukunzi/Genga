@@ -51,6 +51,7 @@ abstract final class AppIcons {
   static const HugeIconData chartBarFill = HugeIcons.strokeRoundedChartColumn;
   static const HugeIconData checkmark = HugeIcons.strokeRoundedTick02;
   static const HugeIconData checkmarkAlt = HugeIcons.strokeRoundedTick02;
+  static const HugeIconData circle = HugeIcons.strokeRoundedCircle;
   static const HugeIconData checkmarkCircle =
       HugeIcons.strokeRoundedCheckmarkCircle01;
   static const HugeIconData checkmarkCircleFill =

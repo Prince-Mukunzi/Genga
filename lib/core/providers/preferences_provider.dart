@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:genga/core/providers/database_provider.dart';
+import 'package:genga/core/providers/plan_provider.dart';
 import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/core/services/notification_service.dart';
 import 'package:genga/core/utils/recurrence.dart';
@@ -128,6 +129,23 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
     await reschedule();
   }
 
+  Future<void> refreshDailyClose() async {
+    if (!state.notifications || !state.dailyReminder) return;
+    try {
+      final (title, body) = _dailyCloseText();
+      await _notifications.scheduleDailyClose(
+        hour: state.reminderHour,
+        minute: state.reminderMinute,
+        title: title,
+        body: body,
+      );
+    } catch (e) {
+      _analytics.trackEvent('notification_schedule_failed', {
+        'error': e.runtimeType.toString(),
+      });
+    }
+  }
+
   Future<void> reschedule() async {
     try {
       if (!state.notifications || !await _notifications.isPermitted()) {
@@ -135,9 +153,12 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
         return;
       }
       if (state.dailyReminder) {
-        await _notifications.scheduleDailyReminder(
+        final (title, body) = _dailyCloseText();
+        await _notifications.scheduleDailyClose(
           hour: state.reminderHour,
           minute: state.reminderMinute,
+          title: title,
+          body: body,
         );
       } else {
         await _notifications.cancelDailyReminder();
@@ -175,6 +196,22 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
           ),
         ),
     ];
+  }
+
+  (String, String) _dailyCloseText() {
+    final plan = _ref.read(safeToSpendProvider);
+    final money = NumberFormat.decimalPattern();
+    if (plan.spentToday == 0) {
+      return (
+        'Nothing logged today',
+        'Spent anything? Add it now so tomorrow\'s number stays right.',
+      );
+    }
+    final spent = 'You spent RWF ${money.format(plan.spentToday.round())} today';
+    final gap = money.format(plan.leftToday.abs().round());
+    return plan.leftToday >= 0
+        ? (spent, 'RWF $gap under today\'s plan. Nice.')
+        : (spent, 'RWF $gap over today\'s plan. Tomorrow\'s share is a bit smaller.');
   }
 
   DateTime _atNine(DateTime d) => DateTime(d.year, d.month, d.day, 9);

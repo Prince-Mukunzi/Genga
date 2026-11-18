@@ -6,6 +6,7 @@ import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
+import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 
 class SheetAction {
@@ -80,6 +81,57 @@ Future<void> showGengaActionSheet(
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// Returns null when dismissed. Accepts digits only, in whole units.
+Future<double?> showGengaAmountPrompt(
+  BuildContext context, {
+  required String title,
+  String? message,
+  double? initial,
+  String confirmLabel = 'Save',
+}) {
+  final controller = TextEditingController(
+    text: initial == null || initial == 0 ? '' : initial.round().toString(),
+  );
+  return showGengaBottomSheet<double>(
+    context: context,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SheetTitle(title),
+          if (message != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: Text(message, style: GengaTypography.footnote),
+            ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: GengaTextField(
+              controller: controller,
+              placeholder: '0',
+              prefixText: 'RWF ',
+              autofocus: true,
+              keyboardType: TextInputType.number,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: GengaButton(
+              label: confirmLabel,
+              onTap: () {
+                final digits = controller.text.replaceAll(RegExp(r'\D'), '');
+                Navigator.of(ctx).pop(double.tryParse(digits) ?? 0);
+              },
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
