@@ -36,16 +36,23 @@ class _Contact {
   const _Contact({required this.name, required this.phones});
 }
 
-Future<PickedRecipient?> showContactPicker(BuildContext context) {
+/// With [forPeople], the sheet also accepts a typed name with no number, for
+/// friends who aren't in contacts.
+Future<PickedRecipient?> showContactPicker(
+  BuildContext context, {
+  bool forPeople = false,
+}) {
   return showGengaBottomSheet<PickedRecipient>(
     context: context,
     maxHeightFraction: 0.85,
-    builder: (ctx) => const _ContactPickerContent(),
+    builder: (ctx) => _ContactPickerContent(forPeople: forPeople),
   );
 }
 
 class _ContactPickerContent extends StatefulWidget {
-  const _ContactPickerContent();
+  final bool forPeople;
+
+  const _ContactPickerContent({required this.forPeople});
 
   @override
   State<_ContactPickerContent> createState() => _ContactPickerContentState();
@@ -152,6 +159,17 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
     return t.length >= 3 && RegExp(r'^[+\d\s\-()]+$').hasMatch(t);
   }
 
+  void _useTypedName() {
+    HapticFeedback.selectionClick();
+    Navigator.of(context).pop(
+      PickedRecipient(
+        name: _search.trim(),
+        phone: '',
+        kind: RecipientKind.code,
+      ),
+    );
+  }
+
   void _useTyped() {
     final number = _search.trim();
     HapticFeedback.selectionClick();
@@ -170,9 +188,9 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         children: [
-          const Align(
+          Align(
             alignment: Alignment.centerLeft,
-            child: SheetTitle('Pay'),
+            child: SheetTitle(widget.forPeople ? 'Choose person' : 'Pay'),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
@@ -184,7 +202,9 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
                     controller: _searchController,
                     focusNode: _focus,
                     icon: AppIcons.search,
-                    placeholder: _numberPad
+                    placeholder: widget.forPeople
+                        ? 'Name or number'
+                        : _numberPad
                         ? 'Number or merchant code'
                         : 'Name, number or merchant code',
                     clearable: true,
@@ -209,7 +229,18 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
             ),
           ),
           if (_looksLikeNumber)
-            _TypedRow(value: _search.trim(), onTap: _useTyped),
+            _TypedRow(
+              value: _search.trim(),
+              onTap: _useTyped,
+              verb: widget.forPeople ? 'Use' : 'Pay',
+            )
+          else if (widget.forPeople && _search.trim().isNotEmpty)
+            _TypedRow(
+              value: _search.trim(),
+              onTap: _useTypedName,
+              verb: 'Add',
+              detail: 'Without a number',
+            ),
           Expanded(child: _buildContactList()),
         ],
       ),
@@ -235,7 +266,9 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
 
     final list = _filtered;
     if (list.isEmpty) {
-      if (_looksLikeNumber) return const SizedBox.shrink();
+      if (_looksLikeNumber || (widget.forPeople && _search.trim().isNotEmpty)) {
+        return const SizedBox.shrink();
+      }
       return Center(
         child: Text(
           _search.isNotEmpty && !_looksLikeNumber
@@ -316,13 +349,21 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
 class _TypedRow extends StatelessWidget {
   final String value;
   final VoidCallback onTap;
+  final String verb;
+  final String? detail;
 
-  const _TypedRow({required this.value, required this.onTap});
+  const _TypedRow({
+    required this.value,
+    required this.onTap,
+    required this.verb,
+    this.detail,
+  });
 
   @override
   Widget build(BuildContext context) {
     final accent = GengaColors.dynamicAccent(context);
-    final isPhone = detectRecipientKind(value) == RecipientKind.phone;
+    final isPhone =
+        detail == null && detectRecipientKind(value) == RecipientKind.phone;
 
     return Pressable(
       scale: 0.98,
@@ -342,7 +383,11 @@ class _TypedRow extends StatelessWidget {
               ),
               child: Center(
                 child: AppIcon(
-                  isPhone ? AppIcons.phone : AppIcons.link,
+                  detail != null
+                      ? AppIcons.personAdd
+                      : isPhone
+                      ? AppIcons.phone
+                      : AppIcons.link,
                   size: 15,
                   color: accent,
                 ),
@@ -355,7 +400,7 @@ class _TypedRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pay $value',
+                    '$verb $value',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GengaTypography.body.copyWith(
@@ -364,7 +409,7 @@ class _TypedRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    isPhone ? 'Phone number' : 'Merchant code',
+                    detail ?? (isPhone ? 'Phone number' : 'Merchant code'),
                     style: GengaTypography.caption1,
                   ),
                 ],

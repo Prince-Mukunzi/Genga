@@ -10,6 +10,7 @@ import 'package:genga/features/analytics/analytics_screen.dart';
 import 'package:genga/features/home/account_detail_screen.dart';
 import 'package:genga/features/home/home_screen.dart';
 import 'package:genga/features/onboarding/onboarding_screen.dart';
+import 'package:genga/features/people/people_screen.dart';
 import 'package:genga/features/splash/splash_screen.dart';
 import 'package:genga/features/settings/accounts_screen.dart';
 import 'package:genga/features/settings/categories_screen.dart';
@@ -55,6 +56,8 @@ GoRouter _buildRouter(AnalyticsService analyticsService) => GoRouter(
           return '/recurring$query';
         case 'analytics':
           return '/analytics$query';
+        case 'people':
+          return '/people$query';
         case 'onboarding':
           return '/onboarding$query';
         case 'join':
@@ -145,6 +148,12 @@ GoRouter _buildRouter(AnalyticsService analyticsService) => GoRouter(
       path: '/categories',
       pageBuilder: (context, state) =>
           cupertinoSlide(child: const CategoriesScreen()),
+    ),
+    GoRoute(
+      parentNavigatorKey: rootNavigatorKey,
+      path: '/people',
+      pageBuilder: (context, state) =>
+          cupertinoSlide(child: const PeopleScreen()),
     ),
     GoRoute(
       parentNavigatorKey: rootNavigatorKey,

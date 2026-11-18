@@ -19,6 +19,9 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Category list row | `CategoryRow` |
 | Text input | `GengaTextField` |
 | Bottom sheet | `showGengaBottomSheet` + `SheetTitle` / `SheetOption` |
+| Amount prompt | `showGengaAmountPrompt` |
+| Plain grouped list (settings-style rows) | `GroupedList` + `GroupedRow` |
+| Person avatar from a name | `InitialsAvatar` |
 | Action sheet / confirm dialog | `showGengaActionSheet` / `showGengaConfirm` |
 | Toast | `showGengaToast` |
 | Swipe a screen or sheet away | `SwipeDismiss` |

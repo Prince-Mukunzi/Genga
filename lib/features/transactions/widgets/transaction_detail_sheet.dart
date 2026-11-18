@@ -13,6 +13,7 @@ import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/models/transaction_with_category.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
+import 'package:genga/features/people/debt_sheets.dart';
 import 'package:genga/features/transactions/add_transaction_screen.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/category_icon.dart';
@@ -175,6 +176,22 @@ class _DetailContent extends ConsumerWidget {
               value: txn.updatedBy,
             ),
           const SizedBox(height: 18),
+          if (txn.type == TransactionType.expense) ...[
+            GengaButton.secondary(
+              label: 'Split with friends',
+              icon: AppIcons.userGroup,
+              onTap: () {
+                Navigator.of(context).pop();
+                showSplitSheet(
+                  context,
+                  amount: txn.amount,
+                  note: txn.note.isEmpty ? (cat?.name ?? '') : txn.note,
+                  transactionId: txn.id,
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+          ],
           GengaButton(
             label: 'Edit',
             onTap: () {
