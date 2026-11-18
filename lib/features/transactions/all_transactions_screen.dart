@@ -1,8 +1,8 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
+import 'package:genga/features/transactions/delete_with_undo.dart';
 import 'package:genga/app/theme/radii.dart';
-import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/features/transactions/widgets/transaction_filter_sheet.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
@@ -17,7 +17,6 @@ import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/models/transaction_with_category.dart';
-import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
@@ -314,10 +313,10 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
             );
             return false;
           }
-          return _confirmDelete(context);
+          return true;
         },
         onDismissed: (_) {
-          ref.read(databaseProvider).deleteTransaction(items[i].transaction.id);
+          deleteTransactionWithUndo(context, ref, items[i].transaction.id);
         },
         child: TransactionTile(
           data: items[i],
@@ -339,15 +338,6 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
     return map;
   }
 
-  Future<bool> _confirmDelete(BuildContext context) {
-    return showGengaConfirm(
-      context,
-      title: 'Delete transaction',
-      message: 'This action cannot be undone.',
-      confirmLabel: 'Delete',
-      destructive: true,
-    );
-  }
 }
 
 class _DateHeader extends StatelessWidget {

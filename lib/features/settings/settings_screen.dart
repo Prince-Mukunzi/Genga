@@ -28,6 +28,7 @@ import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
+import 'package:genga/features/settings/recently_deleted_screen.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
 import 'package:genga/features/settings/space_settings_screen.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
@@ -140,8 +141,18 @@ class SettingsScreen extends ConsumerWidget {
                   icon: AppIcons.arrow2Circlepath,
                   color: GengaColors.warning,
                   label: 'Recurring',
-                  isLast: true,
                   onTap: () => context.push('/recurring'),
+                ),
+                _IconRow(
+                  icon: AppIcons.trash,
+                  color: GengaColors.tintGray,
+                  label: 'Recently Deleted',
+                  isLast: true,
+                  onTap: () => Navigator.of(context).push(
+                    CupertinoPageRoute(
+                      builder: (_) => const RecentlyDeletedScreen(),
+                    ),
+                  ),
                 ),
               ],
             ),

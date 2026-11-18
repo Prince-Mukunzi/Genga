@@ -84,6 +84,18 @@ class Transactions extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Deleted transactions kept for recovery until the retention window ends.
+/// The row is stored whole so restoring brings back the same id.
+class DeletedTransactions extends Table {
+  IntColumn get id => integer()();
+  TextColumn get row => text()();
+  TextColumn get billPayments => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get deletedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class BillPayments extends Table {
   IntColumn get id => integer().autoIncrement()();
   IntColumn get recurringId => integer()();

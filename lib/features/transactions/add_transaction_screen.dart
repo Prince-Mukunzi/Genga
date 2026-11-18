@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/features/transactions/delete_with_undo.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
@@ -428,20 +429,9 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   Future<void> _confirmDelete() async {
     final editing = widget.editing;
     if (editing == null) return;
-    final ok = await showGengaConfirm(
-      context,
-      title: 'Delete transaction',
-      message: 'This action cannot be undone.',
-      confirmLabel: 'Delete',
-      destructive: true,
-    );
-    if (!ok || !mounted) return;
-    await ref.read(databaseProvider).deleteTransaction(editing.transaction.id);
-    HapticFeedback.mediumImpact();
-    ref.read(widgetDataServiceProvider).updateWidgetData();
-    if (!mounted) return;
-    showGengaToast(context, 'Transaction deleted', icon: AppIcons.trash);
-    Navigator.of(context).pop(true);
+    final navigator = Navigator.of(context);
+    await deleteTransactionWithUndo(context, ref, editing.transaction.id);
+    navigator.pop(true);
   }
 
   void _showDetails() {
@@ -797,10 +787,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           'type': _type.name,
         });
         if (mounted) {
-          showGengaToast(
+          final widgets = ref.read(widgetDataServiceProvider);
+          showGengaUndoToast(
             context,
             'Transaction updated',
-            icon: AppIcons.checkmarkCircle,
+            onUndo: () async {
+              await db.updateTransaction(old);
+              widgets.updateWidgetData();
+            },
           );
           Navigator.of(context).pop(true);
         }

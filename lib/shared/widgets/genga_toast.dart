@@ -8,19 +8,36 @@ import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/shared/animations/springs.dart';
+import 'package:genga/shared/widgets/pressable.dart';
 
 void showGengaToast(
   BuildContext context,
   String message, {
   HugeIconData? icon,
+}) => _show(context, message, icon: icon);
+
+/// A toast with an Undo action, shown after anything destructive. It stays
+/// up longer than a plain toast so there is time to reach it.
+void showGengaUndoToast(
+  BuildContext context,
+  String message, {
+  required VoidCallback onUndo,
+}) => _show(context, message, icon: AppIcons.checkmarkCircle, onUndo: onUndo);
+
+void _show(
+  BuildContext context,
+  String message, {
+  HugeIconData? icon,
+  VoidCallback? onUndo,
 }) {
-  final overlay = Overlay.of(context);
+  final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entry;
 
   entry = OverlayEntry(
     builder: (ctx) => _ToastOverlay(
       message: message,
       icon: icon,
+      onUndo: onUndo,
       onDismiss: () => entry.remove(),
     ),
   );
@@ -31,11 +48,13 @@ void showGengaToast(
 class _ToastOverlay extends StatefulWidget {
   final String message;
   final HugeIconData? icon;
+  final VoidCallback? onUndo;
   final VoidCallback onDismiss;
 
   const _ToastOverlay({
     required this.message,
     this.icon,
+    this.onUndo,
     required this.onDismiss,
   });
 
@@ -98,11 +117,14 @@ class _ToastOverlayState extends State<_ToastOverlay>
       if (mounted) _iconController.forward();
     });
 
-    Timer(const Duration(seconds: 2), _dismiss);
+    Timer(Duration(seconds: widget.onUndo == null ? 2 : 5), _dismiss);
   }
 
+  bool _leaving = false;
+
   void _dismiss() {
-    if (!mounted) return;
+    if (!mounted || _leaving) return;
+    _leaving = true;
     _controller.reverse().then((_) {
       if (mounted) widget.onDismiss();
     });
@@ -168,6 +190,9 @@ class _ToastOverlayState extends State<_ToastOverlay>
                         const SizedBox(width: 10),
                       ],
                       Flexible(
+                        fit: widget.onUndo == null
+                            ? FlexFit.loose
+                            : FlexFit.tight,
                         child: Text(
                           widget.message,
                           style: GengaTypography.subhead.copyWith(
@@ -176,6 +201,29 @@ class _ToastOverlayState extends State<_ToastOverlay>
                           ),
                         ),
                       ),
+                      if (widget.onUndo != null) ...[
+                        const SizedBox(width: 12),
+                        Pressable(
+                          haptic: true,
+                          onTap: () {
+                            widget.onUndo!();
+                            _dismiss();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              'Undo',
+                              style: GengaTypography.subhead.copyWith(
+                                color: GengaColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

@@ -39,6 +39,7 @@ void main() {
       'savings_group_payments',
       'savings_group_members',
       'savings_groups',
+      'deleted_transactions',
     ]) {
       raw.execute('DROP TABLE $table');
     }
@@ -52,6 +53,7 @@ void main() {
     final txns = await upgraded.select(upgraded.transactions).get();
     expect(txns.single.amount, 1500);
     expect(await upgraded.select(upgraded.billPayments).get(), isEmpty);
+    expect(await upgraded.select(upgraded.deletedTransactions).get(), isEmpty);
     await upgraded.close();
     dir.deleteSync(recursive: true);
   });

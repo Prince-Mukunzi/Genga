@@ -1,6 +1,6 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/features/transactions/delete_with_undo.dart';
 import 'package:genga/app/theme/radii.dart';
-import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/empty_activity.dart';
 import 'package:genga/shared/icons/app_icon.dart';
@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
-import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/features/transactions/add_transaction_screen.dart';
 import 'package:genga/features/transactions/widgets/transaction_detail_sheet.dart';
@@ -125,18 +124,14 @@ class _RecentTransactionsCardState extends ConsumerState<RecentTransactionsCard>
                               );
                               return false;
                             }
-                            return await showGengaConfirm(
-                              context,
-                              title: 'Delete transaction',
-                              message: 'This action cannot be undone.',
-                              confirmLabel: 'Delete',
-                              destructive: true,
-                            );
+                            return true;
                           },
                           onDismissed: (_) {
-                            ref
-                                .read(databaseProvider)
-                                .deleteTransaction(txns[i].transaction.id);
+                            deleteTransactionWithUndo(
+                              context,
+                              ref,
+                              txns[i].transaction.id,
+                            );
                           },
                           child: TransactionTile(
                             data: txns[i],

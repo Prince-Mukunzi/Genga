@@ -15,6 +15,9 @@ const _kCurrency = 'pref_currency';
 const _kCurrencyRate = 'pref_currency_rate';
 const _kAnalyticsEnabled = 'pref_analytics_enabled';
 const _kHideBalance = 'pref_hide_balance';
+const _kTrashDays = 'pref_trash_days';
+
+const trashDayChoices = [7, 30, 90];
 
 class PreferencesState {
   final bool notifications;
@@ -26,6 +29,7 @@ class PreferencesState {
   final double currencyRate;
   final bool analyticsEnabled;
   final bool hideBalance;
+  final int trashDays;
 
   const PreferencesState({
     this.notifications = false,
@@ -37,6 +41,7 @@ class PreferencesState {
     this.currencyRate = 1.0,
     this.analyticsEnabled = false,
     this.hideBalance = false,
+    this.trashDays = 30,
   });
 
   int get reminderHour => reminderMinutes ~/ 60;
@@ -52,6 +57,7 @@ class PreferencesState {
     double? currencyRate,
     bool? analyticsEnabled,
     bool? hideBalance,
+    int? trashDays,
   }) {
     return PreferencesState(
       notifications: notifications ?? this.notifications,
@@ -63,6 +69,7 @@ class PreferencesState {
       currencyRate: currencyRate ?? this.currencyRate,
       analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
       hideBalance: hideBalance ?? this.hideBalance,
+      trashDays: trashDays ?? this.trashDays,
     );
   }
 }
@@ -93,7 +100,9 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
       currencyRate: prefs.getDouble(_kCurrencyRate) ?? 1.0,
       analyticsEnabled: prefs.getBool(_kAnalyticsEnabled) ?? false,
       hideBalance: prefs.getBool(_kHideBalance) ?? false,
+      trashDays: prefs.getInt(_kTrashDays) ?? 30,
     );
+    await _purgeTrash();
     await reschedule();
   }
 
@@ -202,6 +211,17 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kHideBalance, value);
   }
+
+  Future<void> setTrashDays(int days) async {
+    state = state.copyWith(trashDays: days);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_kTrashDays, days);
+    await _purgeTrash();
+  }
+
+  Future<void> _purgeTrash() => _ref
+      .read(databaseProvider)
+      .purgeDeletedTransactions(keepDays: state.trashDays);
 
   Future<void> setAnalyticsEnabled(bool value) async {
     state = state.copyWith(analyticsEnabled: value);

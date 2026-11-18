@@ -5776,6 +5776,304 @@ class SavingsGroupPaymentsCompanion
   }
 }
 
+class $DeletedTransactionsTable extends DeletedTransactions
+    with TableInfo<$DeletedTransactionsTable, DeletedTransaction> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeletedTransactionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rowMeta = const VerificationMeta('row');
+  @override
+  late final GeneratedColumn<String> row = GeneratedColumn<String>(
+    'row',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _billPaymentsMeta = const VerificationMeta(
+    'billPayments',
+  );
+  @override
+  late final GeneratedColumn<String> billPayments = GeneratedColumn<String>(
+    'bill_payments',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, row, billPayments, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deleted_transactions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DeletedTransaction> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('row')) {
+      context.handle(
+        _rowMeta,
+        row.isAcceptableOrUnknown(data['row']!, _rowMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rowMeta);
+    }
+    if (data.containsKey('bill_payments')) {
+      context.handle(
+        _billPaymentsMeta,
+        billPayments.isAcceptableOrUnknown(
+          data['bill_payments']!,
+          _billPaymentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DeletedTransaction map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeletedTransaction(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      row: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}row'],
+      )!,
+      billPayments: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bill_payments'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+    );
+  }
+
+  @override
+  $DeletedTransactionsTable createAlias(String alias) {
+    return $DeletedTransactionsTable(attachedDatabase, alias);
+  }
+}
+
+class DeletedTransaction extends DataClass
+    implements Insertable<DeletedTransaction> {
+  final int id;
+  final String row;
+  final String billPayments;
+  final DateTime deletedAt;
+  const DeletedTransaction({
+    required this.id,
+    required this.row,
+    required this.billPayments,
+    required this.deletedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['row'] = Variable<String>(row);
+    map['bill_payments'] = Variable<String>(billPayments);
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    return map;
+  }
+
+  DeletedTransactionsCompanion toCompanion(bool nullToAbsent) {
+    return DeletedTransactionsCompanion(
+      id: Value(id),
+      row: Value(row),
+      billPayments: Value(billPayments),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory DeletedTransaction.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeletedTransaction(
+      id: serializer.fromJson<int>(json['id']),
+      row: serializer.fromJson<String>(json['row']),
+      billPayments: serializer.fromJson<String>(json['billPayments']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'row': serializer.toJson<String>(row),
+      'billPayments': serializer.toJson<String>(billPayments),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+    };
+  }
+
+  DeletedTransaction copyWith({
+    int? id,
+    String? row,
+    String? billPayments,
+    DateTime? deletedAt,
+  }) => DeletedTransaction(
+    id: id ?? this.id,
+    row: row ?? this.row,
+    billPayments: billPayments ?? this.billPayments,
+    deletedAt: deletedAt ?? this.deletedAt,
+  );
+  DeletedTransaction copyWithCompanion(DeletedTransactionsCompanion data) {
+    return DeletedTransaction(
+      id: data.id.present ? data.id.value : this.id,
+      row: data.row.present ? data.row.value : this.row,
+      billPayments: data.billPayments.present
+          ? data.billPayments.value
+          : this.billPayments,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeletedTransaction(')
+          ..write('id: $id, ')
+          ..write('row: $row, ')
+          ..write('billPayments: $billPayments, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, row, billPayments, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeletedTransaction &&
+          other.id == this.id &&
+          other.row == this.row &&
+          other.billPayments == this.billPayments &&
+          other.deletedAt == this.deletedAt);
+}
+
+class DeletedTransactionsCompanion extends UpdateCompanion<DeletedTransaction> {
+  final Value<int> id;
+  final Value<String> row;
+  final Value<String> billPayments;
+  final Value<DateTime> deletedAt;
+  const DeletedTransactionsCompanion({
+    this.id = const Value.absent(),
+    this.row = const Value.absent(),
+    this.billPayments = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+  });
+  DeletedTransactionsCompanion.insert({
+    this.id = const Value.absent(),
+    required String row,
+    this.billPayments = const Value.absent(),
+    required DateTime deletedAt,
+  }) : row = Value(row),
+       deletedAt = Value(deletedAt);
+  static Insertable<DeletedTransaction> custom({
+    Expression<int>? id,
+    Expression<String>? row,
+    Expression<String>? billPayments,
+    Expression<DateTime>? deletedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (row != null) 'row': row,
+      if (billPayments != null) 'bill_payments': billPayments,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+    });
+  }
+
+  DeletedTransactionsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? row,
+    Value<String>? billPayments,
+    Value<DateTime>? deletedAt,
+  }) {
+    return DeletedTransactionsCompanion(
+      id: id ?? this.id,
+      row: row ?? this.row,
+      billPayments: billPayments ?? this.billPayments,
+      deletedAt: deletedAt ?? this.deletedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (row.present) {
+      map['row'] = Variable<String>(row.value);
+    }
+    if (billPayments.present) {
+      map['bill_payments'] = Variable<String>(billPayments.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeletedTransactionsCompanion(')
+          ..write('id: $id, ')
+          ..write('row: $row, ')
+          ..write('billPayments: $billPayments, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5793,6 +6091,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SavingsGroupMembersTable(this);
   late final $SavingsGroupPaymentsTable savingsGroupPayments =
       $SavingsGroupPaymentsTable(this);
+  late final $DeletedTransactionsTable deletedTransactions =
+      $DeletedTransactionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5809,6 +6109,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     savingsGroups,
     savingsGroupMembers,
     savingsGroupPayments,
+    deletedTransactions,
   ];
 }
 
@@ -9823,6 +10124,210 @@ typedef $$SavingsGroupPaymentsTableProcessedTableManager =
       SavingsGroupPayment,
       PrefetchHooks Function()
     >;
+typedef $$DeletedTransactionsTableCreateCompanionBuilder =
+    DeletedTransactionsCompanion Function({
+      Value<int> id,
+      required String row,
+      Value<String> billPayments,
+      required DateTime deletedAt,
+    });
+typedef $$DeletedTransactionsTableUpdateCompanionBuilder =
+    DeletedTransactionsCompanion Function({
+      Value<int> id,
+      Value<String> row,
+      Value<String> billPayments,
+      Value<DateTime> deletedAt,
+    });
+
+class $$DeletedTransactionsTableFilterComposer
+    extends Composer<_$AppDatabase, $DeletedTransactionsTable> {
+  $$DeletedTransactionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get row => $composableBuilder(
+    column: $table.row,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get billPayments => $composableBuilder(
+    column: $table.billPayments,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$DeletedTransactionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DeletedTransactionsTable> {
+  $$DeletedTransactionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get row => $composableBuilder(
+    column: $table.row,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get billPayments => $composableBuilder(
+    column: $table.billPayments,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$DeletedTransactionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DeletedTransactionsTable> {
+  $$DeletedTransactionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get row =>
+      $composableBuilder(column: $table.row, builder: (column) => column);
+
+  GeneratedColumn<String> get billPayments => $composableBuilder(
+    column: $table.billPayments,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$DeletedTransactionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DeletedTransactionsTable,
+          DeletedTransaction,
+          $$DeletedTransactionsTableFilterComposer,
+          $$DeletedTransactionsTableOrderingComposer,
+          $$DeletedTransactionsTableAnnotationComposer,
+          $$DeletedTransactionsTableCreateCompanionBuilder,
+          $$DeletedTransactionsTableUpdateCompanionBuilder,
+          (
+            DeletedTransaction,
+            BaseReferences<
+              _$AppDatabase,
+              $DeletedTransactionsTable,
+              DeletedTransaction
+            >,
+          ),
+          DeletedTransaction,
+          PrefetchHooks Function()
+        > {
+  $$DeletedTransactionsTableTableManager(
+    _$AppDatabase db,
+    $DeletedTransactionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeletedTransactionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeletedTransactionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$DeletedTransactionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> row = const Value.absent(),
+                Value<String> billPayments = const Value.absent(),
+                Value<DateTime> deletedAt = const Value.absent(),
+              }) => DeletedTransactionsCompanion(
+                id: id,
+                row: row,
+                billPayments: billPayments,
+                deletedAt: deletedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String row,
+                Value<String> billPayments = const Value.absent(),
+                required DateTime deletedAt,
+              }) => DeletedTransactionsCompanion.insert(
+                id: id,
+                row: row,
+                billPayments: billPayments,
+                deletedAt: deletedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DeletedTransactionsTable, DeletedTransaction>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $DeletedTransactionsTable,
+                    DeletedTransaction
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$DeletedTransactionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DeletedTransactionsTable,
+      DeletedTransaction,
+      $$DeletedTransactionsTableFilterComposer,
+      $$DeletedTransactionsTableOrderingComposer,
+      $$DeletedTransactionsTableAnnotationComposer,
+      $$DeletedTransactionsTableCreateCompanionBuilder,
+      $$DeletedTransactionsTableUpdateCompanionBuilder,
+      (
+        DeletedTransaction,
+        BaseReferences<
+          _$AppDatabase,
+          $DeletedTransactionsTable,
+          DeletedTransaction
+        >,
+      ),
+      DeletedTransaction,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9849,4 +10354,6 @@ class $AppDatabaseManager {
       $$SavingsGroupMembersTableTableManager(_db, _db.savingsGroupMembers);
   $$SavingsGroupPaymentsTableTableManager get savingsGroupPayments =>
       $$SavingsGroupPaymentsTableTableManager(_db, _db.savingsGroupPayments);
+  $$DeletedTransactionsTableTableManager get deletedTransactions =>
+      $$DeletedTransactionsTableTableManager(_db, _db.deletedTransactions);
 }

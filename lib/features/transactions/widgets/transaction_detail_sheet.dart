@@ -1,18 +1,16 @@
 import 'package:flutter/cupertino.dart';
-import 'package:genga/shared/widgets/genga_sheets.dart';
+import 'package:genga/features/transactions/delete_with_undo.dart';
 
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/models/transaction_with_category.dart';
-import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/features/people/debt_sheets.dart';
 import 'package:genga/features/transactions/add_transaction_screen.dart';
@@ -212,17 +210,13 @@ class _DetailContent extends ConsumerWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final ok = await showGengaConfirm(
-      context,
-      title: 'Delete transaction',
-      message: 'This can\'t be undone. The amount will be reversed on the account it affected.',
-      confirmLabel: 'Delete',
-      destructive: true,
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    await deleteTransactionWithUndo(
+      navigator.context,
+      ref,
+      data.transaction.id,
     );
-    if (!ok) return;
-    HapticFeedback.mediumImpact();
-    ref.read(databaseProvider).deleteTransaction(data.transaction.id);
-    if (context.mounted) Navigator.of(context).pop();
   }
 }
 

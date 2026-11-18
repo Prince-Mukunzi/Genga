@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -16,6 +17,16 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
+class DeletedTransactionView {
+  final TransactionEntry transaction;
+  final DateTime deletedAt;
+
+  const DeletedTransactionView({
+    required this.transaction,
+    required this.deletedAt,
+  });
+}
+
 @DriftDatabase(
   tables: [
     Spaces,
@@ -29,6 +40,7 @@ part 'database.g.dart';
     SavingsGroups,
     SavingsGroupMembers,
     SavingsGroupPayments,
+    DeletedTransactions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -54,7 +66,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -113,6 +125,9 @@ class AppDatabase extends _$AppDatabase {
         await _addColumnIfMissing(m, spaces, spaces.remoteId);
         await _addColumnIfMissing(m, accounts, accounts.remoteId);
         await _addColumnIfMissing(m, transactions, transactions.remoteId);
+      }
+      if (from < 16) {
+        await m.createTable(deletedTransactions);
       }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
@@ -971,16 +986,77 @@ class AppDatabase extends _$AppDatabase {
     return count;
   }
 
+  /// Moves the transaction to the trash, where it can be restored until
+  /// [purgeDeletedTransactions] drops it.
   Future<void> deleteTransaction(int id) async {
     final row = await (select(
       transactions,
     )..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return;
     await transaction(() async {
+      final bills = await (select(
+        billPayments,
+      )..where((b) => b.recurringId.equals(id))).get();
+      await into(deletedTransactions).insertOnConflictUpdate(
+        DeletedTransactionsCompanion.insert(
+          id: Value(id),
+          row: jsonEncode(row.toJson()),
+          billPayments: Value(jsonEncode([for (final b in bills) b.toJson()])),
+          deletedAt: DateTime.now(),
+        ),
+      );
       await (delete(billPayments)..where((b) => b.recurringId.equals(id))).go();
       await (delete(transactions)..where((t) => t.id.equals(id))).go();
     });
-    if (row != null) _emit(TransactionDeleted(row));
+    _emit(TransactionDeleted(row));
   }
+
+  Future<void> restoreTransaction(int id) async {
+    final trashed = await (select(
+      deletedTransactions,
+    )..where((d) => d.id.equals(id))).getSingleOrNull();
+    if (trashed == null) return;
+    final row = TransactionEntry.fromJson(
+      jsonDecode(trashed.row) as Map<String, dynamic>,
+    );
+    final bills = [
+      for (final b in jsonDecode(trashed.billPayments) as List<dynamic>)
+        BillPayment.fromJson(b as Map<String, dynamic>),
+    ];
+    await transaction(() async {
+      await into(transactions).insertOnConflictUpdate(row);
+      for (final b in bills) {
+        await into(billPayments).insertOnConflictUpdate(b);
+      }
+      await (delete(deletedTransactions)..where((d) => d.id.equals(id))).go();
+    });
+    _emit(TransactionChanged(id));
+  }
+
+  Stream<List<DeletedTransactionView>> watchDeletedTransactions() {
+    final query = select(deletedTransactions)
+      ..orderBy([(d) => OrderingTerm.desc(d.deletedAt)]);
+    return query.watch().map(
+      (rows) => [
+        for (final d in rows)
+          DeletedTransactionView(
+            transaction: TransactionEntry.fromJson(
+              jsonDecode(d.row) as Map<String, dynamic>,
+            ),
+            deletedAt: d.deletedAt,
+          ),
+      ],
+    );
+  }
+
+  Future<int> purgeDeletedTransactions({required int keepDays}) {
+    final cutoff = DateTime.now().subtract(Duration(days: keepDays));
+    return (delete(
+      deletedTransactions,
+    )..where((d) => d.deletedAt.isSmallerThanValue(cutoff))).go();
+  }
+
+  Future<int> emptyDeletedTransactions() => delete(deletedTransactions).go();
 
   Stream<List<TransactionWithCategory>> watchTransactionsByDateRange({
     required DateTime from,
