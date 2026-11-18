@@ -7,6 +7,9 @@ import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/services/analytics_observer.dart';
 import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/features/analytics/analytics_screen.dart';
+import 'package:genga/features/family/household_report_screen.dart';
+import 'package:genga/features/family/members_tab.dart';
+import 'package:genga/features/family/money_tab.dart';
 import 'package:genga/features/home/account_detail_screen.dart';
 import 'package:genga/features/home/home_screen.dart';
 import 'package:genga/features/onboarding/onboarding_screen.dart';
@@ -105,6 +108,18 @@ GoRouter _buildRouter(AnalyticsService analyticsService) => GoRouter(
             ),
           ),
         ),
+        for (final (path, screen) in [
+          ('/members', const MembersTab()),
+          ('/money', const MoneyTab()),
+          ('/report', const HouseholdReportScreen()),
+        ])
+          GoRoute(
+            path: path,
+            pageBuilder: (context, state) => tabFade(
+              key: state.pageKey,
+              child: EntranceScope(id: path, child: screen),
+            ),
+          ),
         GoRoute(
           path: '/settings',
           pageBuilder: (context, state) => tabFade(

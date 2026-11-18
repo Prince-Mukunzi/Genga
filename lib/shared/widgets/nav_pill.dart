@@ -17,17 +17,23 @@ class NavPillDestination {
   const NavPillDestination(this.icon, this.label, this.path);
 }
 
-const navPillDestinations = [
+const personalDestinations = [
   NavPillDestination(AppIcons.cog, 'Settings', '/settings'),
   NavPillDestination(AppIcons.pieChart, 'Reports', '/analytics'),
   NavPillDestination(AppIcons.houseFill, 'Home', '/'),
 ];
 
 class NavPill extends StatelessWidget {
+  final List<NavPillDestination> destinations;
   final int index;
   final ValueChanged<int> onSelect;
 
-  const NavPill({super.key, required this.index, required this.onSelect});
+  const NavPill({
+    super.key,
+    required this.destinations,
+    required this.index,
+    required this.onSelect,
+  });
 
   static const double _height = 56;
   static const double _inactiveWidth = 48;
@@ -50,12 +56,12 @@ class NavPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final widths = [
-      for (var i = 0; i < navPillDestinations.length; i++)
+      for (var i = 0; i < destinations.length; i++)
         i == index
             ? _activePadding * 2 +
                   _iconSize +
                   _gap +
-                  _labelWidth(navPillDestinations[i].label) +
+                  _labelWidth(destinations[i].label) +
                   2
             : _inactiveWidth,
     ];
@@ -82,7 +88,7 @@ class NavPill extends StatelessWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onHorizontalDragUpdate: (d) {
-                final count = navPillDestinations.length;
+                final count = destinations.length;
                 final slot = (d.localPosition.dx / (total / count)).floor();
                 final i = slot.clamp(0, count - 1);
                 if (i == index) return;
@@ -112,9 +118,9 @@ class NavPill extends StatelessWidget {
                     ),
                     Row(
                       children: [
-                        for (var i = 0; i < navPillDestinations.length; i++)
+                        for (var i = 0; i < destinations.length; i++)
                           _PillItem(
-                            destination: navPillDestinations[i],
+                            destination: destinations[i],
                             active: i == index,
                             width: widths[i],
                             onTap: () {

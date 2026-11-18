@@ -17,6 +17,7 @@ import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
@@ -24,7 +25,6 @@ import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
-import 'package:genga/features/family/family_screen.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
 import 'package:genga/features/settings/space_settings_screen.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
@@ -73,7 +73,21 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 18),
-            child: Text('Settings', style: GengaTypography.title1),
+            child: Row(
+              children: [
+                if (Navigator.of(context).canPop()) ...[
+                  GengaIconButton(
+                    size: 40,
+                    iconSize: 20,
+                    fill: GengaColors.surfaceElevated,
+                    icon: AppIcons.back,
+                    onTap: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Text('Settings', style: GengaTypography.title1),
+              ],
+            ),
           ),
           EntranceAnimation.stagger(
             index: 0,
@@ -88,13 +102,14 @@ class SettingsScreen extends ConsumerWidget {
               onSwitch: () => _showSwitchSpace(context, ref),
               onNew: () => showCreateSpaceSheet(context, ref),
               onMembers: activeSpace != null && activeSpace.type != 'personal'
-                  ? () => Navigator.of(context, rootNavigator: true).push(
-                      CupertinoPageRoute(
-                        builder: (_) => activeSpace.remoteId != null
-                            ? const FamilyScreen()
-                            : SpaceSettingsScreen(space: activeSpace),
-                      ),
-                    )
+                  ? () => activeSpace.remoteId != null
+                        ? context.go('/members')
+                        : Navigator.of(context, rootNavigator: true).push(
+                            CupertinoPageRoute(
+                              builder: (_) =>
+                                  SpaceSettingsScreen(space: activeSpace),
+                            ),
+                          )
                   : null,
             ),
           ),

@@ -26,12 +26,12 @@ import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 
 import 'package:genga/core/family/family_providers.dart';
-import 'package:genga/features/family/family_screen.dart';
+import 'package:genga/features/family/shared_home.dart';
+import 'package:genga/features/settings/settings_screen.dart';
 import 'package:genga/features/family/join_family_sheet.dart';
 import 'package:genga/features/people/people_screen.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
 
-import 'widgets/family_line.dart';
 import 'widgets/wallet_view.dart';
 import 'widgets/recent_transactions_card.dart';
 
@@ -162,15 +162,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     await ref
                                         .read(databaseProvider)
                                         .setActiveSpace(space.id);
-                                    if (!mounted) return;
-                                    Navigator.of(
-                                      context,
-                                      rootNavigator: true,
-                                    ).push(
-                                      CupertinoPageRoute<void>(
-                                        builder: (_) => const FamilyScreen(),
-                                      ),
-                                    );
+                                    if (mounted) context.go('/members');
                                   },
                                   child: const AppIcon(
                                     AppIcons.gear,
@@ -202,6 +194,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             const SizedBox(height: 12),
+            if (activeSpace?.remoteId != null) ...[
+              GengaButton.secondary(
+                label: 'Settings',
+                icon: AppIcons.cog,
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context, rootNavigator: true).push(
+                    CupertinoPageRoute<void>(
+                      builder: (_) => const SettingsScreen(),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
             Row(
               children: [
                 Expanded(
@@ -217,7 +224,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: GengaButton.secondary(
-                    label: 'Join a family',
+                    label: 'Join with code',
                     onTap: () {
                       Navigator.of(ctx).pop();
                       showJoinFamilySheet(context);
@@ -283,33 +290,26 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  EntranceAnimation.stagger(
-                    index: 2,
-                    slideOffset: 40,
-                    initialScale: 0.96,
-                    child: WalletView(
-                      accounts: list,
-                      selectedId: _selectedAccountId,
-                      onSelect: (id) => setState(() => _selectedAccountId = id),
-                      onOpen: (id) => context.push('/account/$id'),
-                      hidden: _hidden,
-                      onToggleHidden: () => setState(() => _hidden = !_hidden),
-                      currency: prefs.currency,
-                      rate: prefs.currencyRate,
-                    ),
-                  ),
-                  if (isFamily) ...[
-                    const SizedBox(height: 18),
-                    AnimatedOpacity(
-                      duration: GengaSprings.quick,
-                      opacity: immersive ? 0.15 : 1,
-                      child: EntranceAnimation.stagger(
-                        index: 3,
-                        slideOffset: 16,
-                        child: const FamilyLine(),
+                  if (isFamily)
+                    const SharedHomeSummary()
+                  else
+                    EntranceAnimation.stagger(
+                      index: 2,
+                      slideOffset: 40,
+                      initialScale: 0.96,
+                      child: WalletView(
+                        accounts: list,
+                        selectedId: _selectedAccountId,
+                        onSelect: (id) =>
+                            setState(() => _selectedAccountId = id),
+                        onOpen: (id) => context.push('/account/$id'),
+                        hidden: _hidden,
+                        onToggleHidden: () =>
+                            setState(() => _hidden = !_hidden),
+                        currency: prefs.currency,
+                        rate: prefs.currencyRate,
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
