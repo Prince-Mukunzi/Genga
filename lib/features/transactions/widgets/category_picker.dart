@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/shared/widgets/category_row.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/features/settings/category_constants.dart';
@@ -118,15 +119,9 @@ class _CategoryPickerContentState
       shrinkWrap: true,
       children: [
         for (final group in sortedKeys) ...[
-          Padding(
+          SectionLabel(
+            group,
             padding: const EdgeInsets.only(bottom: 8, top: 8),
-            child: Text(
-              group,
-              style: GengaTypography.footnote.copyWith(
-                color: GengaColors.textTertiary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
           Container(
             decoration: BoxDecoration(

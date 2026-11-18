@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 
@@ -143,7 +144,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _Label('Date'),
+                  SectionLabel('Date', padding: _labelPadding),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -157,7 +158,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ],
                   ),
                   if (accounts.length > 1) ...[
-                    const _Label('Account'),
+                    SectionLabel('Account', padding: _labelPadding),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -176,7 +177,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                       ],
                     ),
                   ],
-                  const _Label('Amount'),
+                  SectionLabel('Amount', padding: _labelPadding),
                   Row(
                     children: [
                       Expanded(
@@ -200,7 +201,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                       ),
                     ],
                   ),
-                  const _Label('Category'),
+                  SectionLabel('Category', padding: _labelPadding),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -233,20 +234,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Label extends StatelessWidget {
-  final String text;
-
-  const _Label(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 10),
-      child: Text(text, style: GengaTypography.footnote),
     );
   }
 }
@@ -301,3 +288,5 @@ class _Choice extends StatelessWidget {
     );
   }
 }
+
+const _labelPadding = EdgeInsets.only(top: 18, bottom: 10);

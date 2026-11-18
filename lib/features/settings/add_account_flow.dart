@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:flutter/services.dart';
@@ -452,10 +453,7 @@ class _Section extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-          child: Text(title, style: GengaTypography.footnote),
-        ),
+        SectionLabel(title),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(

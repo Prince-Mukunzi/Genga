@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/currency_sheet.dart';
@@ -93,7 +94,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 26),
-          const _SectionLabel('Manage'),
+          const SectionLabel('Manage'),
           EntranceAnimation.stagger(
             index: 2,
             child: _Group(
@@ -123,10 +124,10 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 26),
-          const _SectionLabel('Preferences'),
+          const SectionLabel('Preferences'),
           EntranceAnimation.stagger(index: 3, child: const _PreferencesGroup()),
           const SizedBox(height: 26),
-          const _SectionLabel('Automation'),
+          const SectionLabel('Automation'),
           EntranceAnimation.stagger(
             index: 4,
             child: _Group(
@@ -142,7 +143,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 26),
-          const _SectionLabel('Data'),
+          const SectionLabel('Data'),
           EntranceAnimation.stagger(
             index: 5,
             child: _Group(
@@ -158,7 +159,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 26),
-          const _SectionLabel('About'),
+          const SectionLabel('About'),
           EntranceAnimation.stagger(
             index: 6,
             child: _Group(
@@ -596,19 +597,6 @@ Future<bool> _confirmAnalytics(BuildContext context) {
         '• Phone numbers or names',
     confirmLabel: 'Enable',
   );
-}
-
-class _SectionLabel extends StatelessWidget {
-  final String title;
-  const _SectionLabel(this.title);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-      child: Text(title, style: GengaTypography.footnote),
-    );
-  }
 }
 
 class _Group extends StatelessWidget {

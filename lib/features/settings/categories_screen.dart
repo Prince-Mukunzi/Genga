@@ -1,3 +1,4 @@
+import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/shared/widgets/category_row.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:drift/drift.dart' hide Column;
@@ -107,15 +108,9 @@ class CategoriesScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         for (final group in sortedKeys) ...[
-          Padding(
+          SectionLabel(
+            group,
             padding: const EdgeInsets.only(bottom: 8, top: 4),
-            child: Text(
-              group,
-              style: GengaTypography.footnote.copyWith(
-                color: GengaColors.textTertiary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
           EntranceAnimation.stagger(
             index: sortedKeys.indexOf(group).clamp(0, 8),
