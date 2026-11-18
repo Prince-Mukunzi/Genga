@@ -99,6 +99,20 @@ service cloud.firestore {
         allow read: if isAdult(fid) || (isMember(fid) && request.auth.uid == uid);
         allow write: if isAdult(fid);
       }
+
+      match /salaries/{id} {
+        allow read, write: if isAdult(fid);
+      }
+
+      // Staff can only add what they spent; how much they were given is
+      // set by a manager.
+      match /floats/{uid} {
+        allow read: if isAdult(fid) || (isMember(fid) && request.auth.uid == uid);
+        allow write: if isAdult(fid);
+        allow update: if isMember(fid) && request.auth.uid == uid
+          && request.resource.data.issued == resource.data.issued
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['entries']);
+      }
     }
   }
 }

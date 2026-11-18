@@ -155,9 +155,9 @@ Future<void> _show(BuildContext context, WidgetRef ref) {
                     ),
                   ),
                 GengaButton(
-                  label: selectedType == 'family'
-                      ? 'Create and invite'
-                      : 'Create Space',
+                  label: selectedType == 'personal'
+                      ? 'Create space'
+                      : 'Create and invite',
                   loading: busy,
                   onTap: busy
                       ? null
@@ -167,7 +167,7 @@ Future<void> _show(BuildContext context, WidgetRef ref) {
                           final db = ref.read(databaseProvider);
                           final myName = await db.currentUserName();
                           FamilyCode? code;
-                          if (selectedType == 'family') {
+                          if (selectedType != 'personal') {
                             setSheetState(() {
                               busy = true;
                               error = null;
@@ -181,6 +181,7 @@ Future<void> _show(BuildContext context, WidgetRef ref) {
                                     iconKey: icon,
                                     myName: myName,
                                     myPhone: '',
+                                    team: selectedType == 'organization',
                                   );
                             } catch (e) {
                               setSheetState(() {

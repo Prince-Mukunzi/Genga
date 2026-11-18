@@ -33,6 +33,12 @@ Future<void> openBillEntry(
   FamilyBill? existing,
 }) => _open(context, FamilyEntryScreen.bill(scope: scope, bill: existing));
 
+Future<void> openSalaryEntry(
+  BuildContext context,
+  FamilyScope scope, {
+  FamilyBill? existing,
+}) => _open(context, FamilyEntryScreen.salary(scope: scope, bill: existing));
+
 Future<void> openBudgetEntry(
   BuildContext context,
   FamilyScope scope, {
@@ -62,14 +68,23 @@ class FamilyEntryScreen extends ConsumerStatefulWidget {
   final FamilyBill? bill;
   final FamilyBudget? budget;
   final bool isBill;
+  final bool isSalary;
 
   const FamilyEntryScreen.bill({super.key, required this.scope, this.bill})
     : budget = null,
-      isBill = true;
+      isBill = true,
+      isSalary = false;
+
+  /// A salary is a bill named after a person, paid on payday.
+  const FamilyEntryScreen.salary({super.key, required this.scope, this.bill})
+    : budget = null,
+      isBill = true,
+      isSalary = true;
 
   const FamilyEntryScreen.budget({super.key, required this.scope, this.budget})
     : bill = null,
-      isBill = false;
+      isBill = false,
+      isSalary = false;
 
   @override
   ConsumerState<FamilyEntryScreen> createState() => _FamilyEntryScreenState();
@@ -110,8 +125,9 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
   @override
   Widget build(BuildContext context) {
     final accent = CupertinoTheme.of(context).primaryColor;
+    final word = widget.isSalary ? 'salary' : 'bill';
     final title = widget.isBill
-        ? (widget.bill == null ? 'New bill' : 'Edit bill')
+        ? (widget.bill == null ? 'New $word' : 'Edit $word')
         : (widget.budget == null ? 'New budget' : 'Edit budget');
 
     return GengaScaffold(
@@ -226,7 +242,7 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
                   label: _editing
                       ? 'Save changes'
                       : widget.isBill
-                      ? 'Add bill'
+                      ? 'Add $word'
                       : 'Set budget',
                   loading: _busy,
                   onTap: _canSave ? _save : null,
@@ -261,7 +277,8 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
           ),
           const SizedBox(width: 6),
           Text(
-            'Every month on the $_day${ordinal(_day)} · next ${dueWord(due)}',
+            '${widget.isSalary ? 'Payday' : 'Every month'} on the '
+            '$_day${ordinal(_day)} · next ${dueWord(due)}',
             style: GengaTypography.footnote,
           ),
         ],
@@ -287,8 +304,17 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
     );
   }
 
+  List<(String, String)> get _presets => widget.isSalary
+      ? [
+          for (final m
+              in ref.watch(familyMembersProvider).valueOrNull ?? const [])
+            if (m.role.isActive) (m.name, 'person_fill'),
+        ]
+      : _billPresets;
+
   Widget _billChips() {
-    final custom = _name.isNotEmpty && !_billPresets.any((p) => p.$1 == _name);
+    final presets = _presets;
+    final custom = _name.isNotEmpty && !presets.any((p) => p.$1 == _name);
     return SizedBox(
       height: 44,
       child: ListView(
@@ -297,7 +323,7 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         children: [
           if (custom) _chip(_name, _icon, true, _pickName),
-          for (final (name, icon) in _billPresets)
+          for (final (name, icon) in presets)
             _chip(name, icon, _name == name, () {
               HapticFeedback.selectionClick();
               setState(() {
@@ -323,11 +349,11 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
       );
 
   Future<void> _pickName() async {
-    final custom = !_billPresets.any((p) => p.$1 == _name);
+    final custom = !_presets.any((p) => p.$1 == _name);
     final name = await showNoteSheet(
       context: context,
       initial: custom ? _name : '',
-      placeholder: 'What is the bill for?',
+      placeholder: widget.isSalary ? 'Who is it for?' : 'What is the bill for?',
     );
     if (name == null || !mounted) return;
     setState(() {
@@ -348,7 +374,10 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
   Future<void> _pickDay() async {
     final day = await showGengaBottomSheet<int>(
       context: context,
-      builder: (ctx) => _DayGrid(selected: _day),
+      builder: (ctx) => _DayGrid(
+        selected: _day,
+        title: widget.isSalary ? 'Payday every month on' : 'Due every month on',
+      ),
     );
     if (day != null && mounted) setState(() => _day = day);
   }
@@ -366,6 +395,7 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
           iconKey: _icon,
           amount: _amount,
           dueDay: _day,
+          list: widget.isSalary ? 'salaries' : 'bills',
         );
       } else {
         final category = _category!.name;
@@ -395,7 +425,11 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
     final fid = widget.scope.fid;
     await familyWrite(context, () async {
       if (widget.isBill) {
-        await backend.deleteBill(fid, widget.bill!.id);
+        await backend.deleteBill(
+          fid,
+          widget.bill!.id,
+          list: widget.isSalary ? 'salaries' : 'bills',
+        );
       } else {
         await backend.deleteBudget(fid, widget.budget!.id);
       }
@@ -406,8 +440,9 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
 
 class _DayGrid extends StatelessWidget {
   final int selected;
+  final String title;
 
-  const _DayGrid({required this.selected});
+  const _DayGrid({required this.selected, required this.title});
 
   @override
   Widget build(BuildContext context) {
@@ -416,7 +451,7 @@ class _DayGrid extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SheetTitle('Due every month on'),
+        SheetTitle(title),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           child: GridView.count(

@@ -12,10 +12,14 @@ enum FamilyRole {
     orElse: () => FamilyRole.pending,
   );
 
-  String get label => switch (this) {
-    admin => 'Admin',
-    adult => 'Adult',
-    child => 'Child',
+  String get label => labelFor(team: false);
+
+  /// Teams reuse the family roles: the owner is the admin, managers have an
+  /// adult's rights and staff a child's.
+  String labelFor({required bool team}) => switch (this) {
+    admin => team ? 'Owner' : 'Admin',
+    adult => team ? 'Manager' : 'Adult',
+    child => team ? 'Staff' : 'Child',
     pending => 'Waiting',
   };
 
@@ -255,4 +259,58 @@ class FamilyBill {
   int daysAway(DateTime now) => nextDue(now).difference(dayOf(now)).inDays;
 
   bool needsAttention(DateTime now) => !paidFor(now) && daysAway(now) <= 7;
+}
+
+class FloatEntry {
+  final double amount;
+  final String note;
+  final DateTime at;
+
+  const FloatEntry({
+    required this.amount,
+    required this.note,
+    required this.at,
+  });
+
+  Map<String, Object> toMap() => {
+    'amount': amount,
+    'note': note,
+    'at': Timestamp.fromDate(at),
+  };
+}
+
+/// Petty cash handed to one person: what they were given since the last
+/// settle-up and what they say they spent from it.
+class TeamFloat {
+  final String uid;
+  final double issued;
+  final List<FloatEntry> entries;
+
+  const TeamFloat({
+    required this.uid,
+    required this.issued,
+    required this.entries,
+  });
+
+  factory TeamFloat.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final d = doc.data() ?? const {};
+    final raw = d['entries'];
+    return TeamFloat(
+      uid: doc.id,
+      issued: _num(d['issued']),
+      entries: [
+        if (raw is List)
+          for (final e in raw)
+            if (e is Map)
+              FloatEntry(
+                amount: _num(e['amount']),
+                note: _str(e['note']),
+                at: _date(e['at']),
+              ),
+      ]..sort((a, b) => b.at.compareTo(a.at)),
+    );
+  }
+
+  double get spent => entries.fold(0, (s, e) => s + e.amount);
+  double get left => issued - spent;
 }

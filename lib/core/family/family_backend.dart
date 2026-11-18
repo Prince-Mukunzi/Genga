@@ -56,6 +56,7 @@ class FamilyBackend {
     required String iconKey,
     required String myName,
     required String myPhone,
+    required bool team,
   }) async {
     final uid = await ready();
     var fid = _randomCode(FamilyCode.idLength);
@@ -68,6 +69,7 @@ class FamilyBackend {
         'name': name,
         'color': color,
         'iconKey': iconKey,
+        'kind': team ? 'team' : 'family',
         'adminUid': uid,
         'createdAt': FieldValue.serverTimestamp(),
       })
@@ -87,7 +89,7 @@ class FamilyBackend {
     return FamilyCode(fid, (doc.data()?['code'] as String?) ?? '');
   }
 
-  Future<({String name, int color, String iconKey})?> lookup(
+  Future<({String name, int color, String iconKey, bool team})?> lookup(
     FamilyCode code,
   ) async {
     await ready();
@@ -98,6 +100,7 @@ class FamilyBackend {
       name: (d['name'] as String?) ?? 'Family',
       color: (d['color'] as num?)?.toInt() ?? 0,
       iconKey: (d['iconKey'] as String?) ?? 'house_fill',
+      team: d['kind'] == 'team',
     );
   }
 
@@ -227,9 +230,10 @@ class FamilyBackend {
   Future<void> deleteBudget(String fid, String id) =>
       col(fid, 'budgets').doc(id).delete();
 
-  Stream<List<FamilyBill>> bills(String fid) => col(
+  /// Salaries are stored exactly like bills, in their own collection.
+  Stream<List<FamilyBill>> bills(String fid, {String list = 'bills'}) => col(
     fid,
-    'bills',
+    list,
   ).snapshots().map((s) => s.docs.map(FamilyBill.fromDoc).toList());
 
   Future<void> saveBill({
@@ -239,6 +243,7 @@ class FamilyBackend {
     required String iconKey,
     required double amount,
     required int dueDay,
+    String list = 'bills',
   }) {
     final data = {
       'name': name,
@@ -247,16 +252,44 @@ class FamilyBackend {
       'dueDay': dueDay,
     };
     return id == null
-        ? col(fid, 'bills').add(data)
-        : col(fid, 'bills').doc(id).set(data, SetOptions(merge: true));
+        ? col(fid, list).add(data)
+        : col(fid, list).doc(id).set(data, SetOptions(merge: true));
   }
 
-  Future<void> markBillPaid(String fid, FamilyBill bill, String byName) =>
-      col(fid, 'bills').doc(bill.id).update({
-        'paidMonth': FamilyBill.monthKey(DateTime.now()),
-        'paidBy': byName,
+  Future<void> markBillPaid(
+    String fid,
+    FamilyBill bill,
+    String byName, {
+    String list = 'bills',
+  }) => col(fid, list).doc(bill.id).update({
+    'paidMonth': FamilyBill.monthKey(DateTime.now()),
+    'paidBy': byName,
+  });
+
+  Future<void> deleteBill(String fid, String id, {String list = 'bills'}) =>
+      col(fid, list).doc(id).delete();
+
+  Stream<List<TeamFloat>> floats(String fid) => col(
+    fid,
+    'floats',
+  ).snapshots().map((s) => s.docs.map(TeamFloat.fromDoc).toList());
+
+  Stream<TeamFloat?> float(String fid, String uid) => col(
+    fid,
+    'floats',
+  ).doc(uid).snapshots().map((d) => d.exists ? TeamFloat.fromDoc(d) : null);
+
+  Future<void> giveFloat(String fid, String uid, double amount) =>
+      col(fid, 'floats').doc(uid).set({
+        'issued': FieldValue.increment(amount),
+      }, SetOptions(merge: true));
+
+  Future<void> logFloatSpend(String fid, String uid, FloatEntry entry) =>
+      col(fid, 'floats').doc(uid).update({
+        'entries': FieldValue.arrayUnion([entry.toMap()]),
       });
 
-  Future<void> deleteBill(String fid, String id) =>
-      col(fid, 'bills').doc(id).delete();
+  /// Leftover cash comes back and the float starts again from zero.
+  Future<void> settleFloat(String fid, String uid) =>
+      col(fid, 'floats').doc(uid).delete();
 }

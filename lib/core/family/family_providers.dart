@@ -38,14 +38,18 @@ final myFamilyMemberProvider = StreamProvider<FamilyMember?>((ref) async* {
   yield* ref.read(familyBackendProvider).member(fid, uid);
 });
 
-/// The active family plus who I am in it, once the admin has let me in.
-typedef FamilyScope = ({String fid, FamilyMember me});
+/// The active shared space plus who I am in it, once the admin has let me
+/// in. Teams are organization spaces running on the same backend.
+typedef FamilyScope = ({String fid, FamilyMember me, bool team});
 
 final familyScopeProvider = Provider<FamilyScope?>((ref) {
   final fid = ref.watch(activeFamilyIdProvider);
   final me = ref.watch(myFamilyMemberProvider).valueOrNull;
   if (fid == null || me == null || !me.role.isActive) return null;
-  return (fid: fid, me: me);
+  final team = ref.watch(
+    activeSpaceProvider.select((s) => s.valueOrNull?.type == 'organization'),
+  );
+  return (fid: fid, me: me, team: team);
 });
 
 Stream<List<T>> _scoped<T>(
@@ -108,22 +112,48 @@ final familyBillsProvider = StreamProvider<List<FamilyBill>>(
   ),
 );
 
-/// What the Home line and the top of the Family screen summarize.
+final salariesProvider = StreamProvider<List<FamilyBill>>(
+  (ref) => _scoped(
+    ref,
+    (b, s) => s.team && s.me.role.isAdult
+        ? b.bills(s.fid, list: 'salaries')
+        : Stream.value(const []),
+  ),
+);
+
+final floatsProvider = StreamProvider<List<TeamFloat>>(
+  (ref) => _scoped(
+    ref,
+    (b, s) => !s.team
+        ? Stream.value(const [])
+        : s.me.role.isAdult
+        ? b.floats(s.fid)
+        : b.float(s.fid, s.me.uid).map((f) => [?f]),
+  ),
+);
+
+/// What needs someone in the active shared space, shown at the top of Home.
 class FamilyAttention {
   final List<FamilyMember> waiting;
   final List<MoneyRequest> requests;
   final List<Allowance> allowancesDue;
   final List<FamilyBill> bills;
+  final List<FamilyBill> salaries;
 
   const FamilyAttention({
     required this.waiting,
     required this.requests,
     required this.allowancesDue,
     required this.bills,
+    required this.salaries,
   });
 
   int get count =>
-      waiting.length + requests.length + allowancesDue.length + bills.length;
+      waiting.length +
+      requests.length +
+      allowancesDue.length +
+      bills.length +
+      salaries.length;
 }
 
 final familyAttentionProvider = Provider<FamilyAttention>((ref) {
@@ -134,6 +164,7 @@ final familyAttentionProvider = Provider<FamilyAttention>((ref) {
   final requests = ref.watch(moneyRequestsProvider).valueOrNull ?? const [];
   final allowances = ref.watch(allowancesProvider).valueOrNull ?? const [];
   final bills = ref.watch(familyBillsProvider).valueOrNull ?? const [];
+  final salaries = ref.watch(salariesProvider).valueOrNull ?? const [];
   return FamilyAttention(
     waiting: me?.role == FamilyRole.admin
         ? members.where((m) => m.role == FamilyRole.pending).toList()
@@ -144,7 +175,12 @@ final familyAttentionProvider = Provider<FamilyAttention>((ref) {
     allowancesDue: adult
         ? allowances.where((a) => a.isDue(now)).toList()
         : const [],
-    bills: bills.where((b) => b.needsAttention(now)).toList(),
+    bills: adult
+        ? bills.where((b) => b.needsAttention(now)).toList()
+        : const [],
+    salaries: salaries
+        .where((b) => !b.paidFor(now) && b.daysAway(now) <= 3)
+        .toList(),
   );
 });
 

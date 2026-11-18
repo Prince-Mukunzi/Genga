@@ -46,7 +46,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
   final _name = TextEditingController();
   final _phone = TextEditingController();
   FamilyCode? _found;
-  ({String name, int color, String iconKey})? _family;
+  ({String name, int color, String iconKey, bool team})? _family;
   String? _error;
   bool _busy = false;
 
@@ -82,7 +82,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
   Future<void> _lookup() async {
     final code = FamilyCode.parse(_code.text);
     if (code == null) {
-      setState(() => _error = 'A family code looks like ABCD-EFGH-JKLM.');
+      setState(() => _error = 'A code looks like ABCD-EFGH-JKLM.');
       return;
     }
     setState(() {
@@ -96,7 +96,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
         _busy = false;
         _found = family == null ? null : code;
         _family = family;
-        _error = family == null ? 'No family uses that code.' : null;
+        _error = family == null ? 'Nothing uses that code.' : null;
       });
     } catch (e) {
       if (mounted) {
@@ -133,7 +133,7 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
             name: family.name,
             color: family.color,
             iconKey: family.iconKey,
-            type: const Value('family'),
+            type: Value(family.team ? 'organization' : 'family'),
             remoteId: Value(code.familyId),
           ),
         );
@@ -172,13 +172,16 @@ class _JoinSheetState extends ConsumerState<_JoinSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SheetTitle(family == null ? 'Join a family' : family.name),
+            SheetTitle(family == null ? 'Join with a code' : family.name),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
               child: Text(
                 family == null
                     ? 'Scan the QR code on their phone, or type the code they '
                           'sent you.'
+                    : family.team
+                    ? 'The owner gets a request and decides whether you join '
+                          'as a manager or staff.'
                     : 'They\'ll get a request and decide whether you join as '
                           'an adult or a child.',
                 style: GengaTypography.footnote,

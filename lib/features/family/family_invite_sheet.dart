@@ -6,6 +6,7 @@ import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/family/family_models.dart';
 import 'package:genga/core/family/family_providers.dart';
+import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/shared/constants/space_constants.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
@@ -58,8 +59,11 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
           child: Text(
-            'They scan this in Genga or type the code. You let them in and '
-            'choose whether they are an adult or a child.',
+            ref.read(activeSpaceProvider).valueOrNull?.type == 'organization'
+                ? 'They scan this in Genga or type the code. You let them in '
+                      'as a manager or staff.'
+                : 'They scan this in Genga or type the code. You let them in '
+                      'and choose whether they are an adult or a child.',
             style: GengaTypography.footnote,
           ),
         ),
@@ -119,7 +123,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                     icon: AppIcons.share,
                     onTap: () => Share.share(
                       'Join ${widget.familyName} on Genga. Open Genga, tap '
-                      'your space name at the top, then Join a family and '
+                      'your space name at the top, then Join with a code and '
                       'enter ${code.display}\n\n${code.link}',
                     ),
                   ),
