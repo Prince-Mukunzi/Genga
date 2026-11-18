@@ -301,17 +301,15 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text('Hi, I\'m Mukunzi', style: GengaTypography.title2),
+          Text('Hi, I\'m Prince Mukunzi', style: GengaTypography.title2),
           const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Text(
-              'I live in Kigali, Rwanda. I genuinely enjoy building things, '
-              'I care about pixel-perfect design, but I\'m now leaning toward '
-              'performance optimization. Other than that, I\'m playing '
-              'basketball (if you\'re reading this, there\'s a high chance '
-              'you can\'t guard me), swimming, and golf sometimes. Most of '
-              'all, Jesus is genuinely holding my life together.',
+              'What you can know about me: I love building. I obsess over '
+              'good design. Other than that I\'m playing basketball, '
+              'swimming, golf (occasionally). But the best thing I could '
+              'ever introduce you to is JESUS.',
               textAlign: TextAlign.center,
               style: GengaTypography.subhead.copyWith(
                 color: GengaColors.textSecondary,
