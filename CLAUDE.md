@@ -22,6 +22,10 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Amount prompt | `showGengaAmountPrompt` |
 | Plain grouped list (settings-style rows) | `GroupedList` + `GroupedRow` |
 | Person avatar from a name | `InitialsAvatar` |
+| Thin used-of-limit or goal bar | `ProgressLine` |
+| A group's members around a center circle | `MemberOrbit` |
+| Categories grouped, as rows or grid (+ toggle) | `CategoryCollection` / `CategoryLayoutToggle` |
+| Scrollable month picker with spend bars | `MonthTimeline` |
 | Action sheet / confirm dialog | `showGengaActionSheet` / `showGengaConfirm` |
 | Toast | `showGengaToast` |
 | Swipe a screen or sheet away | `SwipeDismiss` |

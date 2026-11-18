@@ -108,6 +108,13 @@ abstract final class AppIcons {
   static const HugeIconData person2Fill = HugeIcons.strokeRoundedUserGroup;
   static const HugeIconData person3Fill = HugeIcons.strokeRoundedUserGroup;
   static const HugeIconData personAdd = HugeIcons.strokeRoundedUserAdd01;
+  static const HugeIconData qrCode = HugeIcons.strokeRoundedQrCode;
+  static const HugeIconData resourcesAdd = HugeIcons.strokeRoundedResourcesAdd;
+  static const HugeIconData callOutgoing = HugeIcons.strokeRoundedCallOutgoing04;
+  static const HugeIconData moneyReceive = HugeIcons.strokeRoundedMoneyReceive02;
+  static const HugeIconData piggyBank = HugeIcons.strokeRoundedPiggyBank;
+  static const HugeIconData invoice = HugeIcons.strokeRoundedInvoice01;
+  static const HugeIconData logout = HugeIcons.strokeRoundedLogout01;
   static const HugeIconData personCropCircleBadgeXmark =
       HugeIcons.strokeRoundedUserRemove01;
   static const HugeIconData personFill = HugeIcons.strokeRoundedUser;
@@ -120,6 +127,7 @@ abstract final class AppIcons {
   static const HugeIconData sportscourt = HugeIcons.strokeRoundedFootball;
   static const HugeIconData sportscourtFill = HugeIcons.strokeRoundedFootball;
   static const HugeIconData squareGrid2x2 = HugeIcons.strokeRoundedGridView;
+  static const HugeIconData listView = HugeIcons.strokeRoundedListView;
   static const HugeIconData squarePencil = HugeIcons.strokeRoundedPencilEdit01;
   static const HugeIconData squarePencilFill =
       HugeIcons.strokeRoundedPencilEdit01;
@@ -267,6 +275,7 @@ abstract final class AppIcons {
     'heart_circle_fill': heartCircleFill,
     'heart_fill': heartFill,
     'house_fill': houseFill,
+    'invoice': invoice,
     'link': link,
     'map_fill': mapFill,
     'money_dollar': moneyDollar,

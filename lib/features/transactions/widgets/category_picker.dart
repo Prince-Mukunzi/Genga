@@ -1,8 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:genga/shared/widgets/section_label.dart';
-import 'package:genga/shared/widgets/category_row.dart';
-import 'package:genga/app/theme/radii.dart';
-import 'package:genga/features/settings/category_constants.dart';
+import 'package:genga/shared/widgets/category_collection.dart';
 import 'package:genga/shared/widgets/genga_text_field.dart';
 
 import 'package:genga/shared/icons/app_icons.dart';
@@ -54,6 +51,7 @@ class _CategoryPickerContentState
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: Row(
             children: [
+              const SizedBox(width: 36),
               const Spacer(),
               Text(
                 'Category',
@@ -63,6 +61,7 @@ class _CategoryPickerContentState
                 ),
               ),
               const Spacer(),
+              const CategoryLayoutToggle(),
             ],
           ),
         ),
@@ -102,53 +101,19 @@ class _CategoryPickerContentState
               )
               .toList();
 
-    final grouped = <String, List<Category>>{};
-    for (final cat in filtered) {
-      grouped.putIfAbsent(cat.groupName, () => []).add(cat);
-    }
-
-    final sortedKeys = grouped.keys.toList()
-      ..sort((a, b) {
-        final ai = categoryGroupOrder.indexOf(a);
-        final bi = categoryGroupOrder.indexOf(b);
-        return (ai == -1 ? 999 : ai).compareTo(bi == -1 ? 999 : bi);
-      });
-
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       shrinkWrap: true,
       children: [
-        for (final group in sortedKeys) ...[
-          SectionLabel(
-            group,
-            padding: const EdgeInsets.only(bottom: 8, top: 8),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              color: GengaColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(GengaRadii.md),
-            ),
-            child: Column(
-              children: [
-                for (var i = 0; i < grouped[group]!.length; i++) ...[
-                  CategoryRow(
-                    category: grouped[group]![i],
-                    selected: grouped[group]![i].id == widget.selectedId,
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      Navigator.of(context).pop(grouped[group]![i]);
-                    },
-                  ),
-                  if (i < grouped[group]!.length - 1)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 56),
-                      child: Container(height: 0.5, color: GengaColors.border),
-                    ),
-                ],
-              ],
-            ),
-          ),
-        ],
+        CategoryCollection(
+          categories: filtered,
+          selectedId: widget.selectedId,
+          fill: GengaColors.surfaceElevated,
+          onTap: (c) {
+            HapticFeedback.selectionClick();
+            Navigator.of(context).pop(c);
+          },
+        ),
       ],
     );
   }

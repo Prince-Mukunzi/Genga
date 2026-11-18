@@ -1,6 +1,4 @@
-import 'package:genga/shared/widgets/section_label.dart';
-import 'package:genga/shared/widgets/category_row.dart';
-import 'package:genga/shared/animations/entrance_animation.dart';
+import 'package:genga/shared/widgets/category_collection.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
 import 'package:genga/app/theme/radii.dart';
@@ -68,7 +66,7 @@ class CategoriesScreen extends ConsumerWidget {
                     ),
                   ),
                   const Spacer(),
-                  const SizedBox(width: 36),
+                  const CategoryLayoutToggle(),
                 ],
               ),
             ),
@@ -92,61 +90,17 @@ class CategoriesScreen extends ConsumerWidget {
     WidgetRef ref,
     List<Category> allCats,
   ) {
-    final grouped = <String, List<Category>>{};
-    for (final cat in allCats) {
-      grouped.putIfAbsent(cat.groupName, () => []).add(cat);
-    }
-
-    final sortedKeys = grouped.keys.toList()
-      ..sort((a, b) {
-        final ai = categoryGroupOrder.indexOf(a);
-        final bi = categoryGroupOrder.indexOf(b);
-        return (ai == -1 ? 999 : ai).compareTo(bi == -1 ? 999 : bi);
-      });
-
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        for (final group in sortedKeys) ...[
-          SectionLabel(
-            group,
-            padding: const EdgeInsets.only(bottom: 8, top: 4),
+        CategoryCollection(
+          categories: allCats,
+          stagger: true,
+          onTap: (c) => Navigator.of(context).push(
+            CupertinoPageRoute(builder: (_) => EditCategoryScreen(category: c)),
           ),
-          EntranceAnimation.stagger(
-            index: sortedKeys.indexOf(group).clamp(0, 8),
-            slideOffset: 14,
-            child: Container(
-              decoration: BoxDecoration(
-                color: GengaColors.surface,
-                borderRadius: BorderRadius.circular(GengaRadii.md),
-              ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < grouped[group]!.length; i++) ...[
-                    CategoryRow(
-                      category: grouped[group]![i],
-                      onTap: () => Navigator.of(context).push(
-                        CupertinoPageRoute(
-                          builder: (_) =>
-                              EditCategoryScreen(category: grouped[group]![i]),
-                        ),
-                      ),
-                    ),
-                    if (i < grouped[group]!.length - 1)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 56),
-                        child: Container(
-                          height: 0.5,
-                          color: GengaColors.border,
-                        ),
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
+        ),
+        const SizedBox(height: 8),
         GengaButton.secondary(
           label: 'Create Category',
           onTap: () => _showCreateCategory(context, ref),
