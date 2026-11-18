@@ -33,3 +33,23 @@ enum SpaceRole {
     viewer => 'Viewer',
   };
 }
+
+enum DebtDirection {
+  theyOwe,
+  iOwe;
+
+  String get label => switch (this) {
+    theyOwe => 'Owes you',
+    iOwe => 'You owe',
+  };
+}
+
+enum GroupFrequency {
+  weekly,
+  monthly;
+
+  String get label => switch (this) {
+    weekly => 'Weekly',
+    monthly => 'Monthly',
+  };
+}

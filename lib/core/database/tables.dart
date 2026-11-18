@@ -80,3 +80,55 @@ class Transactions extends Table {
   TextColumn get updatedBy => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
+
+class BillPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recurringId => integer()();
+  DateTimeColumn get dueDate => dateTime()();
+  IntColumn get transactionId => integer().nullable()();
+  DateTimeColumn get paidAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class Debts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get personName => text().withLength(min: 1, max: 100)();
+  TextColumn get personPhone => text().withDefault(const Constant(''))();
+  RealColumn get amount => real()();
+  IntColumn get direction => intEnum<DebtDirection>()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get date => dateTime()();
+  DateTimeColumn get settledAt => dateTime().nullable()();
+  IntColumn get transactionId => integer().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class SavingsGroups extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 100)();
+  RealColumn get contribution => real()();
+  IntColumn get frequency => intEnum<GroupFrequency>()();
+  DateTimeColumn get startDate => dateTime()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class SavingsGroupMembers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get groupId => integer()();
+  TextColumn get name => text().withLength(min: 1, max: 100)();
+  TextColumn get phone => text().withDefault(const Constant(''))();
+  IntColumn get payoutOrder => integer()();
+  BoolColumn get isMe => boolean().withDefault(const Constant(false))();
+}
+
+class SavingsGroupPayments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get groupId => integer()();
+  IntColumn get memberId => integer()();
+  IntColumn get round => integer()();
+  DateTimeColumn get paidAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {groupId, memberId, round},
+  ];
+}

@@ -23,6 +23,11 @@ part 'database.g.dart';
     Accounts,
     Transactions,
     SpaceNotifications,
+    BillPayments,
+    Debts,
+    SavingsGroups,
+    SavingsGroupMembers,
+    SavingsGroupPayments,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -31,7 +36,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -78,6 +83,18 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         await _createIndexes();
       }
+      if (from < 14) {
+        for (final TableInfo table in [
+          billPayments,
+          debts,
+          savingsGroups,
+          savingsGroupMembers,
+          savingsGroupPayments,
+        ]) {
+          await m.createTable(table);
+        }
+        await _createIndexes();
+      }
     },
   );
 
@@ -88,6 +105,10 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_transactions_to_account ON transactions (to_account_id)',
       'CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions (category_id)',
       'CREATE INDEX IF NOT EXISTS idx_accounts_space ON accounts (space_id)',
+      'CREATE INDEX IF NOT EXISTS idx_bill_payments_recurring ON bill_payments (recurring_id)',
+      'CREATE INDEX IF NOT EXISTS idx_debts_settled ON debts (settled_at)',
+      'CREATE INDEX IF NOT EXISTS idx_group_members_group ON savings_group_members (group_id)',
+      'CREATE INDEX IF NOT EXISTS idx_group_payments_group ON savings_group_payments (group_id)',
     ];
     for (final sql in statements) {
       await customStatement(sql);
@@ -535,6 +556,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> eraseEverything() => transaction(() async {
     for (final TableInfo table in [
+      billPayments,
+      debts,
+      savingsGroupPayments,
+      savingsGroupMembers,
+      savingsGroups,
       transactions,
       accounts,
       spaceNotifications,
@@ -899,8 +925,10 @@ class AppDatabase extends _$AppDatabase {
         TransactionsCompanion(note: Value(note)),
       );
 
-  Future<int> deleteTransaction(int id) =>
-      (delete(transactions)..where((t) => t.id.equals(id))).go();
+  Future<void> deleteTransaction(int id) => transaction(() async {
+    await (delete(billPayments)..where((b) => b.recurringId.equals(id))).go();
+    await (delete(transactions)..where((t) => t.id.equals(id))).go();
+  });
 
   Stream<List<TransactionWithCategory>> watchTransactionsByDateRange({
     required DateTime from,
@@ -924,6 +952,170 @@ class AppDatabase extends _$AppDatabase {
     final results = await query.get();
     return results.isNotEmpty;
   }
+
+  // ════════════════════════════════════════════════════════════
+  // Bills
+  // ════════════════════════════════════════════════════════════
+
+  Stream<List<BillPayment>> watchBillPayments() =>
+      select(billPayments).watch();
+
+  Future<void> recordBillPayment({
+    required TransactionEntry bill,
+    required DateTime dueDate,
+  }) => transaction(() async {
+    final txnId = await into(transactions).insert(
+      TransactionsCompanion.insert(
+        amount: bill.amount,
+        type: bill.type,
+        categoryId: Value(bill.categoryId),
+        accountId: bill.accountId,
+        toAccountId: Value(bill.toAccountId),
+        date: DateTime.now(),
+        note: Value(bill.note),
+        recipientName: Value(bill.recipientName),
+        recipientPhone: Value(bill.recipientPhone),
+        momoFee: Value(bill.momoFee),
+      ),
+    );
+    await into(billPayments).insert(
+      BillPaymentsCompanion.insert(
+        recurringId: bill.id,
+        dueDate: dueDate,
+        transactionId: Value(txnId),
+      ),
+    );
+  });
+
+  // ════════════════════════════════════════════════════════════
+  // People
+  // ════════════════════════════════════════════════════════════
+
+  Stream<List<Debt>> watchOpenDebts() =>
+      (select(debts)
+            ..where((d) => d.settledAt.isNull())
+            ..orderBy([(d) => OrderingTerm.desc(d.date)]))
+          .watch();
+
+  Future<void> insertDebts(List<DebtsCompanion> entries) =>
+      batch((b) => b.insertAll(debts, entries));
+
+  Future<void> settleDebts(List<int> ids) =>
+      (update(debts)..where((d) => d.id.isIn(ids))).write(
+        DebtsCompanion(settledAt: Value(DateTime.now())),
+      );
+
+  Future<int> deleteDebt(int id) =>
+      (delete(debts)..where((d) => d.id.equals(id))).go();
+
+  // ════════════════════════════════════════════════════════════
+  // Savings circles
+  // ════════════════════════════════════════════════════════════
+
+  Stream<List<SavingsGroup>> watchSavingsGroups() =>
+      (select(savingsGroups)
+            ..orderBy([(g) => OrderingTerm.asc(g.createdAt)]))
+          .watch();
+
+  Stream<List<SavingsGroupMember>> watchAllGroupMembers() =>
+      (select(savingsGroupMembers)
+            ..orderBy([(m) => OrderingTerm.asc(m.payoutOrder)]))
+          .watch();
+
+  Stream<List<SavingsGroupPayment>> watchAllGroupPayments() =>
+      select(savingsGroupPayments).watch();
+
+  Future<int> createSavingsGroup({
+    required SavingsGroupsCompanion group,
+    required String myName,
+  }) => transaction(() async {
+    final id = await into(savingsGroups).insert(group);
+    await into(savingsGroupMembers).insert(
+      SavingsGroupMembersCompanion.insert(
+        groupId: id,
+        name: myName,
+        payoutOrder: 0,
+        isMe: const Value(true),
+      ),
+    );
+    return id;
+  });
+
+  Future<void> addGroupMember({
+    required int groupId,
+    required String name,
+    required String phone,
+  }) => transaction(() async {
+    final last =
+        await (select(savingsGroupMembers)
+              ..where((m) => m.groupId.equals(groupId))
+              ..orderBy([(m) => OrderingTerm.desc(m.payoutOrder)])
+              ..limit(1))
+            .getSingleOrNull();
+    await into(savingsGroupMembers).insert(
+      SavingsGroupMembersCompanion.insert(
+        groupId: groupId,
+        name: name,
+        phone: Value(phone),
+        payoutOrder: (last?.payoutOrder ?? -1) + 1,
+      ),
+    );
+  });
+
+  Future<void> removeGroupMember(int memberId) => transaction(() async {
+    await (delete(
+      savingsGroupPayments,
+    )..where((p) => p.memberId.equals(memberId))).go();
+    await (delete(
+      savingsGroupMembers,
+    )..where((m) => m.id.equals(memberId))).go();
+  });
+
+  Future<void> swapPayoutOrder(SavingsGroupMember a, SavingsGroupMember b) =>
+      transaction(() async {
+        await update(
+          savingsGroupMembers,
+        ).replace(a.copyWith(payoutOrder: b.payoutOrder));
+        await update(
+          savingsGroupMembers,
+        ).replace(b.copyWith(payoutOrder: a.payoutOrder));
+      });
+
+  Future<void> setContributionPaid({
+    required int groupId,
+    required int memberId,
+    required int round,
+    required bool paid,
+  }) async {
+    if (paid) {
+      await into(savingsGroupPayments).insert(
+        SavingsGroupPaymentsCompanion.insert(
+          groupId: groupId,
+          memberId: memberId,
+          round: round,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    } else {
+      await (delete(savingsGroupPayments)..where(
+            (p) =>
+                p.groupId.equals(groupId) &
+                p.memberId.equals(memberId) &
+                p.round.equals(round),
+          ))
+          .go();
+    }
+  }
+
+  Future<void> deleteSavingsGroup(int id) => transaction(() async {
+    await (delete(
+      savingsGroupPayments,
+    )..where((p) => p.groupId.equals(id))).go();
+    await (delete(
+      savingsGroupMembers,
+    )..where((m) => m.groupId.equals(id))).go();
+    await (delete(savingsGroups)..where((g) => g.id.equals(id))).go();
+  });
 
   TransactionWithCategory _rowToTxn(TypedResult row) {
     return TransactionWithCategory(
