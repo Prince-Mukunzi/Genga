@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/currency_sheet.dart';
 import 'package:share_plus/share_plus.dart';
@@ -775,15 +776,7 @@ class _IconSwitchRow extends StatelessWidget {
                   ),
                 ),
               ),
-              CupertinoSwitch(
-                value: value,
-                activeTrackColor: GengaColors.offWhite,
-                thumbColor: value ? GengaColors.onOffWhite : GengaColors.white,
-                onChanged: (v) {
-                  HapticFeedback.selectionClick();
-                  onChanged(v);
-                },
-              ),
+              GengaSwitch(value: value, onChanged: onChanged),
             ],
           ),
         ),
@@ -848,15 +841,7 @@ class _SubSwitchRow extends StatelessWidget {
                     ),
                   ),
                 ),
-              CupertinoSwitch(
-                value: value,
-                activeTrackColor: GengaColors.offWhite,
-                thumbColor: value ? GengaColors.onOffWhite : GengaColors.white,
-                onChanged: (v) {
-                  HapticFeedback.selectionClick();
-                  onChanged(v);
-                },
-              ),
+              GengaSwitch(value: value, onChanged: onChanged),
             ],
           ),
         ),

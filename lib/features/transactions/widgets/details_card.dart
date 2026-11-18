@@ -1,5 +1,5 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/services.dart';
+import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
@@ -145,17 +145,7 @@ class DetailsCard extends StatelessWidget {
                 Expanded(
                   child: Text('Calculator', style: GengaTypography.body),
                 ),
-                CupertinoSwitch(
-                  value: calcOn,
-                  activeTrackColor: GengaColors.offWhite,
-                  thumbColor: calcOn
-                      ? GengaColors.onOffWhite
-                      : GengaColors.white,
-                  onChanged: (v) {
-                    HapticFeedback.selectionClick();
-                    onCalc(v);
-                  },
-                ),
+                GengaSwitch(value: calcOn, onChanged: onCalc),
               ],
             ),
           ),

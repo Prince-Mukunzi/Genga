@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -648,17 +649,7 @@ class _DetailsForm extends StatelessWidget {
                               style: GengaTypography.body,
                             ),
                           ),
-                          CupertinoSwitch(
-                            value: primary,
-                            activeTrackColor: GengaColors.offWhite,
-                            thumbColor: primary
-                                ? GengaColors.onOffWhite
-                                : GengaColors.white,
-                            onChanged: (v) {
-                              HapticFeedback.selectionClick();
-                              onPrimary(v);
-                            },
-                          ),
+                          GengaSwitch(value: primary, onChanged: onPrimary),
                         ],
                       ),
                     ),

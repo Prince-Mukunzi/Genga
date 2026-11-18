@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
@@ -286,12 +287,8 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
                                 ),
                               ),
                               const Spacer(),
-                              CupertinoSwitch(
+                              GengaSwitch(
                                 value: _isPrimary,
-                                activeTrackColor: GengaColors.offWhite,
-                                thumbColor: _isPrimary
-                                    ? GengaColors.onOffWhite
-                                    : GengaColors.white,
                                 onChanged: (v) =>
                                     setState(() => _isPrimary = v),
                               ),
