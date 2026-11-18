@@ -29,73 +29,113 @@ final recurringTransactionsProvider =
           .watchRecurringTransactions(spaceId: spaceId);
     });
 
-final totalSpentThisMonthProvider = Provider<double>((ref) {
-  final txns = ref.watch(allTransactionsProvider).valueOrNull ?? [];
+class AccountTotals {
+  final double balance;
+  final double spentThisMonth;
+  final double incomeThisMonth;
+
+  const AccountTotals({
+    this.balance = 0,
+    this.spentThisMonth = 0,
+    this.incomeThisMonth = 0,
+  });
+
+  static const zero = AccountTotals();
+}
+
+class LedgerTotals {
+  final Map<int, AccountTotals> accounts;
+  final double spentThisMonth;
+  final double incomeThisMonth;
+
+  const LedgerTotals({
+    required this.accounts,
+    required this.spentThisMonth,
+    required this.incomeThisMonth,
+  });
+}
+
+/// Every balance and monthly figure in one pass over the ledger, so screens
+/// with many accounts do not rescan all transactions once per account.
+final ledgerTotalsProvider = Provider<LedgerTotals>((ref) {
+  final txns = ref.watch(allTransactionsProvider).valueOrNull ?? const [];
+  final accounts = ref.watch(accountsProvider).valueOrNull ?? const [];
   final now = DateTime.now();
-  return txns
-      .where(
-        (t) =>
-            t.transaction.type == TransactionType.expense &&
-            t.transaction.date.year == now.year &&
-            t.transaction.date.month == now.month,
-      )
-      .fold<double>(
-        0,
-        (sum, t) => sum + t.transaction.amount + t.transaction.momoFee,
-      );
+
+  final balance = <int, double>{
+    for (final a in accounts) a.id: a.initialBalance,
+  };
+  final spent = <int, double>{};
+  final income = <int, double>{};
+  var totalSpent = 0.0;
+  var totalIncome = 0.0;
+
+  for (final t in txns) {
+    final txn = t.transaction;
+    final cost = txn.amount + txn.momoFee;
+    final thisMonth = txn.date.year == now.year && txn.date.month == now.month;
+
+    switch (txn.type) {
+      case TransactionType.income:
+        balance[txn.accountId] = (balance[txn.accountId] ?? 0) + txn.amount;
+        if (thisMonth) {
+          income[txn.accountId] = (income[txn.accountId] ?? 0) + txn.amount;
+          totalIncome += txn.amount;
+        }
+      case TransactionType.expense:
+        balance[txn.accountId] = (balance[txn.accountId] ?? 0) - cost;
+        if (thisMonth) {
+          spent[txn.accountId] = (spent[txn.accountId] ?? 0) + cost;
+          totalSpent += cost;
+        }
+      case TransactionType.transfer:
+        balance[txn.accountId] = (balance[txn.accountId] ?? 0) - cost;
+        final to = txn.toAccountId;
+        if (to != null) balance[to] = (balance[to] ?? 0) + txn.amount;
+    }
+  }
+
+  return LedgerTotals(
+    accounts: {
+      for (final id in {...balance.keys, ...spent.keys, ...income.keys})
+        id: AccountTotals(
+          balance: balance[id] ?? 0,
+          spentThisMonth: spent[id] ?? 0,
+          incomeThisMonth: income[id] ?? 0,
+        ),
+    },
+    spentThisMonth: totalSpent,
+    incomeThisMonth: totalIncome,
+  );
 });
 
-final totalIncomeThisMonthProvider = Provider<double>((ref) {
-  final txns = ref.watch(allTransactionsProvider).valueOrNull ?? [];
-  final now = DateTime.now();
-  return txns
-      .where(
-        (t) =>
-            t.transaction.type == TransactionType.income &&
-            t.transaction.date.year == now.year &&
-            t.transaction.date.month == now.month,
-      )
-      .fold<double>(0, (sum, t) => sum + t.transaction.amount);
-});
+final totalSpentThisMonthProvider = Provider<double>(
+  (ref) => ref.watch(ledgerTotalsProvider.select((l) => l.spentThisMonth)),
+);
 
-/// Spent this month scoped to a single account.
-final accountSpentThisMonthProvider = Provider.family<double, int>((
-  ref,
-  accountId,
-) {
-  final txns = ref.watch(allTransactionsProvider).valueOrNull ?? [];
-  final now = DateTime.now();
-  return txns
-      .where(
-        (t) =>
-            t.transaction.accountId == accountId &&
-            t.transaction.type == TransactionType.expense &&
-            t.transaction.date.year == now.year &&
-            t.transaction.date.month == now.month,
-      )
-      .fold<double>(
-        0,
-        (sum, t) => sum + t.transaction.amount + t.transaction.momoFee,
-      );
-});
+final totalIncomeThisMonthProvider = Provider<double>(
+  (ref) => ref.watch(ledgerTotalsProvider.select((l) => l.incomeThisMonth)),
+);
 
-/// Income this month scoped to a single account.
-final accountIncomeThisMonthProvider = Provider.family<double, int>((
-  ref,
-  accountId,
-) {
-  final txns = ref.watch(allTransactionsProvider).valueOrNull ?? [];
-  final now = DateTime.now();
-  return txns
-      .where(
-        (t) =>
-            t.transaction.accountId == accountId &&
-            t.transaction.type == TransactionType.income &&
-            t.transaction.date.year == now.year &&
-            t.transaction.date.month == now.month,
-      )
-      .fold<double>(0, (sum, t) => sum + t.transaction.amount);
-});
+AccountTotals _totalsFor(LedgerTotals l, int id) =>
+    l.accounts[id] ?? AccountTotals.zero;
+
+final accountBalanceProvider = Provider.family<double, int>(
+  (ref, id) =>
+      ref.watch(ledgerTotalsProvider.select((l) => _totalsFor(l, id).balance)),
+);
+
+final accountSpentThisMonthProvider = Provider.family<double, int>(
+  (ref, id) => ref.watch(
+    ledgerTotalsProvider.select((l) => _totalsFor(l, id).spentThisMonth),
+  ),
+);
+
+final accountIncomeThisMonthProvider = Provider.family<double, int>(
+  (ref, id) => ref.watch(
+    ledgerTotalsProvider.select((l) => _totalsFor(l, id).incomeThisMonth),
+  ),
+);
 
 final categoriesProvider = StreamProvider<List<Category>>((ref) {
   return ref.watch(databaseProvider).watchAllCategories();
@@ -104,32 +144,4 @@ final categoriesProvider = StreamProvider<List<Category>>((ref) {
 final accountsProvider = StreamProvider<List<Account>>((ref) {
   final activeSpace = ref.watch(activeSpaceProvider).valueOrNull;
   return ref.watch(databaseProvider).watchAccountsBySpace(activeSpace?.id);
-});
-
-final accountBalanceProvider = Provider.family<double, int>((ref, accountId) {
-  final txns = ref.watch(allTransactionsProvider).valueOrNull ?? [];
-  final account = ref
-      .watch(accountsProvider)
-      .valueOrNull
-      ?.where((a) => a.id == accountId)
-      .firstOrNull;
-  final initialBalance = account?.initialBalance ?? 0;
-
-  return txns.fold<double>(initialBalance, (sum, t) {
-    final txn = t.transaction;
-    final totalCost = txn.amount + txn.momoFee;
-    if (txn.accountId == accountId) {
-      if (txn.type == TransactionType.income) {
-        return sum + txn.amount;
-      } else if (txn.type == TransactionType.expense) {
-        return sum - totalCost;
-      } else if (txn.type == TransactionType.transfer) {
-        return sum - totalCost;
-      }
-    }
-    if (txn.toAccountId == accountId && txn.type == TransactionType.transfer) {
-      return sum + txn.amount;
-    }
-    return sum;
-  });
 });
