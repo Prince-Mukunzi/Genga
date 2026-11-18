@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:video_player/video_player.dart';
 import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/shared/widgets/genga_switch.dart';
 import 'package:genga/app/theme/radii.dart';
@@ -274,11 +275,7 @@ class SettingsScreen extends ConsumerWidget {
                 colors: [GengaColors.white, GengaColors.clearWhite],
                 stops: [0.82, 1],
               ).createShader(rect),
-              child: Image.asset(
-                'assets/images/developer.webp',
-                fit: BoxFit.contain,
-                gaplessPlayback: true,
-              ),
+              child: const _DeveloperClip(),
             ),
           ),
           const SizedBox(height: 20),
@@ -1271,6 +1268,65 @@ class _Footer extends StatelessWidget {
           style: GengaTypography.footnote,
         ),
       ],
+    );
+  }
+}
+
+/// The clip has the sheet colour baked in (MP4 has no alpha), so it only
+/// blends correctly on a `GengaColors.surface` background.
+class _DeveloperClip extends StatefulWidget {
+  const _DeveloperClip();
+
+  @override
+  State<_DeveloperClip> createState() => _DeveloperClipState();
+}
+
+class _DeveloperClipState extends State<_DeveloperClip> {
+  late final VideoPlayerController _controller = VideoPlayerController.asset(
+    'assets/videos/developer.mp4',
+    videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+  );
+  bool _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  Future<void> _start() async {
+    await _controller.initialize();
+    await _controller.setVolume(0);
+    await _controller.setLooping(true);
+    await _controller.play();
+    if (mounted) setState(() => _ready = true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.contain,
+      child: SizedBox(
+        width: 860,
+        height: 688,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset('assets/images/developer_poster.jpg'),
+            AnimatedOpacity(
+              opacity: _ready ? 1 : 0,
+              duration: GengaSprings.quick,
+              child: VideoPlayer(_controller),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

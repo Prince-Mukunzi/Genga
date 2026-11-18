@@ -51,6 +51,7 @@ dependencies:
   hugeicons: ^4.4.0
   timezone: ^0.10.1
   flutter_timezone: ^5.1.1
+  video_player: ^2.14.1
   # posthog_flutter: ^4.7.1  # re-enable when API key is configured
   # sentry_flutter: ^8.12.0  # re-enable with ^9.0.0 once DSN is configured
 
@@ -86,7 +87,8 @@ flutter:
     - assets/brands/
     - assets/images/app_logo.png
     - assets/images/app_icon.png
-    - assets/images/developer.webp
+    - assets/images/developer_poster.jpg
+    - assets/videos/developer.mp4
 
   # To add assets to your application, add an assets section, like this:
   # assets:
