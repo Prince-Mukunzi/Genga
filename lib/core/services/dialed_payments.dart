@@ -52,7 +52,7 @@ abstract final class DialedPayments {
 
   /// Long enough for a slow USSD session and a late SMS, short enough that a
   /// later payment of the same amount made outside the app is still logged.
-  static const _window = Duration(minutes: 30);
+  static const _window = Duration(minutes: 5);
 
   static Future<void> remember(DialedPayment payment) async {
     final prefs = await SharedPreferences.getInstance();
