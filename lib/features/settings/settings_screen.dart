@@ -376,7 +376,10 @@ class SettingsScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(item.title, style: GengaTypography.headline),
+                                Text(
+                                  item.title,
+                                  style: GengaTypography.headline,
+                                ),
                                 const SizedBox(height: 3),
                                 Text(
                                   item.body,
@@ -1282,6 +1285,7 @@ class _Footer extends StatelessWidget {
             'assets/images/app_icon.png',
             width: 68,
             height: 68,
+            cacheWidth: 204,
             filterQuality: FilterQuality.high,
           ),
         ),

@@ -41,8 +41,9 @@ class _GengaAppState extends ConsumerState<GengaApp>
       if (mounted) _handleDeepLink(uri);
     });
 
-    // Sync widget data on cold start.
-    Future.microtask(
+    // Delayed so the home-screen widget sync never competes with the splash.
+    Future.delayed(
+      const Duration(seconds: 2),
       () => ref.read(widgetDataServiceProvider).updateWidgetData(),
     );
 

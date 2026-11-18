@@ -30,11 +30,14 @@ class NotificationService {
   static const _dueIdBase = 100000;
 
   final _plugin = FlutterLocalNotificationsPlugin();
-  bool _initialized = false;
+  Future<void>? _init;
 
-  Future<void> init() async {
-    if (_initialized) return;
+  Future<void> init() => _init ??= _initialize().catchError((Object e) {
+    _init = null;
+    throw e;
+  });
 
+  Future<void> _initialize() async {
     tzdata.initializeTimeZones();
     try {
       final local = await FlutterTimezone.getLocalTimezone();
@@ -57,7 +60,6 @@ class NotificationService {
         macOS: darwin,
       ),
     );
-    _initialized = true;
   }
 
   Future<bool> requestPermission() async {

@@ -889,7 +889,12 @@ class _GengaGlyph extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
-      child: Image.asset('assets/images/app_icon.png', width: 22, height: 22),
+      child: Image.asset(
+        'assets/images/app_icon.png',
+        width: 22,
+        height: 22,
+        cacheWidth: 66,
+      ),
     );
   }
 }

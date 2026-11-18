@@ -19,10 +19,6 @@ Future<void> main() async {
   final notificationService = NotificationService();
   final analyticsService = AnalyticsService();
 
-  try {
-    await notificationService.init();
-  } catch (_) {}
-
   await analyticsService.init();
 
   runApp(
@@ -38,6 +34,7 @@ Future<void> main() async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     final duration = DateTime.now().difference(startTime).inMilliseconds;
     analyticsService.trackEvent('app_startup_time', {'duration_ms': duration});
+    unawaited(notificationService.init().catchError((Object _) {}));
   });
 
   // await SentryFlutter.init(

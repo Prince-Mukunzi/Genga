@@ -14,6 +14,9 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
+const _logoPhase = Duration(milliseconds: 1000);
+const _namePhase = Duration(milliseconds: 500);
+
 class _SplashScreenState extends State<SplashScreen> {
   bool _showName = false;
   final _timers = <Timer>[];
@@ -22,11 +25,11 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     _timers.add(
-      Timer(const Duration(seconds: 2), () {
+      Timer(_logoPhase, () {
         if (mounted) setState(() => _showName = true);
       }),
     );
-    _timers.add(Timer(const Duration(seconds: 3), _open));
+    _timers.add(Timer(_logoPhase + _namePhase, _open));
   }
 
   Future<void> _open() async {
@@ -66,7 +69,7 @@ class _SplashScreenState extends State<SplashScreen> {
               children: [
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 900),
+                  duration: const Duration(milliseconds: 800),
                   curve: Curves.easeOutCubic,
                   builder: (context, t, child) => Opacity(
                     opacity: t,
@@ -83,17 +86,19 @@ class _SplashScreenState extends State<SplashScreen> {
                     child: Image.asset(
                       'assets/images/app_logo.png',
                       width: 112,
+                      cacheWidth: 336,
                       filterQuality: FilterQuality.high,
                     ),
                   ),
                 ),
                 const SizedBox(height: 22),
                 AnimatedSlide(
-                  duration: GengaSprings.slow,
-                  curve: GengaSprings.smooth,
+                  duration: GengaSprings.medium,
+                  curve: GengaSprings.entrance,
                   offset: _showName ? Offset.zero : const Offset(0, 0.5),
                   child: AnimatedOpacity(
-                    duration: GengaSprings.slow,
+                    duration: GengaSprings.medium,
+                    curve: GengaSprings.entrance,
                     opacity: _showName ? 1 : 0,
                     child: Text(
                       'Genga',
