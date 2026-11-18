@@ -129,6 +129,8 @@ class FamilySync {
         recipientName: Value(d['recipientName'] as String? ?? ''),
         recipientPhone: Value(d['recipientPhone'] as String? ?? ''),
         momoFee: Value((d['momoFee'] as num?)?.toDouble() ?? 0),
+        currency: Value(d['currency'] as String? ?? 'RWF'),
+        originalAmount: Value((d['originalAmount'] as num?)?.toDouble()),
         createdBy: Value(d['byName'] as String? ?? ''),
       ),
     );
@@ -213,6 +215,8 @@ class FamilySync {
       'recipientName': t.recipientName,
       'recipientPhone': t.recipientPhone,
       'momoFee': t.momoFee,
+      'currency': t.currency,
+      'originalAmount': t.originalAmount,
       if (isNew) 'byUid': me.uid,
       if (isNew) 'byName': me.name,
       'updatedAt': FieldValue.serverTimestamp(),

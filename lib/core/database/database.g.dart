@@ -2370,6 +2370,29 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('RWF'),
+  );
+  static const VerificationMeta _originalAmountMeta = const VerificationMeta(
+    'originalAmount',
+  );
+  @override
+  late final GeneratedColumn<double> originalAmount = GeneratedColumn<double>(
+    'original_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdByMeta = const VerificationMeta(
     'createdBy',
   );
@@ -2432,6 +2455,8 @@ class $TransactionsTable extends Transactions
     recipientName,
     recipientPhone,
     momoFee,
+    currency,
+    originalAmount,
     createdBy,
     updatedBy,
     remoteId,
@@ -2533,6 +2558,21 @@ class $TransactionsTable extends Transactions
         momoFee.isAcceptableOrUnknown(data['momo_fee']!, _momoFeeMeta),
       );
     }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('original_amount')) {
+      context.handle(
+        _originalAmountMeta,
+        originalAmount.isAcceptableOrUnknown(
+          data['original_amount']!,
+          _originalAmountMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_by')) {
       context.handle(
         _createdByMeta,
@@ -2620,6 +2660,14 @@ class $TransactionsTable extends Transactions
         DriftSqlType.double,
         data['${effectivePrefix}momo_fee'],
       )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      originalAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}original_amount'],
+      ),
       createdBy: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_by'],
@@ -2663,6 +2711,11 @@ class TransactionEntry extends DataClass
   final String recipientName;
   final String recipientPhone;
   final double momoFee;
+
+  /// [amount] is always RWF so totals add up. These record what was
+  /// actually typed when it was entered in another currency.
+  final String currency;
+  final double? originalAmount;
   final String createdBy;
   final String updatedBy;
   final String? remoteId;
@@ -2681,6 +2734,8 @@ class TransactionEntry extends DataClass
     required this.recipientName,
     required this.recipientPhone,
     required this.momoFee,
+    required this.currency,
+    this.originalAmount,
     required this.createdBy,
     required this.updatedBy,
     this.remoteId,
@@ -2710,6 +2765,10 @@ class TransactionEntry extends DataClass
     map['recipient_name'] = Variable<String>(recipientName);
     map['recipient_phone'] = Variable<String>(recipientPhone);
     map['momo_fee'] = Variable<double>(momoFee);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || originalAmount != null) {
+      map['original_amount'] = Variable<double>(originalAmount);
+    }
     map['created_by'] = Variable<String>(createdBy);
     map['updated_by'] = Variable<String>(updatedBy);
     if (!nullToAbsent || remoteId != null) {
@@ -2738,6 +2797,10 @@ class TransactionEntry extends DataClass
       recipientName: Value(recipientName),
       recipientPhone: Value(recipientPhone),
       momoFee: Value(momoFee),
+      currency: Value(currency),
+      originalAmount: originalAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalAmount),
       createdBy: Value(createdBy),
       updatedBy: Value(updatedBy),
       remoteId: remoteId == null && nullToAbsent
@@ -2768,6 +2831,8 @@ class TransactionEntry extends DataClass
       recipientName: serializer.fromJson<String>(json['recipientName']),
       recipientPhone: serializer.fromJson<String>(json['recipientPhone']),
       momoFee: serializer.fromJson<double>(json['momoFee']),
+      currency: serializer.fromJson<String>(json['currency']),
+      originalAmount: serializer.fromJson<double?>(json['originalAmount']),
       createdBy: serializer.fromJson<String>(json['createdBy']),
       updatedBy: serializer.fromJson<String>(json['updatedBy']),
       remoteId: serializer.fromJson<String?>(json['remoteId']),
@@ -2793,6 +2858,8 @@ class TransactionEntry extends DataClass
       'recipientName': serializer.toJson<String>(recipientName),
       'recipientPhone': serializer.toJson<String>(recipientPhone),
       'momoFee': serializer.toJson<double>(momoFee),
+      'currency': serializer.toJson<String>(currency),
+      'originalAmount': serializer.toJson<double?>(originalAmount),
       'createdBy': serializer.toJson<String>(createdBy),
       'updatedBy': serializer.toJson<String>(updatedBy),
       'remoteId': serializer.toJson<String?>(remoteId),
@@ -2814,6 +2881,8 @@ class TransactionEntry extends DataClass
     String? recipientName,
     String? recipientPhone,
     double? momoFee,
+    String? currency,
+    Value<double?> originalAmount = const Value.absent(),
     String? createdBy,
     String? updatedBy,
     Value<String?> remoteId = const Value.absent(),
@@ -2832,6 +2901,10 @@ class TransactionEntry extends DataClass
     recipientName: recipientName ?? this.recipientName,
     recipientPhone: recipientPhone ?? this.recipientPhone,
     momoFee: momoFee ?? this.momoFee,
+    currency: currency ?? this.currency,
+    originalAmount: originalAmount.present
+        ? originalAmount.value
+        : this.originalAmount,
     createdBy: createdBy ?? this.createdBy,
     updatedBy: updatedBy ?? this.updatedBy,
     remoteId: remoteId.present ? remoteId.value : this.remoteId,
@@ -2862,6 +2935,10 @@ class TransactionEntry extends DataClass
           ? data.recipientPhone.value
           : this.recipientPhone,
       momoFee: data.momoFee.present ? data.momoFee.value : this.momoFee,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      originalAmount: data.originalAmount.present
+          ? data.originalAmount.value
+          : this.originalAmount,
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
       remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
@@ -2885,6 +2962,8 @@ class TransactionEntry extends DataClass
           ..write('recipientName: $recipientName, ')
           ..write('recipientPhone: $recipientPhone, ')
           ..write('momoFee: $momoFee, ')
+          ..write('currency: $currency, ')
+          ..write('originalAmount: $originalAmount, ')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
           ..write('remoteId: $remoteId, ')
@@ -2908,6 +2987,8 @@ class TransactionEntry extends DataClass
     recipientName,
     recipientPhone,
     momoFee,
+    currency,
+    originalAmount,
     createdBy,
     updatedBy,
     remoteId,
@@ -2930,6 +3011,8 @@ class TransactionEntry extends DataClass
           other.recipientName == this.recipientName &&
           other.recipientPhone == this.recipientPhone &&
           other.momoFee == this.momoFee &&
+          other.currency == this.currency &&
+          other.originalAmount == this.originalAmount &&
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
           other.remoteId == this.remoteId &&
@@ -2950,6 +3033,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
   final Value<String> recipientName;
   final Value<String> recipientPhone;
   final Value<double> momoFee;
+  final Value<String> currency;
+  final Value<double?> originalAmount;
   final Value<String> createdBy;
   final Value<String> updatedBy;
   final Value<String?> remoteId;
@@ -2968,6 +3053,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.recipientName = const Value.absent(),
     this.recipientPhone = const Value.absent(),
     this.momoFee = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.originalAmount = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
     this.remoteId = const Value.absent(),
@@ -2987,6 +3074,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.recipientName = const Value.absent(),
     this.recipientPhone = const Value.absent(),
     this.momoFee = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.originalAmount = const Value.absent(),
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
     this.remoteId = const Value.absent(),
@@ -3009,6 +3098,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Expression<String>? recipientName,
     Expression<String>? recipientPhone,
     Expression<double>? momoFee,
+    Expression<String>? currency,
+    Expression<double>? originalAmount,
     Expression<String>? createdBy,
     Expression<String>? updatedBy,
     Expression<String>? remoteId,
@@ -3028,6 +3119,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       if (recipientName != null) 'recipient_name': recipientName,
       if (recipientPhone != null) 'recipient_phone': recipientPhone,
       if (momoFee != null) 'momo_fee': momoFee,
+      if (currency != null) 'currency': currency,
+      if (originalAmount != null) 'original_amount': originalAmount,
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
       if (remoteId != null) 'remote_id': remoteId,
@@ -3049,6 +3142,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Value<String>? recipientName,
     Value<String>? recipientPhone,
     Value<double>? momoFee,
+    Value<String>? currency,
+    Value<double?>? originalAmount,
     Value<String>? createdBy,
     Value<String>? updatedBy,
     Value<String?>? remoteId,
@@ -3068,6 +3163,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       recipientName: recipientName ?? this.recipientName,
       recipientPhone: recipientPhone ?? this.recipientPhone,
       momoFee: momoFee ?? this.momoFee,
+      currency: currency ?? this.currency,
+      originalAmount: originalAmount ?? this.originalAmount,
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
       remoteId: remoteId ?? this.remoteId,
@@ -3119,6 +3216,12 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     if (momoFee.present) {
       map['momo_fee'] = Variable<double>(momoFee.value);
     }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (originalAmount.present) {
+      map['original_amount'] = Variable<double>(originalAmount.value);
+    }
     if (createdBy.present) {
       map['created_by'] = Variable<String>(createdBy.value);
     }
@@ -3150,6 +3253,8 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
           ..write('recipientName: $recipientName, ')
           ..write('recipientPhone: $recipientPhone, ')
           ..write('momoFee: $momoFee, ')
+          ..write('currency: $currency, ')
+          ..write('originalAmount: $originalAmount, ')
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
           ..write('remoteId: $remoteId, ')
@@ -7844,6 +7949,8 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String> recipientName,
       Value<String> recipientPhone,
       Value<double> momoFee,
+      Value<String> currency,
+      Value<double?> originalAmount,
       Value<String> createdBy,
       Value<String> updatedBy,
       Value<String?> remoteId,
@@ -7864,6 +7971,8 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> recipientName,
       Value<String> recipientPhone,
       Value<double> momoFee,
+      Value<String> currency,
+      Value<double?> originalAmount,
       Value<String> createdBy,
       Value<String> updatedBy,
       Value<String?> remoteId,
@@ -7984,6 +8093,16 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<double> get momoFee => $composableBuilder(
     column: $table.momoFee,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get originalAmount => $composableBuilder(
+    column: $table.originalAmount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8136,6 +8255,16 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get originalAmount => $composableBuilder(
+    column: $table.originalAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdBy => $composableBuilder(
     column: $table.createdBy,
     builder: (column) => ColumnOrderings(column),
@@ -8271,6 +8400,14 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<double> get momoFee =>
       $composableBuilder(column: $table.momoFee, builder: (column) => column);
 
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<double> get originalAmount => $composableBuilder(
+    column: $table.originalAmount,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get createdBy =>
       $composableBuilder(column: $table.createdBy, builder: (column) => column);
 
@@ -8398,6 +8535,8 @@ class $$TransactionsTableTableManager
                 Value<String> recipientName = const Value.absent(),
                 Value<String> recipientPhone = const Value.absent(),
                 Value<double> momoFee = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<double?> originalAmount = const Value.absent(),
                 Value<String> createdBy = const Value.absent(),
                 Value<String> updatedBy = const Value.absent(),
                 Value<String?> remoteId = const Value.absent(),
@@ -8416,6 +8555,8 @@ class $$TransactionsTableTableManager
                 recipientName: recipientName,
                 recipientPhone: recipientPhone,
                 momoFee: momoFee,
+                currency: currency,
+                originalAmount: originalAmount,
                 createdBy: createdBy,
                 updatedBy: updatedBy,
                 remoteId: remoteId,
@@ -8436,6 +8577,8 @@ class $$TransactionsTableTableManager
                 Value<String> recipientName = const Value.absent(),
                 Value<String> recipientPhone = const Value.absent(),
                 Value<double> momoFee = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<double?> originalAmount = const Value.absent(),
                 Value<String> createdBy = const Value.absent(),
                 Value<String> updatedBy = const Value.absent(),
                 Value<String?> remoteId = const Value.absent(),
@@ -8454,6 +8597,8 @@ class $$TransactionsTableTableManager
                 recipientName: recipientName,
                 recipientPhone: recipientPhone,
                 momoFee: momoFee,
+                currency: currency,
+                originalAmount: originalAmount,
                 createdBy: createdBy,
                 updatedBy: updatedBy,
                 remoteId: remoteId,

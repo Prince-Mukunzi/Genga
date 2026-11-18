@@ -1,4 +1,6 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/core/utils/money.dart';
+import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/features/transactions/delete_with_undo.dart';
 
 import 'package:genga/shared/widgets/genga_button.dart';
@@ -50,6 +52,7 @@ class _DetailContent extends ConsumerWidget {
       TransactionType.transfer => GengaColors.transfer,
     };
     final title = cat?.name ?? txn.type.label;
+    final prefs = ref.watch(preferencesProvider);
     final where = isTransfer
         ? '${account?.name ?? '?'} to ${data.toAccount?.name ?? '?'}'
         : account?.name;
@@ -146,13 +149,24 @@ class _DetailContent extends ConsumerWidget {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: AmountText(
-                amount: txn.amount + txn.momoFee,
+                amount: amountIn(txn, prefs.currency, prefs.currencyRate),
                 type: txn.type,
                 showSign: true,
+                currency: prefs.currency,
                 style: GengaTypography.amountDetail,
               ),
             ),
           ),
+          if (txn.originalAmount != null && txn.currency != 'RWF') ...[
+            const SizedBox(height: 4),
+            Center(
+              child: Text(
+                'Entered as ${AmountText.format(txn.originalAmount!, currency: txn.currency)}'
+                ' · RWF ${AmountText.plain(txn.amount.roundToDouble())}',
+                style: GengaTypography.footnote,
+              ),
+            ),
+          ],
           if (txn.momoFee > 0) ...[
             const SizedBox(height: 4),
             Center(

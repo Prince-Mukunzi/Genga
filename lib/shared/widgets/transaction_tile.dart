@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/core/utils/money.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,7 +75,7 @@ class _TransactionTileState extends ConsumerState<TransactionTile>
     final isTransfer = txn.type == TransactionType.transfer;
     final prefs = ref.watch(preferencesProvider);
 
-    final displayAmount = (txn.amount + txn.momoFee) * prefs.currencyRate;
+    final displayAmount = amountIn(txn, prefs.currency, prefs.currencyRate);
 
     String subtitle;
     if (isTransfer && widget.data.account != null) {

@@ -52,6 +52,8 @@ void main() {
     final upgraded = AppDatabase.forTesting(NativeDatabase(file));
     final txns = await upgraded.select(upgraded.transactions).get();
     expect(txns.single.amount, 1500);
+    expect(txns.single.currency, 'RWF');
+    expect(txns.single.originalAmount, isNull);
     expect(await upgraded.select(upgraded.billPayments).get(), isEmpty);
     expect(await upgraded.select(upgraded.deletedTransactions).get(), isEmpty);
     await upgraded.close();

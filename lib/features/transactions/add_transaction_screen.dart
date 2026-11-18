@@ -94,6 +94,19 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   double get _amount => double.tryParse(_amountStr) ?? 0;
 
+  /// The currency the amount is typed in, and how many of it make one RWF.
+  /// Everything is stored in RWF, so entries are divided by this on save.
+  String _entryCurrency = 'RWF';
+  double _entryRate = 1;
+
+  double get _amountRwf => _entryRate == 1 ? _amount : _amount / _entryRate;
+
+  bool get _foreign => _entryCurrency != 'RWF';
+
+  String _display(double rwf) => AmountText.plain(
+    _foreign ? double.parse((rwf * _entryRate).toStringAsFixed(2)) : rwf,
+  );
+
   // Opened from a genga://add link, this screen is the only route, so
   // popping it would leave a blank app.
   void _close() {
@@ -112,9 +125,17 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (e != null) {
       final txn = e.transaction;
       _type = txn.type;
-      _amountStr = txn.amount == txn.amount.roundToDouble()
-          ? txn.amount.toInt().toString()
-          : txn.amount.toString();
+      final original = txn.originalAmount;
+      final typed = txn.currency != 'RWF' && original != null && txn.amount > 0
+          ? original
+          : txn.amount;
+      if (typed != txn.amount) {
+        _entryCurrency = txn.currency;
+        _entryRate = typed / txn.amount;
+      }
+      _amountStr = typed == typed.roundToDouble()
+          ? typed.toInt().toString()
+          : typed.toString();
       _category = e.category;
       _date = txn.date;
       _note = txn.note;
@@ -125,6 +146,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       );
     } else {
       _type = widget.initialType ?? TransactionType.expense;
+      final prefs = ref.read(preferencesProvider);
+      if (!widget.fromShortcut &&
+          prefs.currency != 'RWF' &&
+          prefs.currencyRate > 0) {
+        _entryCurrency = prefs.currency;
+        _entryRate = prefs.currencyRate;
+      }
       final amount = widget.initialAmount;
       if (amount != null && amount > 0) {
         _amountStr = amount == amount.roundToDouble()
@@ -196,8 +224,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         ? ref.watch(accountBalanceProvider(_toAccount!.id))
         : 0.0;
     final isTransfer = _type == TransactionType.transfer;
-    final currency = ref.watch(preferencesProvider).currency;
-    final formattedAmount = 'RWF ${formatAmountDisplay(_amountStr)}';
+    final currency = _entryCurrency;
+    final formattedAmount = '$currency ${formatAmountDisplay(_amountStr)}';
 
     final typeGlow = switch (_type) {
       TransactionType.expense => GengaColors.expense,
@@ -293,7 +321,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             child: Padding(
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
-                                '${AmountText.plain(_type == TransactionType.income ? accountBalance + _amount : accountBalance - _amount)} left in ${account?.name ?? 'account'}',
+                                '${_display(_type == TransactionType.income ? accountBalance + _amountRwf : accountBalance - _amountRwf)} left in ${account?.name ?? 'account'}',
                                 style: GengaTypography.footnote,
                               ),
                             ),
@@ -459,7 +487,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           return DetailsCard(
             account: account,
             balanceLabel:
-                '${AmountText.plain(balance)} ${ref.read(preferencesProvider).currency}',
+                '${_display(balance)} $_entryCurrency',
             dateLabel: isToday ? 'Today' : DateFormat.MMMd().format(_date),
             repeatLabel: _recurrence.label,
             noteLabel: _note.isEmpty ? 'Add' : _note,
@@ -631,7 +659,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   Future<void> _handlePay() async {
-    final amount = _amount;
+    final amount = _amountRwf.roundToDouble();
     if (amount <= 0) return;
 
     final recipient = await showContactPicker(context);
@@ -679,6 +707,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           recipientPhone: Value(recipient.phone),
           momoFee: Value(feeAmount),
           createdBy: Value(createdBy),
+          currency: Value(_entryCurrency),
+          originalAmount: Value(_foreign ? _amount : null),
         );
 
         final id = await db.insertTransaction(entry);
@@ -743,7 +773,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   Future<void> _save() async {
-    final amount = _amount;
+    final amount = _amountRwf;
     if (amount <= 0) return;
 
     // For expenses, ask if MoMo charges should be applied
@@ -779,6 +809,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             recurrence: _recurrence.name,
             momoFee: feeAmount,
             updatedBy: ref.read(currentUserNameProvider),
+            currency: _entryCurrency,
+            originalAmount: Value(_foreign ? _amount : null),
           ),
         );
         HapticFeedback.mediumImpact();
@@ -819,6 +851,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         recurrence: Value(_recurrence.name),
         momoFee: Value(feeAmount),
         createdBy: Value(createdBy),
+        currency: Value(_entryCurrency),
+        originalAmount: Value(_foreign ? _amount : null),
       );
 
       final budgetLeft = _budgetLeftAfter(amount);
@@ -845,7 +879,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         showGengaToast(
           context,
           budgetLeft != null && budgetLeft < 0
-              ? 'Saved. ${AmountText.plain(-budgetLeft)} over the $budgetName budget'
+              ? 'Saved. ${_display(-budgetLeft)} over the $budgetName budget'
               : 'Transaction saved',
           icon: budgetLeft != null && budgetLeft < 0
               ? AppIcons.alertCircle
@@ -911,15 +945,15 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   Widget? _budgetLine() {
     ref.watch(categorySpentThisMonthProvider);
-    final left = _budgetLeftAfter(_amount);
+    final left = _budgetLeftAfter(_amountRwf);
     if (left == null) return null;
     final name = _category!.name;
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Text(
         left < 0
-            ? '${AmountText.plain(-left)} over the $name budget'
-            : '${AmountText.plain(left)} left in the $name budget',
+            ? '${_display(-left)} over the $name budget'
+            : '${_display(left)} left in the $name budget',
         style: GengaTypography.footnote.copyWith(
           color: left < 0 ? GengaColors.warning : null,
         ),

@@ -78,6 +78,11 @@ class Transactions extends Table {
   TextColumn get recipientName => text().withDefault(const Constant(''))();
   TextColumn get recipientPhone => text().withDefault(const Constant(''))();
   RealColumn get momoFee => real().withDefault(const Constant(0))();
+
+  /// [amount] is always RWF so totals add up. These record what was
+  /// actually typed when it was entered in another currency.
+  TextColumn get currency => text().withDefault(const Constant('RWF'))();
+  RealColumn get originalAmount => real().nullable()();
   TextColumn get createdBy => text().withDefault(const Constant(''))();
   TextColumn get updatedBy => text().withDefault(const Constant(''))();
   TextColumn get remoteId => text().nullable()();

@@ -68,7 +68,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -130,6 +130,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 16) {
         await m.createTable(deletedTransactions);
+      }
+      if (from < 17) {
+        await _addColumnIfMissing(m, transactions, transactions.currency);
+        await _addColumnIfMissing(m, transactions, transactions.originalAmount);
       }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
