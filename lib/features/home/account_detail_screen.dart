@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/figure_row.dart';
 import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/shared/widgets/empty_activity.dart';
@@ -12,10 +13,8 @@ import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/features/settings/edit_account_screen.dart';
 import 'package:genga/features/transactions/widgets/transaction_detail_sheet.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
-import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
-import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/transaction_tile.dart';
 
 import 'widgets/account_card_face.dart';
@@ -65,7 +64,10 @@ class AccountDetailScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      _RoundButton(
+                      GengaIconButton(
+                        size: 40,
+                        iconSize: 20,
+                        fill: GengaColors.surfaceElevated,
                         icon: AppIcons.back,
                         onTap: () => context.pop(),
                       ),
@@ -77,7 +79,10 @@ class AccountDetailScreen extends ConsumerWidget {
                         ),
                       ),
                       const Spacer(),
-                      _RoundButton(
+                      GengaIconButton(
+                        size: 40,
+                        iconSize: 20,
+                        fill: GengaColors.surfaceElevated,
                         icon: AppIcons.pencil,
                         onTap: () => Navigator.of(context).push(
                           CupertinoPageRoute<void>(
@@ -170,32 +175,6 @@ class AccountDetailScreen extends ConsumerWidget {
             ),
           const SliverPadding(padding: EdgeInsets.only(bottom: 130)),
         ],
-      ),
-    );
-  }
-}
-
-class _RoundButton extends StatelessWidget {
-  final HugeIconData icon;
-  final VoidCallback onTap;
-
-  const _RoundButton({required this.icon, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      scale: 0.9,
-      onTap: onTap,
-      child: Container(
-        width: 40,
-        height: 40,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: GengaColors.surfaceElevated,
-        ),
-        child: Center(
-          child: AppIcon(icon, size: 20, color: GengaColors.textPrimary),
-        ),
       ),
     );
   }

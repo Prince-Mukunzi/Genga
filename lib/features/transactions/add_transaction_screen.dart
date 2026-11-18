@@ -1,12 +1,12 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:intl/intl.dart';
 import 'package:genga/shared/widgets/currency_sheet.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
-import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -209,7 +209,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                 child: Row(
                   children: [
-                    _CloseButton(onTap: _close),
+                    GengaIconButton(
+                      icon: AppIcons.xmark,
+                      iconSize: 16,
+                      onTap: _close,
+                    ),
                     const Spacer(),
                     TypeSwitcher(
                       selected: _type,
@@ -222,7 +226,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                     const Spacer(),
                     KeyedSubtree(
                       key: _moreKey,
-                      child: _MoreButton(
+                      child: GengaIconButton(
+                        icon: AppIcons.ellipsis,
                         active:
                             _calcMode ||
                             _note.isNotEmpty ||
@@ -919,65 +924,6 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     }
     ref.read(widgetDataServiceProvider).updateWidgetData();
     HapticFeedback.mediumImpact();
-  }
-}
-
-class _MoreButton extends StatelessWidget {
-  final bool active;
-  final VoidCallback onTap;
-  const _MoreButton({required this.active, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = GengaColors.dynamicAccent(context);
-    return Pressable(
-      scale: 0.9,
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: GengaSprings.quick,
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: active ? accent.withValues(alpha: 0.2) : GengaColors.surface,
-        ),
-        child: Center(
-          child: AppIcon(
-            AppIcons.ellipsis,
-            size: 18,
-            color: active ? accent : GengaColors.textPrimary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CloseButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _CloseButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      scale: 0.9,
-      onTap: onTap,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: GengaColors.surface,
-        ),
-        child: const Center(
-          child: AppIcon(
-            AppIcons.xmark,
-            size: 16,
-            color: GengaColors.textPrimary,
-          ),
-        ),
-      ),
-    );
   }
 }
 
