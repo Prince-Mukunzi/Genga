@@ -190,39 +190,4 @@ abstract final class GengaTypography {
     decoration: TextDecoration.none,
     fontFeatures: [FontFeature.tabularFigures()],
   );
-
-  // ── Paper receipt ──
-
-  static const TextStyle receiptCaption = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 1.6,
-    color: GengaColors.receiptMuted,
-    decoration: TextDecoration.none,
-  );
-
-  static const TextStyle receiptAmount = TextStyle(
-    fontSize: 44,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -0.8,
-    fontFeatures: [FontFeature.tabularFigures()],
-    color: GengaColors.receiptInk,
-    decoration: TextDecoration.none,
-  );
-
-  static const TextStyle receiptLine = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w500,
-    fontFeatures: [FontFeature.tabularFigures()],
-    color: GengaColors.receiptInk,
-    decoration: TextDecoration.none,
-  );
-
-  static const TextStyle receiptTotal = TextStyle(
-    fontSize: 16,
-    fontWeight: FontWeight.w700,
-    fontFeatures: [FontFeature.tabularFigures()],
-    color: GengaColors.receiptInk,
-    decoration: TextDecoration.none,
-  );
 }

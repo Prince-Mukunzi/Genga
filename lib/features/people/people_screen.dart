@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
@@ -16,7 +15,6 @@ import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
 import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/morph_card.dart';
-import 'package:genga/shared/widgets/receipt_card.dart';
 import 'package:genga/shared/widgets/section_label.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 
@@ -76,32 +74,46 @@ class PeopleScreen extends ConsumerWidget {
             EntranceAnimation.stagger(index: 0, child: const _Intro())
           else ...[
             if (people.isNotEmpty) ...[
-              ReceiptCard(
-                caption: 'IOUs · ${DateFormat.MMMd().format(DateTime.now())}',
-                children: [
-                  const ReceiptRule(),
-                  for (final p in people)
-                    ReceiptLine(
-                      label: p.name,
-                      value: p.net > 0
-                          ? '+${AmountText.plain(p.net)}'
-                          : '−${AmountText.plain(-p.net)}',
-                      onTap: () => showPersonSheet(context, p),
+              EntranceAnimation.stagger(
+                index: 0,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _Total(
+                        label: 'Owed to you',
+                        amount: owedToMe,
+                        color: GengaColors.income,
+                      ),
                     ),
-                  const ReceiptRule(),
-                  ReceiptLine(
-                    label: 'Owed to you',
-                    value: AmountText.plain(owedToMe),
-                    valueColor: GengaColors.receiptOwed,
-                    total: true,
-                  ),
-                  ReceiptLine(
-                    label: 'You owe',
-                    value: AmountText.plain(iOwe),
-                    valueColor: GengaColors.receiptOwe,
-                    total: true,
-                  ),
-                ],
+                    Expanded(
+                      child: _Total(
+                        label: 'You owe',
+                        amount: iOwe,
+                        color: GengaColors.expense,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              EntranceAnimation.stagger(
+                index: 1,
+                child: GroupedList(
+                  children: [
+                    for (final p in people)
+                      GroupedRow(
+                        leading: InitialsAvatar(p.name),
+                        title: p.name,
+                        subtitle: p.net > 0 ? 'Owes you' : 'You owe',
+                        value: AmountText.plain(p.net.abs()),
+                        valueColor: p.net > 0
+                            ? GengaColors.income
+                            : GengaColors.expense,
+                        chevron: true,
+                        onTap: () => showPersonSheet(context, p),
+                      ),
+                  ],
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
@@ -203,6 +215,32 @@ Future<void> showPeopleMenu(
       ),
     ),
   );
+}
+
+class _Total extends StatelessWidget {
+  final String label;
+  final double amount;
+  final Color color;
+
+  const _Total({
+    required this.label,
+    required this.amount,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(label, style: GengaTypography.footnote),
+        const SizedBox(height: 2),
+        Text(
+          AmountText.plain(amount),
+          style: GengaTypography.amountMedium.copyWith(color: color),
+        ),
+      ],
+    );
+  }
 }
 
 class _GroupIcon extends StatelessWidget {
