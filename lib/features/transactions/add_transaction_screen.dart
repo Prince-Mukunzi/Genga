@@ -383,7 +383,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   16,
                   8,
                   16,
-                  8 + MediaQuery.of(context).viewInsets.bottom,
+                  8 + MediaQuery.viewInsetsOf(context).bottom,
                 ),
                 child: _BottomBar(
                   type: _type,

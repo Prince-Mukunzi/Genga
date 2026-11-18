@@ -60,7 +60,7 @@ class SettingsScreen extends ConsumerWidget {
         physics: const BouncingScrollPhysics(),
         padding: EdgeInsets.fromLTRB(
           16,
-          MediaQuery.of(context).padding.top + 20,
+          MediaQuery.paddingOf(context).top + 20,
           16,
           140,
         ),
@@ -483,7 +483,7 @@ class SettingsScreen extends ConsumerWidget {
               24,
               8,
               24,
-              16 + MediaQuery.of(ctx).viewInsets.bottom,
+              16 + MediaQuery.viewInsetsOf(ctx).bottom,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

@@ -75,7 +75,7 @@ class _SheetWrapperState extends State<_SheetWrapper>
         child: Container(
           constraints: BoxConstraints(
             maxHeight:
-                MediaQuery.of(context).size.height * widget.maxHeightFraction,
+                MediaQuery.sizeOf(context).height * widget.maxHeightFraction,
           ),
           decoration: const BoxDecoration(
             color: GengaColors.surface,

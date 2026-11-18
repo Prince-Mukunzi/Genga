@@ -107,7 +107,7 @@ class _JoinSpaceContentState extends State<_JoinSpaceContent> {
         16,
         4,
         16,
-        MediaQuery.of(context).viewInsets.bottom + 16,
+        MediaQuery.viewInsetsOf(context).bottom + 16,
       ),
       child: SingleChildScrollView(
         child: Column(

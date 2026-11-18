@@ -221,7 +221,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final glow = selected != null
         ? kSpaceColor
         : CupertinoTheme.of(context).primaryColor;
-    final topPadding = MediaQuery.of(context).padding.top;
+    final topPadding = MediaQuery.paddingOf(context).top;
 
     return GengaScaffold(
       glow: glow,

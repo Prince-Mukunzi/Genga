@@ -42,7 +42,7 @@ Future<void> _show(BuildContext context, WidgetRef ref) {
           padding: EdgeInsets.only(
             left: 16,
             right: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
+            bottom: MediaQuery.viewInsetsOf(ctx).bottom + 16,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

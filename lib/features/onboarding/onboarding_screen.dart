@@ -217,7 +217,7 @@ class _NameStepState extends State<_NameStep> {
         24,
         0,
         24,
-        MediaQuery.of(context).viewInsets.bottom + 24,
+        MediaQuery.viewInsetsOf(context).bottom + 24,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

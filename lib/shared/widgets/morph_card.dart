@@ -14,7 +14,7 @@ Future<void> showMorphCard({
   required double height,
 }) {
   final box = anchor.currentContext?.findRenderObject() as RenderBox?;
-  final screen = MediaQuery.of(context).size;
+  final screen = MediaQuery.sizeOf(context);
   final topLeft =
       box?.localToGlobal(Offset.zero) ?? Offset(screen.width - 52, 60);
   final size = box?.size ?? const Size(36, 36);

@@ -38,7 +38,7 @@ class AccountDetailScreen extends ConsumerWidget {
           t.transaction.accountId == accountId ||
           t.transaction.toAccountId == accountId,
     );
-    final topPadding = MediaQuery.of(context).padding.top;
+    final topPadding = MediaQuery.paddingOf(context).top;
 
     if (account == null) {
       return GengaScaffold(child: SizedBox.shrink());

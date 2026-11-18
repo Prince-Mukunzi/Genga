@@ -51,7 +51,7 @@ class _SwipeDismissState extends State<SwipeDismiss>
     final velocity = (_down
         ? d.velocity.pixelsPerSecond.dy
         : d.velocity.pixelsPerSecond.dx);
-    final size = MediaQuery.of(context).size;
+    final size = MediaQuery.sizeOf(context);
     final limit = (_down ? size.height : size.width) * 0.22;
     if (_offset > limit || velocity > 900) {
       HapticFeedback.selectionClick();
