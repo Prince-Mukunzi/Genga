@@ -57,10 +57,17 @@ class CategoryCollection extends ConsumerWidget {
           _maybeStagger(
             g,
             layout == CategoryLayout.grid
-                ? _Grid(
-                    items: grouped[keys[g]]!,
-                    selectedId: selectedId,
-                    onTap: onTap,
+                ? Container(
+                    padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+                    decoration: BoxDecoration(
+                      color: fill,
+                      borderRadius: BorderRadius.circular(GengaRadii.md),
+                    ),
+                    child: _Grid(
+                      items: grouped[keys[g]]!,
+                      selectedId: selectedId,
+                      onTap: onTap,
+                    ),
                   )
                 : _List(
                     items: grouped[keys[g]]!,
