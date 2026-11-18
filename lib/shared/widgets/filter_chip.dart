@@ -12,6 +12,7 @@ class GengaFilterChip extends StatefulWidget {
   final bool isActive;
   final VoidCallback onTap;
   final HugeIconData? icon;
+  final Widget? leading;
 
   const GengaFilterChip({
     super.key,
@@ -19,6 +20,7 @@ class GengaFilterChip extends StatefulWidget {
     required this.isActive,
     required this.onTap,
     this.icon,
+    this.leading,
   });
 
   @override
@@ -100,7 +102,10 @@ class _GengaFilterChipState extends State<GengaFilterChip>
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.icon != null) ...[
+                if (widget.leading != null) ...[
+                  widget.leading!,
+                  const SizedBox(width: 6),
+                ] else if (widget.icon != null) ...[
                   AppIcon(
                     widget.icon!,
                     size: 14,

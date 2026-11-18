@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 
@@ -425,10 +426,17 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                       scrollDirection: Axis.horizontal,
                       children: [
                         for (final acct in accounts) ...[
-                          _AccountChipSmall(
-                            name: acct.name,
-                            color: Color(acct.color),
-                            isSelected: _selectedAccount?.id == acct.id,
+                          GengaFilterChip(
+                            label: acct.name,
+                            leading: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(acct.color),
+                              ),
+                            ),
+                            isActive: _selectedAccount?.id == acct.id,
                             onTap: () =>
                                 setState(() => _selectedAccount = acct),
                           ),
@@ -758,59 +766,6 @@ class _ProviderChip extends StatelessWidget {
                     ? GengaColors.textPrimary
                     : GengaColors.textSecondary,
                 fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AccountChipSmall extends StatelessWidget {
-  final String name;
-  final Color color;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _AccountChipSmall({
-    required this.name,
-    required this.color,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected ? GengaColors.surfaceElevated : GengaColors.surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: isSelected ? GengaColors.borderLight : GengaColors.border,
-            width: 0.5,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              name,
-              style: GengaTypography.footnote.copyWith(
-                color: isSelected
-                    ? GengaColors.textPrimary
-                    : GengaColors.textSecondary,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
               ),
             ),
           ],
