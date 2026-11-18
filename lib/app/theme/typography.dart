@@ -162,6 +162,23 @@ abstract final class GengaTypography {
 
   static const TextStyle emojiSmall = TextStyle(fontSize: 14);
 
+  static const TextStyle emojiHero = TextStyle(fontSize: 76);
+
+  static const TextStyle heroTitle = TextStyle(
+    fontSize: 30,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.6,
+    color: GengaColors.textPrimary,
+  );
+
+  static const TextStyle amountTile = TextStyle(
+    fontSize: 22,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.3,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: GengaColors.textPrimary,
+  );
+
   /// Small print drawn on account cards and the wallet pocket, which sit
   /// outside any DefaultTextStyle and must not inherit the debug underline.
   static const TextStyle cardLabel = TextStyle(

@@ -39,6 +39,7 @@ import 'package:genga/shared/widgets/sheet_parts.dart';
 import 'package:genga/core/services/contacts_access.dart';
 import 'package:genga/core/services/widget_data_service.dart';
 import 'package:genga/features/settings/momo_capture_sheet.dart';
+import 'package:genga/features/settings/tip_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -197,8 +198,8 @@ class SettingsScreen extends ConsumerWidget {
                 _IconRow(
                   icon: AppIcons.coffee,
                   color: GengaColors.coffee,
-                  label: 'Tip the developer',
-                  onTap: _openTip,
+                  label: 'Buy me a coffee',
+                  onTap: () => showTipSheet(context),
                 ),
                 _IconRow(
                   icon: AppIcons.personFill,
@@ -308,16 +309,15 @@ class SettingsScreen extends ConsumerWidget {
             child: GengaButton.secondary(
               label: 'Buy me a coffee',
               icon: AppIcons.coffee,
-              onTap: _openTip,
+              onTap: () {
+                Navigator.of(ctx).pop();
+                showTipSheet(context);
+              },
             ),
           ),
         ],
       ),
     );
-  }
-
-  void _openTip() {
-    launchUrl(Uri.parse(kTipUrl), mode: LaunchMode.externalApplication);
   }
 
   void _showWhatsNew(BuildContext context) {
@@ -1220,8 +1220,6 @@ class _BannerButton extends StatelessWidget {
 }
 
 const String kAppVersion = '1.0.0';
-const String kTipUrl = 'https://buymeacoffee.com/';
-const String kAppBuild = '1';
 
 class _Footer extends StatelessWidget {
   const _Footer();
@@ -1264,7 +1262,7 @@ class _Footer extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'Version $kAppVersion ($kAppBuild)',
+          'Version $kAppVersion',
           style: GengaTypography.footnote,
         ),
       ],

@@ -89,6 +89,12 @@ abstract final class GengaColors {
   static const Color coffee = Color(0xFFC8864A);
   static const Color qrInk = Color(0xFF1A1A2E);
 
+  // ── Brand (app icon Twilight gradient) ──
+  static const Color brandIndigo = Color(0xFF5B57E8);
+  static const Color brandIndigoDeep = Color(0xFF3A34B8);
+  static const Color brandIndigoNight = Color(0xFF1B1A5E);
+  static const Color glassEdge = Color(0x8CFFFFFF);
+
   // ── Leather wallet pocket ──
   static const Color walletTop = Color(0xFF2B2B2F);
   static const Color walletBottom = Color(0xFF18181B);

@@ -6,12 +6,14 @@ Future<T?> showGengaBottomSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   double maxHeightFraction = 0.85,
+  Gradient? gradient,
 }) {
   return showCupertinoModalPopup<T>(
     context: context,
     barrierColor: GengaColors.scrim,
     builder: (ctx) => _SheetWrapper(
       maxHeightFraction: maxHeightFraction,
+      gradient: gradient,
       child: builder(ctx),
     ),
   );
@@ -19,9 +21,14 @@ Future<T?> showGengaBottomSheet<T>({
 
 class _SheetWrapper extends StatefulWidget {
   final double maxHeightFraction;
+  final Gradient? gradient;
   final Widget child;
 
-  const _SheetWrapper({required this.maxHeightFraction, required this.child});
+  const _SheetWrapper({
+    required this.maxHeightFraction,
+    required this.gradient,
+    required this.child,
+  });
 
   @override
   State<_SheetWrapper> createState() => _SheetWrapperState();
@@ -78,9 +85,10 @@ class _SheetWrapperState extends State<_SheetWrapper>
             maxHeight:
                 MediaQuery.sizeOf(context).height * widget.maxHeightFraction,
           ),
-          decoration: const BoxDecoration(
-            color: GengaColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          decoration: BoxDecoration(
+            color: widget.gradient == null ? GengaColors.surface : null,
+            gradient: widget.gradient,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: SafeArea(
             top: false,
