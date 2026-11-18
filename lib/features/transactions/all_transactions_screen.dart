@@ -238,94 +238,24 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
           ),
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            sliver: SliverToBoxAdapter(
-              child: Container(
+            sliver: DecoratedSliver(
+              decoration: BoxDecoration(
+                color: GengaColors.surface,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              sliver: SliverPadding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 4,
                 ),
-                decoration: BoxDecoration(
-                  color: GengaColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < entry.value.length; i++) ...[
-                      ClipRRect(
-                        borderRadius: i == 0 && entry.value.length == 1
-                            ? BorderRadius.circular(12)
-                            : i == 0
-                            ? const BorderRadius.vertical(
-                                top: Radius.circular(12),
-                              )
-                            : i == entry.value.length - 1
-                            ? const BorderRadius.vertical(
-                                bottom: Radius.circular(12),
-                              )
-                            : BorderRadius.zero,
-                        child: Dismissible(
-                          key: ValueKey(entry.value[i].transaction.id),
-                          direction: DismissDirection.horizontal,
-                          background: Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(left: 20),
-                            color: GengaColors.dynamicAccent(context),
-                            child: const AppIcon(
-                              AppIcons.pencil,
-                              color: GengaColors.onOffWhite,
-                              size: 20,
-                            ),
-                          ),
-                          secondaryBackground: Container(
-                            alignment: Alignment.centerRight,
-                            padding: const EdgeInsets.only(right: 20),
-                            color: GengaColors.destructive,
-                            child: const AppIcon(
-                              AppIcons.trash,
-                              color: GengaColors.onOffWhite,
-                              size: 20,
-                            ),
-                          ),
-                          confirmDismiss: (direction) async {
-                            HapticFeedback.mediumImpact();
-                            if (direction == DismissDirection.startToEnd) {
-                              Navigator.of(context).push(
-                                CupertinoPageRoute(
-                                  fullscreenDialog: true,
-                                  builder: (_) => AddTransactionScreen(
-                                    editing: entry.value[i],
-                                  ),
-                                ),
-                              );
-                              return false;
-                            }
-                            return _confirmDelete(context);
-                          },
-                          onDismissed: (_) {
-                            ref
-                                .read(databaseProvider)
-                                .deleteTransaction(
-                                  entry.value[i].transaction.id,
-                                );
-                          },
-                          child: TransactionTile(
-                            data: entry.value[i],
-                            onTap: () => showTransactionDetail(
-                              context: context,
-                              data: entry.value[i],
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (i < entry.value.length - 1)
-                        Container(
-                          height: 0.5,
-                          color: GengaColors.textPrimary.withValues(
-                            alpha: 0.06,
-                          ),
-                        ),
-                    ],
-                  ],
+                sliver: SliverList.separated(
+                  itemCount: entry.value.length,
+                  separatorBuilder: (_, _) => Container(
+                    height: 0.5,
+                    color: GengaColors.textPrimary.withValues(alpha: 0.06),
+                  ),
+                  itemBuilder: (context, i) =>
+                      _swipeableRow(context, entry.value, i),
                 ),
               ),
             ),
@@ -333,6 +263,66 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
         ],
         const SliverPadding(padding: EdgeInsets.only(bottom: 40)),
       ],
+    );
+  }
+
+  Widget _swipeableRow(
+    BuildContext context,
+    List<TransactionWithCategory> items,
+    int i,
+  ) {
+    return ClipRRect(
+      borderRadius: i == 0 && items.length == 1
+          ? BorderRadius.circular(12)
+          : i == 0
+          ? const BorderRadius.vertical(top: Radius.circular(12))
+          : i == items.length - 1
+          ? const BorderRadius.vertical(bottom: Radius.circular(12))
+          : BorderRadius.zero,
+      child: Dismissible(
+        key: ValueKey(items[i].transaction.id),
+        direction: DismissDirection.horizontal,
+        background: Container(
+          alignment: Alignment.centerLeft,
+          padding: const EdgeInsets.only(left: 20),
+          color: GengaColors.dynamicAccent(context),
+          child: const AppIcon(
+            AppIcons.pencil,
+            color: GengaColors.onOffWhite,
+            size: 20,
+          ),
+        ),
+        secondaryBackground: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 20),
+          color: GengaColors.destructive,
+          child: const AppIcon(
+            AppIcons.trash,
+            color: GengaColors.onOffWhite,
+            size: 20,
+          ),
+        ),
+        confirmDismiss: (direction) async {
+          HapticFeedback.mediumImpact();
+          if (direction == DismissDirection.startToEnd) {
+            Navigator.of(context).push(
+              CupertinoPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => AddTransactionScreen(editing: items[i]),
+              ),
+            );
+            return false;
+          }
+          return _confirmDelete(context);
+        },
+        onDismissed: (_) {
+          ref.read(databaseProvider).deleteTransaction(items[i].transaction.id);
+        },
+        child: TransactionTile(
+          data: items[i],
+          onTap: () => showTransactionDetail(context: context, data: items[i]),
+        ),
+      ),
     );
   }
 
@@ -585,7 +575,7 @@ class _SearchOverlayState extends State<_SearchOverlay> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.of(context).padding.top;
+    final top = MediaQuery.paddingOf(context).top;
     final query = _controller.text.trim();
     final shown = widget.results.take(6).toList();
 
