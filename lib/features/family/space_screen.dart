@@ -8,7 +8,10 @@ import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/features/family/family_invite_sheet.dart';
 import 'package:genga/features/family/family_sheets.dart';
-import 'package:genga/features/family/space_tab.dart';
+import 'package:genga/features/family/household_report_screen.dart';
+import 'package:genga/features/family/money_screen.dart';
+import 'package:genga/features/family/shared_home.dart';
+import 'package:genga/features/family/space_page.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
@@ -18,24 +21,33 @@ import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/member_orbit.dart';
 import 'package:genga/shared/widgets/section_label.dart';
 
-class MembersTab extends ConsumerWidget {
-  const MembersTab({super.key});
+Future<void> openSpaceScreen(BuildContext context) =>
+    _push(context, const SpaceScreen());
+
+Future<void> _push(BuildContext context, Widget screen) => Navigator.of(
+  context,
+  rootNavigator: true,
+).push(CupertinoPageRoute<void>(builder: (_) => screen));
+
+class SpaceScreen extends ConsumerWidget {
+  const SpaceScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final space = ref.watch(activeSpaceProvider).valueOrNull;
     final scope = ref.watch(familyScopeProvider);
     if (space == null || scope == null) {
-      return const SpaceTab(title: '', children: []);
+      return const SpacePage(title: '', children: []);
     }
     final members = ref.watch(familyMembersProvider).valueOrNull ?? const [];
     final active = members.where((m) => m.role.isActive).toList();
     final admin = scope.me.role == FamilyRole.admin;
+    final manager = scope.me.role.isAdult;
 
     void invite() =>
         showFamilyInviteSheet(context, fid: scope.fid, familyName: space.name);
 
-    return SpaceTab(
+    return SpacePage(
       title: space.name,
       trailing: admin
           ? GengaIconButton(
@@ -60,9 +72,35 @@ class MembersTab extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 18),
+        if (manager) ...[
+          SpaceAttention(scope: scope),
+          EntranceAnimation.stagger(
+            index: 2,
+            child: GroupedList(
+              children: [
+                GroupedRow(
+                  leading: const _Glyph(AppIcons.invoice),
+                  title: scope.team
+                      ? 'Floats, salaries and bills'
+                      : 'Bills and budgets',
+                  chevron: true,
+                  onTap: () => _push(context, const MoneyScreen()),
+                ),
+                GroupedRow(
+                  leading: const _Glyph(AppIcons.pieChart),
+                  title: 'Report',
+                  chevron: true,
+                  onTap: () => _push(context, const HouseholdReportScreen()),
+                ),
+              ],
+            ),
+          ),
+        ] else
+          MemberSummary(scope: scope),
+        const SizedBox(height: 26),
         SectionLabel(scope.team ? 'People' : 'Members'),
         EntranceAnimation.stagger(
-          index: 0,
+          index: 3,
           child: GroupedList(
             children: [
               for (final m in members)
@@ -83,50 +121,72 @@ class MembersTab extends ConsumerWidget {
             ],
           ),
         ),
-        if (!admin) ...[
-          const SizedBox(height: 26),
-          GroupedList(
-            children: [
-              GroupedRow(
-                leading: const SizedBox(
-                  width: 36,
-                  child: AppIcon(
-                    AppIcons.logout,
-                    size: 20,
-                    color: GengaColors.textSecondary,
-                  ),
-                ),
-                title: 'Leave ${space.name}',
-                onTap: () => leaveSharedSpace(context, ref, space, scope.me),
-              ),
-            ],
-          ),
-        ],
+        const SizedBox(height: 26),
+        GroupedList(
+          children: [
+            GroupedRow(
+              leading: _Glyph(admin ? AppIcons.trash : AppIcons.logout),
+              title: admin ? 'Delete ${space.name}' : 'Leave ${space.name}',
+              onTap: () async {
+                final gone = await removeSharedSpace(
+                  context,
+                  ref,
+                  space,
+                  scope.me,
+                );
+                if (gone && context.mounted) Navigator.of(context).pop();
+              },
+            ),
+          ],
+        ),
       ],
     );
   }
 }
 
-Future<void> leaveSharedSpace(
+/// Leaves a shared space, or deletes it for everyone when you own it.
+/// Returns whether the space is gone from this phone.
+Future<bool> removeSharedSpace(
   BuildContext context,
   WidgetRef ref,
   Space space,
   FamilyMember me,
 ) async {
+  final owner = me.role == FamilyRole.admin;
   final ok = await showGengaConfirm(
     context,
-    title: 'Leave ${space.name}?',
-    message:
-        'Its accounts and transactions are removed from this phone. You can '
-        'join again with a new invite.',
-    confirmLabel: 'Leave',
+    title: owner ? 'Delete ${space.name}?' : 'Leave ${space.name}?',
+    message: owner
+        ? 'Everyone is removed and its shared money is gone from every '
+              'phone. This cannot be undone.'
+        : 'Its accounts and transactions are removed from this phone. You '
+              'can join again with a new invite.',
+    confirmLabel: owner ? 'Delete' : 'Leave',
     destructive: true,
   );
-  if (!ok || !context.mounted) return;
+  if (!ok || !context.mounted) return false;
   final db = ref.read(databaseProvider);
-  await familyWrite(
+  final backend = ref.read(familyBackendProvider);
+  final fid = space.remoteId!;
+  final done = await familyWrite(
     context,
-    () => ref.read(familyBackendProvider).removeMember(space.remoteId!, me.uid),
+    () => owner ? backend.deleteFamily(fid) : backend.removeMember(fid, me.uid),
   );
+  if (!done) return false;
   await db.leaveFamilySpace(space.id);
+  return true;
+}
+
+class _Glyph extends StatelessWidget {
+  final HugeIconData icon;
+
+  const _Glyph(this.icon);
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 36,
+      child: AppIcon(icon, size: 20, color: GengaColors.textSecondary),
+    );
+  }
 }

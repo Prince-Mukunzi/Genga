@@ -24,6 +24,7 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Person avatar from a name | `InitialsAvatar` |
 | Thin used-of-limit or goal bar | `ProgressLine` |
 | A group's members around a center circle | `MemberOrbit` |
+| A few overlapping member faces | `FaceStack` |
 | Categories grouped, as rows or grid (+ toggle) | `CategoryCollection` / `CategoryLayoutToggle` |
 | Scrollable month picker with spend bars | `MonthTimeline` |
 | Action sheet / confirm dialog | `showGengaActionSheet` / `showGengaConfirm` |

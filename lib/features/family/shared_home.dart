@@ -9,7 +9,7 @@ import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
 import 'package:genga/features/family/family_sheets.dart';
-import 'package:genga/features/family/members_tab.dart';
+import 'package:genga/features/family/space_screen.dart';
 import 'package:genga/features/people/debt_sheets.dart' show rwf;
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/icons/app_icon.dart';
@@ -20,10 +20,10 @@ import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/progress_line.dart';
 import 'package:genga/shared/widgets/section_label.dart';
 
-/// What Home shows above recent transactions in a shared space, in place of
-/// the wallet.
-class SharedHomeSummary extends ConsumerWidget {
-  const SharedHomeSummary({super.key});
+/// What Home shows in a shared space before you're in it: loading, waiting
+/// to be let in, or removed.
+class SharedSpaceStatus extends ConsumerWidget {
+  const SharedSpaceStatus({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,63 +39,31 @@ class SharedHomeSummary extends ConsumerWidget {
     }
     if (me.valueOrNull == null) return _Gone(space: space);
     if (scope == null) return _Waiting(space: space, me: me.value!);
-    if (scope.me.role.isAdult) return _ManagerSummary(scope: scope);
-    return _MemberSummary(scope: scope);
+    return const SizedBox.shrink();
   }
 }
 
-class _ManagerSummary extends ConsumerWidget {
+/// Joins, requests and payments waiting on a manager.
+class SpaceAttention extends ConsumerWidget {
   final FamilyScope scope;
 
-  const _ManagerSummary({required this.scope});
+  const SpaceAttention({super.key, required this.scope});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final now = DateTime.now();
     final members = ref.watch(familyMembersProvider).valueOrNull ?? const [];
-    final active = members.where((m) => m.role.isActive).take(5).toList();
     final byUid = {for (final m in members) m.uid: m};
     final attention = ref.watch(familyAttentionProvider);
-    final spent =
-        (ref
-                    .watch(
-                      familyMonthExpensesProvider(
-                        DateTime(now.year, now.month),
-                      ),
-                    )
-                    .valueOrNull ??
-                const [])
-            .fold<double>(0, (s, r) => s + r.transaction.amount);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        EntranceAnimation.stagger(
-          index: 2,
-          child: Column(
-            children: [
-              _Faces(names: [for (final m in active) m.name]),
-              const SizedBox(height: 14),
-              Text(
-                rwf(spent),
-                style: GengaTypography.amountHero.copyWith(
-                  color: GengaColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${scope.team ? 'Spent' : 'Spent together'} in '
-                '${DateFormat.MMMM().format(now)}',
-                style: GengaTypography.footnote,
-              ),
-            ],
-          ),
-        ),
-        if (attention.count > 0) ...[
-          const SizedBox(height: 26),
+    if (attention.count == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           const SectionLabel('Needs you'),
           EntranceAnimation.stagger(
-            index: 3,
+            index: 1,
             child: GroupedList(
               children: [
                 for (final m in attention.waiting)
@@ -155,15 +123,16 @@ class _ManagerSummary extends ConsumerWidget {
             ),
           ),
         ],
-      ],
+      ),
     );
   }
 }
 
-class _MemberSummary extends ConsumerWidget {
+/// A child's allowance or a staff member's float, with their requests.
+class MemberSummary extends ConsumerWidget {
   final FamilyScope scope;
 
-  const _MemberSummary({required this.scope});
+  const MemberSummary({super.key, required this.scope});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -180,7 +149,7 @@ class _MemberSummary extends ConsumerWidget {
       children: [
         if (scope.team && float != null)
           EntranceAnimation.stagger(
-            index: 2,
+            index: 1,
             child: _Hero(
               label: 'Left in your float',
               amount: float.left,
@@ -189,7 +158,7 @@ class _MemberSummary extends ConsumerWidget {
           )
         else if (!scope.team && allowance != null)
           EntranceAnimation.stagger(
-            index: 2,
+            index: 1,
             child: _Hero(
               label: 'Your allowance',
               amount: allowance.amount,
@@ -357,37 +326,6 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _Faces extends StatelessWidget {
-  final List<String> names;
-
-  const _Faces({required this.names});
-
-  @override
-  Widget build(BuildContext context) {
-    const size = 34.0;
-    const step = 24.0;
-    return SizedBox(
-      width: names.isEmpty ? size : size + (names.length - 1) * step,
-      height: size,
-      child: Stack(
-        children: [
-          for (var i = 0; i < names.length; i++)
-            Positioned(
-              left: i * step,
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: GengaColors.background, width: 2),
-                ),
-                child: InitialsAvatar(names[i], size: size - 4),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Gone extends ConsumerWidget {
   final Space space;
 
@@ -423,7 +361,7 @@ class _Waiting extends ConsumerWidget {
           'money shows up here.',
       action: GengaButton.secondary(
         label: 'Cancel request',
-        onTap: () => leaveSharedSpace(context, ref, space, me),
+        onTap: () => removeSharedSpace(context, ref, space, me),
       ),
     );
   }

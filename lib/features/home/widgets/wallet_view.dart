@@ -12,6 +12,7 @@ import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
+import 'package:genga/shared/widgets/face_stack.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 
 import 'account_card_face.dart';
@@ -31,6 +32,8 @@ class WalletView extends ConsumerStatefulWidget {
   final VoidCallback onToggleHidden;
   final String currency;
   final double rate;
+  final List<String> people;
+  final VoidCallback? onPeople;
 
   const WalletView({
     super.key,
@@ -42,6 +45,8 @@ class WalletView extends ConsumerStatefulWidget {
     required this.onToggleHidden,
     required this.currency,
     required this.rate,
+    this.people = const [],
+    this.onPeople,
   });
 
   @override
@@ -417,6 +422,8 @@ class _WalletViewState extends ConsumerState<WalletView>
               hidden: widget.hidden,
               onToggleHidden: widget.onToggleHidden,
               onOpen: () => _open(front.id),
+              people: widget.people,
+              onPeople: widget.onPeople,
             ),
     );
   }
@@ -469,6 +476,8 @@ class _PocketContent extends StatelessWidget {
   final bool hidden;
   final VoidCallback onToggleHidden;
   final VoidCallback onOpen;
+  final List<String> people;
+  final VoidCallback? onPeople;
 
   const _PocketContent({
     super.key,
@@ -478,6 +487,8 @@ class _PocketContent extends StatelessWidget {
     required this.hidden,
     required this.onToggleHidden,
     required this.onOpen,
+    required this.people,
+    required this.onPeople,
   });
 
   @override
@@ -521,6 +532,20 @@ class _PocketContent extends StatelessWidget {
               ),
             ),
           ),
+          if (people.isNotEmpty)
+            Pressable(
+              scale: 0.92,
+              haptic: true,
+              onTap: onPeople,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),
+                child: FaceStack(
+                  names: people.take(4).toList(),
+                  ring: GengaColors.walletBottom,
+                  size: 28,
+                ),
+              ),
+            ),
           Pressable(
             scale: 0.85,
             haptic: true,

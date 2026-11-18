@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/core/providers/immersive_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:genga/app/theme/colors.dart';
@@ -9,26 +8,6 @@ import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/nav_pill.dart';
-
-const _home = NavPillDestination(AppIcons.houseFill, 'Home', '/');
-const _report = NavPillDestination(AppIcons.pieChart, 'Report', '/report');
-const _money = NavPillDestination(AppIcons.invoice, 'Money', '/money');
-
-const _tabPaths = {'/settings', '/analytics', '/members', '/report', '/money'};
-
-/// A shared space gets its own tabs; Settings moves into the space switcher.
-final navDestinationsProvider = Provider<List<NavPillDestination>>((ref) {
-  if (ref.watch(activeFamilyIdProvider) == null) return personalDestinations;
-  final scope = ref.watch(familyScopeProvider);
-  if (scope == null) return const [_home];
-  final members = NavPillDestination(
-    AppIcons.userGroup,
-    scope.team ? 'Team' : 'Family',
-    '/members',
-  );
-  if (!scope.me.role.isAdult) return [members, _home];
-  return [members, _report, _money, _home];
-});
 
 class AppShell extends ConsumerStatefulWidget {
   final String location;
@@ -59,18 +38,15 @@ class _AppShellState extends ConsumerState<AppShell>
     super.dispose();
   }
 
+  bool get _onTab => navPillDestinations.any((d) => d.path == widget.location);
+
+  int get _index {
+    final i = navPillDestinations.indexWhere((d) => d.path == widget.location);
+    return i < 0 ? 0 : i;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final destinations = ref.watch(navDestinationsProvider);
-    final i = destinations.indexWhere((d) => d.path == widget.location);
-    final onTab = i >= 0;
-    final index = onTab ? i : 0;
-    if (!onTab && _tabPaths.contains(widget.location)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.go('/');
-      });
-    }
-
     final curved = CurvedAnimation(
       parent: _entrance,
       curve: GengaSprings.snappy,
@@ -93,14 +69,14 @@ class _AppShellState extends ConsumerState<AppShell>
               ),
             ),
             child: IgnorePointer(
-              ignoring: !onTab,
+              ignoring: !_onTab,
               child: AnimatedSlide(
                 duration: GengaSprings.medium,
-                curve: onTab ? GengaSprings.snappy : GengaSprings.exit,
-                offset: onTab ? Offset.zero : const Offset(0, 1.8),
+                curve: _onTab ? GengaSprings.snappy : GengaSprings.exit,
+                offset: _onTab ? Offset.zero : const Offset(0, 1.8),
                 child: AnimatedOpacity(
                   duration: GengaSprings.quick,
-                  opacity: !onTab
+                  opacity: !_onTab
                       ? 0
                       : ref.watch(immersiveProvider)
                       ? 0.15
@@ -109,9 +85,9 @@ class _AppShellState extends ConsumerState<AppShell>
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       NavPill(
-                        destinations: destinations,
-                        index: index,
-                        onSelect: (i) => context.go(destinations[i].path),
+                        index: _index,
+                        onSelect: (i) =>
+                            context.go(navPillDestinations[i].path),
                       ),
                       AnimatedScale(
                         scale: widget.location == '/' ? 1 : 0,

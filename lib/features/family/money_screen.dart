@@ -5,7 +5,7 @@ import 'package:genga/core/family/family_models.dart';
 import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/features/family/family_entry_screen.dart';
 import 'package:genga/features/family/family_sheets.dart';
-import 'package:genga/features/family/space_tab.dart';
+import 'package:genga/features/family/space_page.dart';
 import 'package:genga/features/people/debt_sheets.dart' show rwf;
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/icons/app_icon.dart';
@@ -14,13 +14,13 @@ import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/progress_line.dart';
 import 'package:genga/shared/widgets/section_label.dart';
 
-class MoneyTab extends ConsumerWidget {
-  const MoneyTab({super.key});
+class MoneyScreen extends ConsumerWidget {
+  const MoneyScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scope = ref.watch(familyScopeProvider);
-    if (scope == null) return const SpaceTab(title: 'Money', children: []);
+    if (scope == null) return const SpacePage(title: 'Money', children: []);
     final now = DateTime.now();
     final bills = ref.watch(familyBillsProvider).valueOrNull ?? const [];
     final budgets = ref.watch(familyBudgetsProvider).valueOrNull ?? const [];
@@ -50,7 +50,7 @@ class MoneyTab extends ConsumerWidget {
       ),
     );
 
-    return SpaceTab(
+    return SpacePage(
       title: 'Money',
       children: [
         if (scope.team) ...[

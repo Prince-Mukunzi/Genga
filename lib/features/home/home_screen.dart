@@ -27,7 +27,7 @@ import 'package:genga/shared/widgets/pressable.dart';
 
 import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/features/family/shared_home.dart';
-import 'package:genga/features/settings/settings_screen.dart';
+import 'package:genga/features/family/space_screen.dart';
 import 'package:genga/features/family/join_family_sheet.dart';
 import 'package:genga/features/people/people_screen.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
@@ -161,7 +161,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     await ref
                                         .read(databaseProvider)
                                         .setActiveSpace(space.id);
-                                    if (mounted) context.go('/members');
+                                    if (mounted) openSpaceScreen(context);
                                   },
                                   child: const AppIcon(
                                     AppIcons.gear,
@@ -193,21 +193,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            if (activeSpace?.remoteId != null) ...[
-              GengaButton.secondary(
-                label: 'Settings',
-                icon: AppIcons.cog,
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context, rootNavigator: true).push(
-                    CupertinoPageRoute<void>(
-                      builder: (_) => const SettingsScreen(),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-            ],
             Row(
               children: [
                 Expanded(
@@ -263,6 +248,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hidden = prefs.hideBalance;
     final immersive = ref.watch(immersiveProvider);
     final isFamily = ref.watch(activeFamilyIdProvider) != null;
+    final scope = isFamily ? ref.watch(familyScopeProvider) : null;
+    final people = scope == null
+        ? const <String>[]
+        : <String>[
+            for (final m
+                in ref.watch(familyMembersProvider).valueOrNull ?? const [])
+              if (m.role.isActive) m.name,
+          ];
 
     final selected = list.where((a) => a.id == _selectedAccountId).firstOrNull;
     final glow = selected != null
@@ -290,8 +283,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  if (isFamily)
-                    const SharedHomeSummary()
+                  if (isFamily && scope == null)
+                    const SharedSpaceStatus()
                   else
                     EntranceAnimation.stagger(
                       index: 2,
@@ -309,6 +302,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             .setHideBalance(!hidden),
                         currency: prefs.currency,
                         rate: prefs.currencyRate,
+                        people: people,
+                        onPeople: () => openSpaceScreen(context),
                       ),
                     ),
                 ],

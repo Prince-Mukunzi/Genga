@@ -4,7 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/family/family_providers.dart';
-import 'package:genga/features/family/space_tab.dart';
+import 'package:genga/features/family/space_page.dart';
 import 'package:genga/features/people/debt_sheets.dart' show rwf;
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/widgets/grouped_list.dart';
@@ -49,7 +49,7 @@ class _HouseholdReportScreenState extends ConsumerState<HouseholdReportScreen> {
       totalsBy(rows, (r) => r.category?.name ?? 'Other'),
     );
 
-    return SpaceTab(
+    return SpacePage(
       title: 'Report',
       children: [
         MonthTimeline(
