@@ -9,18 +9,21 @@ import 'package:genga/shared/widgets/sheet_parts.dart';
 Future<String?> showNoteSheet({
   required BuildContext context,
   required String initial,
+  String placeholder = 'What was this for?',
 }) {
   return showGengaBottomSheet<String>(
     context: context,
     maxHeightFraction: 0.6,
-    builder: (ctx) => _NoteSheetContent(initial: initial),
+    builder: (ctx) =>
+        _NoteSheetContent(initial: initial, placeholder: placeholder),
   );
 }
 
 class _NoteSheetContent extends StatefulWidget {
   final String initial;
+  final String placeholder;
 
-  const _NoteSheetContent({required this.initial});
+  const _NoteSheetContent({required this.initial, required this.placeholder});
 
   @override
   State<_NoteSheetContent> createState() => _NoteSheetContentState();
@@ -77,7 +80,7 @@ class _NoteSheetContentState extends State<_NoteSheetContent> {
             child: CupertinoTextField.borderless(
               controller: _controller,
               autofocus: true,
-              placeholder: 'What was this for?',
+              placeholder: widget.placeholder,
               placeholderStyle: GengaTypography.title3.copyWith(
                 color: GengaColors.textTertiary,
                 fontWeight: FontWeight.w400,

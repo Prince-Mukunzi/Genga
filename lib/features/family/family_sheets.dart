@@ -3,25 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:genga/app/theme/typography.dart';
-import 'package:genga/app/theme/colors.dart';
-import 'package:genga/core/database/database.dart';
 import 'package:genga/core/family/family_models.dart';
 import 'package:genga/core/family/family_providers.dart';
-import 'package:genga/core/providers/transactions_provider.dart';
+import 'package:genga/features/family/family_entry_screen.dart';
 import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/core/utils/recurrence.dart';
 import 'package:genga/features/family/join_family_sheet.dart';
 import 'package:genga/features/people/debt_sheets.dart' show rwf;
-import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
-import 'package:genga/shared/widgets/category_collection.dart';
 import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/genga_toast.dart';
-import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 
 double _parse(String text) =>
@@ -550,325 +545,7 @@ Future<void> allowanceActions(
   );
 }
 
-// ── Budgets ──
-
-Future<void> pickBudgetCategory(
-  BuildContext context,
-  WidgetRef ref,
-  FamilyScope scope,
-) async {
-  final cats = (ref.read(categoriesProvider).valueOrNull ?? const [])
-      .where((c) => c.type == 'expense')
-      .toList();
-  final taken = {
-    for (final b in ref.read(familyBudgetsProvider).valueOrNull ?? const [])
-      b.category.toLowerCase(),
-  };
-  final picked = await showGengaBottomSheet<Category>(
-    context: context,
-    builder: (ctx) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SheetTitle('Budget for', trailing: CategoryLayoutToggle()),
-        Flexible(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            children: [
-              CategoryCollection(
-                categories: cats
-                    .where((c) => !taken.contains(c.name.toLowerCase()))
-                    .toList(),
-                fill: GengaColors.surfaceElevated,
-                onTap: (c) => Navigator.of(ctx).pop(c),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-  if (picked != null && context.mounted) {
-    await editBudget(context, ref, scope, picked.name, null);
-  }
-}
-
-Future<void> editBudget(
-  BuildContext context,
-  WidgetRef ref,
-  FamilyScope scope,
-  String category,
-  FamilyBudget? existing,
-) async {
-  final limit = await showGengaAmountPrompt(
-    context,
-    title: '$category each month',
-    message: 'Everyone in the family sees how much of it is used.',
-    initial: existing?.limit,
-  );
-  if (limit == null || !context.mounted) return;
-  final backend = ref.read(familyBackendProvider);
-  await familyWrite(
-    context,
-    () => limit <= 0 && existing != null
-        ? backend.deleteBudget(scope.fid, existing.id)
-        : backend.setBudget(scope.fid, category, limit),
-  );
-}
-
-// ── Bills ──
-
-Future<void> showBillSheet(
-  BuildContext context,
-  WidgetRef ref,
-  FamilyScope scope, {
-  FamilyBill? existing,
-}) {
-  return showGengaBottomSheet<void>(
-    context: context,
-    builder: (_) => _BillSheet(scope: scope, existing: existing),
-  );
-}
-
-const _billPresets = [
-  ('Rent', 'house_fill'),
-  ('Cash Power', 'bolt_fill'),
-  ('Water', 'droplet'),
-  ('Internet', 'wifi'),
-  ('School fees', 'school'),
-  ('Mutuelle', 'stethoscope'),
-  ('TV', 'tv_fill'),
-  ('Airtime', 'phone'),
-];
-
-class _BillSheet extends ConsumerStatefulWidget {
-  final FamilyScope scope;
-  final FamilyBill? existing;
-
-  const _BillSheet({required this.scope, required this.existing});
-
-  @override
-  ConsumerState<_BillSheet> createState() => _BillSheetState();
-}
-
-class _BillSheetState extends ConsumerState<_BillSheet> {
-  late final _name = TextEditingController(text: widget.existing?.name ?? '');
-  late final _amount = TextEditingController(
-    text: widget.existing == null ? '' : '${widget.existing!.amount.round()}',
-  );
-  late var _icon = widget.existing?.iconKey ?? 'invoice';
-  late var _day = widget.existing?.dueDay ?? DateTime.now().day;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _amount.dispose();
-    super.dispose();
-  }
-
-  void _preset(String name, String icon) {
-    HapticFeedback.selectionClick();
-    setState(() {
-      _name.text = name;
-      _icon = icon;
-    });
-  }
-
-  Future<void> _save() async {
-    final name = _name.text.trim();
-    final amount = _parse(_amount.text);
-    if (name.isEmpty || amount <= 0) return;
-    setState(() => _busy = true);
-    await familyWrite(context, () async {
-      await ref
-          .read(familyBackendProvider)
-          .saveBill(
-            fid: widget.scope.fid,
-            id: widget.existing?.id,
-            name: name,
-            iconKey: _icon,
-            amount: amount,
-            dueDay: _day,
-          );
-      if (mounted) Navigator.of(context).pop();
-    });
-    if (mounted) setState(() => _busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = CupertinoTheme.of(context).primaryColor;
-    final preview = FamilyBill(
-      id: '',
-      name: '',
-      amount: 0,
-      dueDay: _day,
-      paidMonth: '',
-      paidBy: '',
-    ).nextDue(DateTime.now());
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SheetTitle(widget.existing == null ? 'New bill' : 'Edit bill'),
-            SizedBox(
-              height: 78,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                itemCount: _billPresets.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 6),
-                itemBuilder: (context, i) {
-                  final (name, icon) = _billPresets[i];
-                  final on = _name.text == name;
-                  return Pressable(
-                    scale: 0.92,
-                    onTap: () => _preset(name, icon),
-                    child: SizedBox(
-                      width: 68,
-                      child: Column(
-                        children: [
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: on ? accent : GengaColors.surfaceElevated,
-                            ),
-                            child: Center(
-                              child: AppIcon.key(
-                                icon,
-                                size: 20,
-                                color: on
-                                    ? GengaColors.onOffWhite
-                                    : GengaColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: GengaTypography.caption2.copyWith(
-                              color: on
-                                  ? GengaColors.textPrimary
-                                  : GengaColors.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 18),
-            Center(
-              child: IntrinsicWidth(
-                child: CupertinoTextField(
-                  controller: _amount,
-                  placeholder: '0',
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  decoration: null,
-                  style: GengaTypography.amountLarge,
-                  placeholderStyle: GengaTypography.amountLarge.copyWith(
-                    color: GengaColors.textTertiary,
-                  ),
-                  prefix: Text('RWF ', style: GengaTypography.subhead),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-              child: GengaTextField(
-                controller: _name,
-                placeholder: 'What is it for?',
-                textCapitalization: TextCapitalization.sentences,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 10),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Due every month on the $_day${_suffix(_day)}',
-                      style: GengaTypography.subhead,
-                    ),
-                  ),
-                  Text(
-                    'Next ${dueWord(preview)}',
-                    style: GengaTypography.footnote,
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: GridView.count(
-                crossAxisCount: 7,
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                childAspectRatio: 1.3,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 4,
-                children: [
-                  for (var d = 1; d <= 31; d++)
-                    Pressable(
-                      scale: 0.9,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        setState(() => _day = d);
-                      },
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: d == _day ? accent : GengaColors.transparent,
-                        ),
-                        child: Center(
-                          child: Text(
-                            '$d',
-                            style: GengaTypography.subhead.copyWith(
-                              color: d == _day
-                                  ? GengaColors.onOffWhite
-                                  : GengaColors.textPrimary,
-                              fontWeight: d == _day
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: GengaButton(
-                label: widget.existing == null ? 'Add bill' : 'Save',
-                loading: _busy,
-                onTap: _busy ? null : _save,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _suffix(int n) {
+String ordinal(int n) {
   if (n >= 11 && n <= 13) return 'th';
   return switch (n % 10) {
     1 => 'st',
@@ -908,7 +585,7 @@ Future<void> billActions(
         SheetAction(
           label: 'Edit bill',
           icon: AppIcons.pencil,
-          onTap: () => showBillSheet(context, ref, scope, existing: bill),
+          onTap: () => openBillEntry(context, scope, existing: bill),
         ),
       if (adult)
         SheetAction(
