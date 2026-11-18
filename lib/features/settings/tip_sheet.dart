@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
@@ -98,7 +99,9 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
           ? LayoutBuilder(
               builder: (context, constraints) => SizedBox(
                 height: constraints.maxHeight,
-                child: _ThankYou(onDone: () => Navigator.of(context).pop()),
+                child: _ThankYou(
+                  onClose: () => Navigator.of(context).maybePop(),
+                ),
               ),
             )
           : _picker(
@@ -323,8 +326,9 @@ class _TipTile extends StatelessWidget {
   }
 }
 
-const _confettiDuration = Duration(milliseconds: 2400);
-const _confettiCount = 90;
+const _confettiDuration = Duration(milliseconds: 1800);
+const _confettiCount = 80;
+const _autoCloseDelay = Duration(seconds: 3);
 const _confettiColors = [
   GengaColors.brandIndigo,
   GengaColors.offWhite,
@@ -335,9 +339,9 @@ const _confettiColors = [
 ];
 
 class _ThankYou extends StatefulWidget {
-  final VoidCallback onDone;
+  final VoidCallback onClose;
 
-  const _ThankYou({required this.onDone});
+  const _ThankYou({required this.onClose});
 
   @override
   State<_ThankYou> createState() => _ThankYouState();
@@ -354,12 +358,17 @@ class _ThankYouState extends State<_ThankYou> with TickerProviderStateMixin {
   );
   late final AppLifecycleListener _lifecycle;
   final _pieces = _ConfettiPiece.burst(_confettiCount);
+  Timer? _close;
 
   @override
   void initState() {
     super.initState();
-    // The MoMo dialer covers the app, so celebrate again once the user is back.
-    _lifecycle = AppLifecycleListener(onResume: _celebrate);
+    // The MoMo dialer covers the app, so hold the close until the user is
+    // back and celebrate again then.
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _close?.cancel(),
+      onShow: _celebrate,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => _celebrate());
   }
 
@@ -367,10 +376,15 @@ class _ThankYouState extends State<_ThankYou> with TickerProviderStateMixin {
     if (!mounted) return;
     _pop.forward(from: 0);
     if (!GengaMotion.reduced(context)) _confetti.forward(from: 0);
+    _close?.cancel();
+    _close = Timer(_autoCloseDelay, () {
+      if (mounted) widget.onClose();
+    });
   }
 
   @override
   void dispose() {
+    _close?.cancel();
     _lifecycle.dispose();
     _confetti.dispose();
     _pop.dispose();
@@ -379,13 +393,15 @@ class _ThankYouState extends State<_ThankYou> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+      child: Column(
+        children: [
+          const Spacer(flex: 2),
+          Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
             children: [
-              const Spacer(flex: 2),
               ScaleTransition(
                 scale: CurvedAnimation(
                   parent: _pop,
@@ -397,60 +413,57 @@ class _ThankYouState extends State<_ThankYou> with TickerProviderStateMixin {
                   color: GengaColors.offWhite,
                 ),
               ),
-              const SizedBox(height: 24),
-              Text('Thank you!', style: GengaTypography.heroTitle),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'You just made my day. Your coffee keeps Genga going.',
-                  textAlign: TextAlign.center,
-                  style: GengaTypography.callout.copyWith(
-                    color: GengaColors.textSecondary,
+              IgnorePointer(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    size: Size.zero,
+                    painter: _ConfettiPainter(_confetti, _pieces),
                   ),
-                ),
-              ),
-              const Spacer(flex: 3),
-              GengaButton(label: 'Done', onTap: widget.onDone),
-              const SizedBox(height: 12),
-              Text(
-                'Finish in MoMo with your PIN if you have not yet.',
-                textAlign: TextAlign.center,
-                style: GengaTypography.caption1.copyWith(
-                  color: GengaColors.mutedOffWhite,
                 ),
               ),
             ],
           ),
-        ),
-        Positioned.fill(
-          child: IgnorePointer(
-            child: RepaintBoundary(
-              child: CustomPaint(painter: _ConfettiPainter(_confetti, _pieces)),
+          const SizedBox(height: 24),
+          Text('Thank you!', style: GengaTypography.heroTitle),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Text(
+              'You just made my day. Your coffee keeps Genga going.',
+              textAlign: TextAlign.center,
+              style: GengaTypography.callout.copyWith(
+                color: GengaColors.textSecondary,
+              ),
             ),
           ),
-        ),
-      ],
+          const Spacer(flex: 3),
+          Text(
+            'Finish in MoMo with your PIN if you have not yet.',
+            textAlign: TextAlign.center,
+            style: GengaTypography.caption1.copyWith(
+              color: GengaColors.mutedOffWhite,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _ConfettiPiece {
-  final double x;
-  final double drift;
+  final double angle;
   final double speed;
   final double spin;
+  final double flip;
   final double size;
-  final double delay;
   final Color color;
 
   const _ConfettiPiece({
-    required this.x,
-    required this.drift,
+    required this.angle,
     required this.speed,
     required this.spin,
+    required this.flip,
     required this.size,
-    required this.delay,
     required this.color,
   });
 
@@ -459,12 +472,12 @@ class _ConfettiPiece {
     return [
       for (var i = 0; i < count; i++)
         _ConfettiPiece(
-          x: random.nextDouble(),
-          drift: (random.nextDouble() - 0.5) * 0.4,
-          speed: 0.7 + random.nextDouble() * 0.6,
-          spin: (random.nextDouble() - 0.5) * 16,
-          size: 6 + random.nextDouble() * 6,
-          delay: random.nextDouble() * 0.25,
+          // Mostly upward, so pieces arc out of the cup and settle back down.
+          angle: -math.pi / 2 + (random.nextDouble() - 0.5) * math.pi * 1.4,
+          speed: 380 + random.nextDouble() * 520,
+          spin: (random.nextDouble() - 0.5) * 14,
+          flip: 4 + random.nextDouble() * 10,
+          size: 7 + random.nextDouble() * 6,
           color: _confettiColors[i % _confettiColors.length],
         ),
     ];
@@ -472,6 +485,9 @@ class _ConfettiPiece {
 }
 
 class _ConfettiPainter extends CustomPainter {
+  static const _gravity = 1100.0;
+  static const _drag = 2.6;
+
   final Animation<double> progress;
   final List<_ConfettiPiece> pieces;
 
@@ -481,25 +497,27 @@ class _ConfettiPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final t = progress.value;
     if (t == 0 || t == 1) return;
+    final seconds = t * _confettiDuration.inMilliseconds / 1000;
+    final travel = (1 - math.exp(-_drag * seconds)) / _drag;
+    final fade = t > 0.7 ? (1 - t) / 0.3 : 1.0;
     final paint = Paint();
     for (final p in pieces) {
-      final local = ((t - p.delay) / (1 - p.delay)).clamp(0.0, 1.0);
-      if (local == 0) continue;
-      final fall = local * local * p.speed;
-      final dx = (p.x + p.drift * local) * size.width;
-      final dy = -20 + fall * (size.height + 40);
-      final fade = local > 0.75 ? (1 - local) / 0.25 : 1.0;
+      final dx = math.cos(p.angle) * p.speed * travel;
+      final dy =
+          math.sin(p.angle) * p.speed * travel +
+          0.5 * _gravity * seconds * seconds * 0.35;
       paint.color = p.color.withValues(alpha: fade);
       canvas
         ..save()
         ..translate(dx, dy)
-        ..rotate(p.spin * local);
+        ..rotate(p.spin * seconds)
+        ..scale(math.cos(p.flip * seconds), 1);
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(
             center: Offset.zero,
             width: p.size,
-            height: p.size * 0.5,
+            height: p.size * 0.45,
           ),
           const Radius.circular(1.5),
         ),
