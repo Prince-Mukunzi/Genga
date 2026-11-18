@@ -1,5 +1,6 @@
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/core/utils/recurrence.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
 import 'package:genga/shared/icons/app_icon.dart';
@@ -138,7 +139,7 @@ class RecurringScreen extends ConsumerWidget {
                 ),
                 decoration: BoxDecoration(
                   color: GengaColors.surface,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(GengaRadii.md),
                 ),
                 child: Row(
                   children: [

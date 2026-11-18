@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/app/theme/colors.dart';
@@ -128,7 +129,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
           child: FadeTransition(
             opacity: _opacity,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(GengaRadii.md),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: Container(
@@ -138,7 +139,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
                   ),
                   decoration: BoxDecoration(
                     color: GengaColors.surfaceElevated.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(GengaRadii.md),
                     border: Border.all(
                       color: GengaColors.borderLight,
                       width: 0.5,

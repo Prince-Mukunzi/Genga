@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 
 import 'package:genga/shared/widgets/genga_scaffold.dart';
@@ -229,7 +230,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: GengaColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(GengaRadii.sm),
                     ),
                     child: Row(
                       children: [
@@ -272,7 +273,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: GengaColors.surface,
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(GengaRadii.md),
                         ),
                         child: Row(
                           children: [
@@ -290,8 +291,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                                 child: _recipient != null
                                     ? Text(
                                         _recipient!.name[0].toUpperCase(),
-                                        style: TextStyle(
-                                          fontSize: 16,
+                                        style: GengaTypography.callout.copyWith(
                                           fontWeight: FontWeight.w700,
                                           color: GengaColors.dynamicAccent(
                                             context,
@@ -361,16 +361,10 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                     ),
                     decoration: BoxDecoration(
                       color: GengaColors.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(GengaRadii.md),
                     ),
-                    style: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
-                      color: GengaColors.textPrimary,
-                    ),
-                    placeholderStyle: const TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w800,
+                    style: GengaTypography.amountMedium,
+                    placeholderStyle: GengaTypography.amountMedium.copyWith(
                       color: GengaColors.textTertiary,
                     ),
                     prefix: Padding(
@@ -467,7 +461,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                             color: GengaColors.tintYellow.withValues(
                               alpha: 0.1,
                             ),
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(GengaRadii.md),
                             border: Border.all(
                               color: GengaColors.tintYellow.withValues(
                                 alpha: 0.3,
@@ -482,7 +476,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                                 children: [
                                   const Text(
                                     '\u{1F7E1}',
-                                    style: TextStyle(fontSize: 14),
+                                    style: GengaTypography.emojiSmall,
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
@@ -556,7 +550,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: GengaColors.surface,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(GengaRadii.md),
                         border: Border.all(
                           color: GengaColors.borderLight,
                           width: 0.5,
@@ -611,7 +605,9 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                                   height: 36,
                                   decoration: BoxDecoration(
                                     color: GengaColors.surfaceElevated,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(
+                                      GengaRadii.xs,
+                                    ),
                                   ),
                                   child: const Center(
                                     child: AppIcon(
@@ -745,7 +741,7 @@ class _ProviderChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: active ? GengaColors.surfaceElevated : GengaColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(GengaRadii.md),
           border: active
               ? Border.all(color: GengaColors.borderLight, width: 0.5)
               : null,
@@ -753,7 +749,7 @@ class _ProviderChip extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 16)),
+            Text(emoji, style: GengaTypography.emojiSmall),
             const SizedBox(width: 8),
             Text(
               label,

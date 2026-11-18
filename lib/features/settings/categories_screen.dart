@@ -1,6 +1,7 @@
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/genga_button.dart';
@@ -122,7 +123,7 @@ class CategoriesScreen extends ConsumerWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: GengaColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(GengaRadii.md),
               ),
               child: Column(
                 children: [
@@ -212,7 +213,7 @@ class CategoriesScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     color: GengaColors.surfaceElevated,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(GengaRadii.sm),
                   ),
                   child: Row(
                     children: [
@@ -335,7 +336,7 @@ class CategoriesScreen extends ConsumerWidget {
                     ),
                     decoration: BoxDecoration(
                       color: GengaColors.surfaceElevated,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(GengaRadii.md),
                     ),
                     child: Row(
                       children: [

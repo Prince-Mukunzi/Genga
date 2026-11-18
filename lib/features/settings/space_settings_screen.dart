@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/constants/space_constants.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
@@ -134,7 +135,7 @@ class _SpaceSettingsScreenState extends ConsumerState<SpaceSettingsScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: spaceColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(GengaRadii.xs),
                       ),
                       child: Text(
                         typeLabel,
@@ -205,7 +206,7 @@ class _SpaceSettingsScreenState extends ConsumerState<SpaceSettingsScreen> {
                     Container(
                       decoration: BoxDecoration(
                         color: GengaColors.surface,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(GengaRadii.lg),
                       ),
                       child: Column(
                         children: [
@@ -257,7 +258,7 @@ class _SpaceSettingsScreenState extends ConsumerState<SpaceSettingsScreen> {
                   Container(
                     decoration: BoxDecoration(
                       color: GengaColors.surface,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(GengaRadii.lg),
                     ),
                     child: Column(
                       children: [
@@ -500,7 +501,7 @@ class _MemberRow extends StatelessWidget {
                 color: member.role == 'admin'
                     ? spaceColor.withValues(alpha: 0.15)
                     : GengaColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(GengaRadii.xs),
               ),
               child: Text(
                 roleLabel,
@@ -600,7 +601,7 @@ class _PendingMemberRow extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: GengaColors.offWhite,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(GengaRadii.xs),
               ),
               child: Text(
                 'Approve',

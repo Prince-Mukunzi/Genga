@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 
 import 'package:flutter/services.dart';
@@ -273,7 +274,7 @@ class _Choice extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
         decoration: BoxDecoration(
           color: GengaColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(GengaRadii.xl),
           border: Border.all(
             color: selected
                 ? GengaColors.offWhite.withValues(alpha: 0.5)

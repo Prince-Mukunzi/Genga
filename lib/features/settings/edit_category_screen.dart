@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/genga_text_field.dart';
@@ -163,7 +164,7 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: GengaColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(GengaRadii.sm),
                     ),
                     child: Row(
                       children: [
@@ -273,7 +274,7 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: GengaColors.surface,
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(GengaRadii.md),
                       ),
                       child: Row(
                         children: [
@@ -322,7 +323,7 @@ class _EditCategoryScreenState extends ConsumerState<EditCategoryScreen> {
                         height: 48,
                         decoration: BoxDecoration(
                           color: GengaColors.destructive.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(24),
+                          borderRadius: BorderRadius.circular(GengaRadii.xxl),
                         ),
                         child: Center(
                           child: Text(

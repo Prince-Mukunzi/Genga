@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/empty_activity.dart';
@@ -63,7 +64,7 @@ class _RecentTransactionsCardState extends ConsumerState<RecentTransactionsCard>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(GengaRadii.lg),
             color: GengaColors.surface,
           ),
           child: recent.when(
@@ -88,7 +89,7 @@ class _RecentTransactionsCardState extends ConsumerState<RecentTransactionsCard>
                       total: txns.length,
                       controller: _staggerController,
                       child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(GengaRadii.xs),
                         child: Dismissible(
                           key: ValueKey(txns[i].transaction.id),
                           direction: DismissDirection.horizontal,

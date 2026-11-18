@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
 import 'package:genga/app/theme/colors.dart';
+import 'package:genga/app/theme/typography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/core/database/database.dart';
@@ -497,11 +498,7 @@ class _PocketContent extends StatelessWidget {
                     account.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: muted,
-                      decoration: TextDecoration.none,
-                    ),
+                    style: GengaTypography.cardLabel.copyWith(color: muted),
                   ),
                   const SizedBox(height: 2),
                   FittedBox(
@@ -510,25 +507,13 @@ class _PocketContent extends StatelessWidget {
                     child: Text(
                       balanceText,
                       maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
-                        color: GengaColors.offWhite,
-                        decoration: TextDecoration.none,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
+                      style: GengaTypography.amountCard,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Spent $spentText this month',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: muted,
-                      decoration: TextDecoration.none,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                    ),
+                    style: GengaTypography.cardCaption.copyWith(color: muted),
                   ),
                 ],
               ),

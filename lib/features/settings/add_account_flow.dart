@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/app/theme/colors.dart';
@@ -458,7 +459,7 @@ class _Section extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             color: GengaColors.surfaceElevated,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(GengaRadii.xl),
           ),
           child: Column(
             children: [

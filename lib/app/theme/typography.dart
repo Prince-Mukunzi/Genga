@@ -74,6 +74,37 @@ abstract final class GengaTypography {
 
   // ── Specialized ──
 
+  static const TextStyle amountEntry = TextStyle(
+    fontSize: 76,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.5,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: GengaColors.textPrimary,
+  );
+
+  static const TextStyle amountFeature = TextStyle(
+    fontSize: 60,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.5,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: GengaColors.textPrimary,
+  );
+
+  static const TextStyle amountDetail = TextStyle(
+    fontSize: 48,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.5,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: GengaColors.textPrimary,
+  );
+
+  static const TextStyle amountCompact = TextStyle(
+    fontSize: 42,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.5,
+    color: GengaColors.textPrimary,
+  );
+
   static const TextStyle amountLarge = TextStyle(
     fontSize: 40,
     fontWeight: FontWeight.w700,
@@ -98,6 +129,22 @@ abstract final class GengaTypography {
     color: GengaColors.onCard,
   );
 
+  static const TextStyle amountCard = TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.3,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: GengaColors.offWhite,
+    decoration: TextDecoration.none,
+  );
+
+  static const TextStyle amountRow = TextStyle(
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    fontFeatures: [FontFeature.tabularFigures()],
+    color: GengaColors.textPrimary,
+  );
+
   static const TextStyle amountSmall = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
@@ -106,8 +153,26 @@ abstract final class GengaTypography {
   );
 
   static const TextStyle keypad = TextStyle(
-    fontSize: 24,
+    fontSize: 30,
     fontWeight: FontWeight.w500,
     color: GengaColors.textPrimary,
+  );
+
+  static const TextStyle emoji = TextStyle(fontSize: 20);
+
+  static const TextStyle emojiSmall = TextStyle(fontSize: 14);
+
+  /// Small print drawn on account cards and the wallet pocket, which sit
+  /// outside any DefaultTextStyle and must not inherit the debug underline.
+  static const TextStyle cardLabel = TextStyle(
+    fontSize: 13,
+    decoration: TextDecoration.none,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  static const TextStyle cardCaption = TextStyle(
+    fontSize: 12,
+    decoration: TextDecoration.none,
+    fontFeatures: [FontFeature.tabularFigures()],
   );
 }

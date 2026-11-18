@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/features/settings/category_constants.dart';
 import 'package:genga/shared/widgets/genga_text_field.dart';
 
@@ -132,7 +133,7 @@ class _CategoryPickerContentState
           Container(
             decoration: BoxDecoration(
               color: GengaColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(GengaRadii.md),
             ),
             child: Column(
               children: [

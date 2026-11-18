@@ -34,11 +34,7 @@ class Figure extends StatelessWidget {
           const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: GengaTypography.amountSmall.copyWith(fontSize: 18),
-            ),
+            child: Text(value, maxLines: 1, style: GengaTypography.amountRow),
           ),
         ],
       ),

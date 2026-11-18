@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/space_icon_picker.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 
@@ -60,7 +61,7 @@ Future<void> _show(BuildContext context, WidgetRef ref) {
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: GengaColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(GengaRadii.md),
                 ),
                 child: Row(
                   children: [

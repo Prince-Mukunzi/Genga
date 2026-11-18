@@ -449,10 +449,7 @@ class _Hero extends StatelessWidget {
             child: Text(
               AmountText.format(v.roundToDouble()),
               maxLines: 1,
-              style: GengaTypography.amountLarge.copyWith(
-                fontSize: 60,
-                fontWeight: FontWeight.w600,
-              ),
+              style: GengaTypography.amountFeature,
             ),
           ),
         ),

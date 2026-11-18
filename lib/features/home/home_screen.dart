@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/core/providers/immersive_provider.dart';
@@ -80,7 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Container(
               decoration: BoxDecoration(
                 color: GengaColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(GengaRadii.md),
               ),
               child: Column(
                 children: [
@@ -313,7 +314,7 @@ class _TopBar extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(6, 0, 16, 0),
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(100),
+                borderRadius: BorderRadius.circular(GengaRadii.pill),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -371,7 +372,7 @@ class _TopBar extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: CupertinoTheme.of(context).primaryColor
                           .withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(100),
+                      borderRadius: BorderRadius.circular(GengaRadii.pill),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

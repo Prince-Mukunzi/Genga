@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/currency_sheet.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
@@ -620,7 +621,7 @@ class _Group extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: GengaColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(GengaRadii.xl),
         border: Border.all(color: GengaColors.border, width: 0.5),
       ),
       child: Column(children: children),
@@ -1075,7 +1076,7 @@ class _SpaceBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(GengaRadii.sheet),
         border: Border.all(color: color.withValues(alpha: 0.4), width: 0.8),
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -1089,7 +1090,7 @@ class _SpaceBanner extends StatelessWidget {
         ),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(GengaRadii.sheet),
         child: Stack(
           children: [
             Positioned(
@@ -1227,7 +1228,7 @@ class _BannerButton extends StatelessWidget {
         height: 44,
         decoration: BoxDecoration(
           color: GengaColors.fillMedium,
-          borderRadius: BorderRadius.circular(100),
+          borderRadius: BorderRadius.circular(GengaRadii.pill),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,

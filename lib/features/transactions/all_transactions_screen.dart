@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/features/transactions/widgets/transaction_filter_sheet.dart';
@@ -241,7 +242,7 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
             sliver: DecoratedSliver(
               decoration: BoxDecoration(
                 color: GengaColors.surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(GengaRadii.lg),
               ),
               sliver: SliverPadding(
                 padding: const EdgeInsets.symmetric(
@@ -273,7 +274,7 @@ class _AllTransactionsScreenState extends ConsumerState<AllTransactionsScreen> {
   ) {
     return ClipRRect(
       borderRadius: i == 0 && items.length == 1
-          ? BorderRadius.circular(12)
+          ? BorderRadius.circular(GengaRadii.sm)
           : i == 0
           ? const BorderRadius.vertical(top: Radius.circular(12))
           : i == items.length - 1
@@ -443,7 +444,7 @@ class _FilterBar extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: GengaColors.offWhite,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(GengaRadii.xl),
                       ),
                       child: Row(
                         children: [

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/constants/space_constants.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 
@@ -141,7 +142,7 @@ class _JoinSpaceContentState extends State<_JoinSpaceContent> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
                 color: widget.spaceColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(GengaRadii.xs),
               ),
               child: Text(
                 widget.typeLabel,

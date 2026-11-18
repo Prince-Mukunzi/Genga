@@ -67,7 +67,7 @@ class _CurrencySheetState extends ConsumerState<_CurrencySheet> {
               children: [
                 for (final r in shown)
                   SheetOption(
-                    leading: Text(r.flag, style: const TextStyle(fontSize: 20)),
+                    leading: Text(r.flag, style: GengaTypography.emoji),
                     label: r.code,
                     detail: r.name,
                     selected: r.code == current,

@@ -29,9 +29,9 @@ If you add a new shared widget, add it to this table.
 
 ## Theme tokens are mandatory
 
-- **Colors:** only `GengaColors.*` (`lib/app/theme/colors.dart`). No `Color(0x...)`, no `CupertinoColors.*`, no `Colors.*` in feature code. If a color is missing, add a named token to `GengaColors` first. Brand colors for banks/telcos live in `lib/shared/brands/account_brand.dart` and nowhere else.
+- **Colors:** only `GengaColors.*` (`lib/app/theme/colors.dart`). No `Color(0x...)`, no `CupertinoColors.*`, no `Colors.*` in feature code. If a color is missing, add a named token to `GengaColors` first. Brand colors for banks/telcos live in `lib/shared/brands/account_brand.dart` and nowhere else; illustration palettes (wallet leather, iOS replica) are named sections in `GengaColors`.
 - **Typography:** only `GengaTypography.*` (`lib/app/theme/typography.dart`). Never construct a raw `TextStyle(...)` or pass a literal `fontSize:` in feature code. `copyWith` is allowed for color and weight only. If you need a new size, add a named style.
-- **Radii and spacing:** use `GengaRadii` / `GengaSpacing` once they exist; never invent a new radius value for a one-off.
+- **Radii:** use `GengaRadii` (`lib/app/theme/radii.dart`) for corner radii. Never invent a new radius for a one-off; a few tiny radii on bars and logos (2-11) are the only literals left.
 - **Shapes:** buttons are full-pill (`GengaButton`). Do not hand-roll pill containers; reuse the shared chip or button.
 
 ## Motion

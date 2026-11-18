@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/constants/space_constants.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 
@@ -58,7 +59,7 @@ Future<void> showInviteSheet({
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: GengaColors.white,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(GengaRadii.xl),
             ),
             child: QrImageView(
               data: inviteLink,
@@ -81,7 +82,7 @@ Future<void> showInviteSheet({
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             decoration: BoxDecoration(
               color: GengaColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(GengaRadii.md),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,

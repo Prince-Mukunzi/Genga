@@ -132,10 +132,7 @@ class _DetailContent extends ConsumerWidget {
                 amount: txn.amount + txn.momoFee,
                 type: txn.type,
                 showSign: true,
-                style: GengaTypography.amountLarge.copyWith(
-                  fontSize: 48,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: GengaTypography.amountDetail,
               ),
             ),
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:flutter/services.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/features/transactions/calc_expression.dart';
@@ -205,7 +206,7 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
               height: 54,
               decoration: BoxDecoration(
                 color: _bgColor.value ?? GengaColors.transparent,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(GengaRadii.lg),
               ),
               child: child,
             );
@@ -219,7 +220,6 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
                 : Text(
                     widget.label,
                     style: GengaTypography.keypad.copyWith(
-                      fontSize: 30,
                       color: isCalcOperator(widget.label)
                           ? GengaColors.dynamicAccent(context)
                           : GengaColors.textPrimary,

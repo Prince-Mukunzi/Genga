@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/shared/animations/springs.dart';
@@ -68,14 +69,14 @@ class NavPill extends StatelessWidget {
 
     return RepaintBoundary(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(100),
+        borderRadius: BorderRadius.circular(GengaRadii.pill),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               color: GengaColors.surfaceElevated.withValues(alpha: 0.78),
-              borderRadius: BorderRadius.circular(100),
+              borderRadius: BorderRadius.circular(GengaRadii.pill),
               border: Border.all(color: GengaColors.borderLight, width: 0.5),
             ),
             child: GestureDetector(
@@ -105,7 +106,7 @@ class NavPill extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: GengaColors.offWhite,
-                          borderRadius: BorderRadius.circular(100),
+                          borderRadius: BorderRadius.circular(GengaRadii.pill),
                         ),
                       ),
                     ),

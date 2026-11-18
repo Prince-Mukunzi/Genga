@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:intl/intl.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
@@ -42,7 +43,7 @@ class AccountPill extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
         decoration: BoxDecoration(
           color: GengaColors.surface.withValues(alpha: 0.8),
-          borderRadius: BorderRadius.circular(100),
+          borderRadius: BorderRadius.circular(GengaRadii.pill),
           border: Border.all(color: GengaColors.borderLight, width: 0.5),
         ),
         child: Row(
@@ -52,14 +53,14 @@ class AccountPill extends StatelessWidget {
               width: 40,
               height: 28,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(GengaRadii.xs),
                 border: Border.all(
                   color: GengaColors.cardEdge(lightCard: brand.isLightCard),
                   width: 0.6,
                 ),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(GengaRadii.xs),
                 child: BrandBackground(
                   brand: brand,
                   child: Center(

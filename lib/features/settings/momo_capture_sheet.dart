@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -649,7 +650,7 @@ class _IosGroup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: GengaColors.iosCard,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(GengaRadii.sm),
       ),
       child: Column(
         children: [
@@ -930,7 +931,7 @@ class _ActionBlock extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: GengaColors.iosCard,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(GengaRadii.md),
       ),
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -991,7 +992,7 @@ class _NewShortcutReplica extends StatelessWidget {
                   margin: const EdgeInsets.only(right: 8),
                   decoration: BoxDecoration(
                     color: color.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(GengaRadii.md),
                   ),
                 ),
               ),
@@ -1017,7 +1018,7 @@ class _SearchActionReplica extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: GengaColors.iosCard,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(GengaRadii.sm),
           ),
           child: Row(
             children: [
@@ -1123,7 +1124,7 @@ class _SaveShortcutReplica extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
             color: GengaColors.iosCard,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(GengaRadii.md),
           ),
           child: Text(
             'Receive input from Nowhere',

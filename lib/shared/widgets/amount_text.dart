@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 import 'package:genga/app/theme/colors.dart';
+import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
 
 class AmountText extends StatelessWidget {
@@ -38,9 +39,7 @@ class AmountText extends StatelessWidget {
 
     return Text(
       text,
-      style:
-          (style ?? const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))
-              .copyWith(color: color),
+      style: (style ?? GengaTypography.amountSmall).copyWith(color: color),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter/services.dart';
@@ -135,7 +136,7 @@ class _ActivePill extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
           color: GengaColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(GengaRadii.xxl),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

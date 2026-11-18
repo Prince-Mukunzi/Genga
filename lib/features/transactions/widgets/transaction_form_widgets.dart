@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:intl/intl.dart';
@@ -79,7 +80,7 @@ class TransactionAccountRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
             decoration: BoxDecoration(
               color: GengaColors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(GengaRadii.xxl),
               border: Border.all(color: GengaColors.borderLight, width: 0.5),
             ),
             child: Row(
@@ -132,7 +133,7 @@ class TransactionAccountRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: GengaColors.surface,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(GengaRadii.xl),
               border: Border.all(color: GengaColors.borderLight, width: 0.5),
             ),
             child: Row(
@@ -140,7 +141,7 @@ class TransactionAccountRow extends StatelessWidget {
               children: [
                 Text(
                   currencyFlagForCode(displayCurrency),
-                  style: const TextStyle(fontSize: 14),
+                  style: GengaTypography.emojiSmall,
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -242,7 +243,7 @@ class TransactionChipButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: GengaColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(GengaRadii.xl),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -426,7 +427,7 @@ class TransactionCategoryChip extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: GengaColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(GengaRadii.xl),
         ),
         child: AnimatedSwitcher(
           duration: GengaSprings.quick,
@@ -491,7 +492,7 @@ class TransactionNoteField extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
         color: GengaColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(GengaRadii.xl),
       ),
       child: Row(
         children: [
@@ -571,7 +572,7 @@ class TransferAccountCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: GengaColors.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(GengaRadii.xl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -583,7 +584,7 @@ class TransferAccountCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(4, 4, 12, 4),
               decoration: BoxDecoration(
                 color: GengaColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(GengaRadii.xxl),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -598,10 +599,9 @@ class TransferAccountCard extends StatelessWidget {
                     child: Center(
                       child: Text(
                         initial,
-                        style: GengaTypography.caption1.copyWith(
+                        style: GengaTypography.subhead.copyWith(
                           color: GengaColors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 14,
                         ),
                       ),
                     ),
@@ -641,10 +641,7 @@ class TransferAccountCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     amountDisplay,
-                    style: TextStyle(
-                      fontSize: 42,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
+                    style: GengaTypography.amountCompact.copyWith(
                       color: dimAmount
                           ? GengaColors.textSecondary
                           : GengaColors.textPrimary,

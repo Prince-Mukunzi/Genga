@@ -288,10 +288,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                               Flexible(
                                 child: AnimatedAmount(
                                   displayText: formatAmountDisplay(_amountStr),
-                                  style: GengaTypography.amountLarge.copyWith(
-                                    fontSize: 76,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: GengaTypography.amountEntry,
                                 ),
                               ),
                               const SizedBox(width: 6),

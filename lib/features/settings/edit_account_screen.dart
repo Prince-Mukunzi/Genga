@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 
 import 'package:genga/shared/widgets/genga_button.dart';
@@ -140,7 +141,7 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
                   Container(
                     decoration: BoxDecoration(
                       color: GengaColors.surface,
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(GengaRadii.md),
                     ),
                     child: Column(
                       children: [
@@ -203,7 +204,7 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
                                 const Spacer(),
                                 Text(
                                   currencyFlag(_currency),
-                                  style: const TextStyle(fontSize: 14),
+                                  style: GengaTypography.emojiSmall,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
@@ -375,7 +376,7 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
                     ),
                     child: Row(
                       children: [
-                        Text(c.flag, style: const TextStyle(fontSize: 20)),
+                        Text(c.flag, style: GengaTypography.emoji),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(

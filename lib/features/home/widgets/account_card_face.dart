@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/colors.dart';
+import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/shared/brands/account_brand.dart';
 import 'package:genga/shared/icons/app_icon.dart';
@@ -38,7 +40,7 @@ class AccountCardFace extends StatelessWidget {
 
     final card = Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(GengaRadii.xxl),
         border: Border.all(
           color: GengaColors.cardEdge(lightCard: brand.isLightCard),
           width: 0.8,
@@ -52,7 +54,7 @@ class AccountCardFace extends StatelessWidget {
         ],
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(GengaRadii.xxl),
         child: BrandBackground(
           brand: brand,
           child: Stack(
@@ -89,11 +91,9 @@ class AccountCardFace extends StatelessWidget {
                                 padding: const EdgeInsets.only(top: 2),
                                 child: Text(
                                   brand.name,
-                                  style: TextStyle(
-                                    fontSize: 13,
+                                  style: GengaTypography.cardLabel.copyWith(
                                     fontWeight: FontWeight.w500,
                                     color: brand.onCardMuted,
-                                    decoration: TextDecoration.none,
                                   ),
                                 ),
                               ),
@@ -113,10 +113,8 @@ class AccountCardFace extends StatelessWidget {
                                     account.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 13,
+                                    style: GengaTypography.cardLabel.copyWith(
                                       color: brand.onCardMuted,
-                                      decoration: TextDecoration.none,
                                     ),
                                   ),
                                 const SizedBox(height: 2),
@@ -126,15 +124,8 @@ class AccountCardFace extends StatelessWidget {
                                   child: Text(
                                     balanceText,
                                     maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.w600,
-                                      letterSpacing: -0.3,
+                                    style: GengaTypography.amountCard.copyWith(
                                       color: brand.onCard,
-                                      decoration: TextDecoration.none,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
                                     ),
                                   ),
                                 ),
@@ -142,13 +133,8 @@ class AccountCardFace extends StatelessWidget {
                                   const SizedBox(height: 6),
                                   Text(
                                     'Spent $spentText this month',
-                                    style: TextStyle(
-                                      fontSize: 13,
+                                    style: GengaTypography.cardLabel.copyWith(
                                       color: brand.onCardMuted,
-                                      decoration: TextDecoration.none,
-                                      fontFeatures: const [
-                                        FontFeature.tabularFigures(),
-                                      ],
                                     ),
                                   ),
                                 ],
@@ -167,7 +153,9 @@ class AccountCardFace extends StatelessWidget {
                                 ),
                                 decoration: BoxDecoration(
                                   color: brand.onCard.withValues(alpha: 0.16),
-                                  borderRadius: BorderRadius.circular(100),
+                                  borderRadius: BorderRadius.circular(
+                                    GengaRadii.pill,
+                                  ),
                                   border: Border.all(
                                     color: brand.onCard.withValues(alpha: 0.25),
                                     width: 0.6,
@@ -184,12 +172,11 @@ class AccountCardFace extends StatelessWidget {
                                     const SizedBox(width: 6),
                                     Text(
                                       'Balance',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: brand.onCard,
-                                        decoration: TextDecoration.none,
-                                      ),
+                                      style: GengaTypography.cardCaption
+                                          .copyWith(
+                                            fontWeight: FontWeight.w600,
+                                            color: brand.onCard,
+                                          ),
                                     ),
                                   ],
                                 ),

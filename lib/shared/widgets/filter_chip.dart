@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/shared/animations/springs.dart';
@@ -82,7 +83,7 @@ class _GengaFilterChipState extends State<GengaFilterChip>
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
           decoration: BoxDecoration(
             color: GengaColors.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(GengaRadii.xl),
             border: Border.all(
               color: widget.isActive
                   ? accent.withValues(alpha: 0.4)
