@@ -8,12 +8,12 @@ import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/shared/animations/springs.dart';
+import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
-import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 
 const _tipPhone = '0793919844';
@@ -34,8 +34,9 @@ Future<void> showTipSheet(BuildContext context) {
         GengaColors.black,
         GengaColors.brandIndigoNight,
         GengaColors.brandIndigoDeep,
+        GengaColors.brandIndigo,
       ],
-      stops: [0, 0.48, 0.78, 1],
+      stops: [0, 0.42, 0.66, 0.86, 1],
     ),
     builder: (_) => const _TipSheet(),
   );
@@ -56,6 +57,7 @@ class _TipSheet extends ConsumerStatefulWidget {
 
 class _TipSheetState extends ConsumerState<_TipSheet> {
   final _custom = TextEditingController();
+  final _customFocus = FocusNode();
   int _selected = 1;
 
   @override
@@ -67,6 +69,7 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
   @override
   void dispose() {
     _custom.dispose();
+    _customFocus.dispose();
     super.dispose();
   }
 
@@ -106,7 +109,7 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
                     ),
                   ),
                   const Spacer(flex: 2),
-                  Text('\u2615\uFE0F', style: GengaTypography.emojiHero),
+                  const _CoffeeMark(),
                   const SizedBox(height: 20),
                   Text(
                     'Buy me a coffee',
@@ -131,32 +134,17 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
                   _tileRow([
                     _tile(2, presets, code),
                     _TipTile(
-                      title: 'Custom',
-                      caption: 'Any amount',
+                      title: _selected == _customIndex
+                          ? _customField(code, decimal: !isRwf)
+                          : Text('Custom', style: GengaTypography.amountTile),
+                      caption: _custom.text.isEmpty ? 'Any amount' : code,
                       selected: _selected == _customIndex,
-                      onTap: () => setState(() => _selected = _customIndex),
+                      onTap: () {
+                        setState(() => _selected = _customIndex);
+                        _customFocus.requestFocus();
+                      },
                     ),
                   ]),
-                  AnimatedSize(
-                    duration: GengaSprings.medium,
-                    curve: GengaSprings.standard,
-                    alignment: Alignment.topCenter,
-                    child: _selected == _customIndex
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 10),
-                            child: GengaTextField(
-                              controller: _custom,
-                              placeholder: 'Amount',
-                              prefixText: '$code ',
-                              autofocus: true,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                    decimal: true,
-                                  ),
-                            ),
-                          )
-                        : const SizedBox(width: double.infinity),
-                  ),
                   const SizedBox(height: 24),
                   GengaButton(
                     label: valid
@@ -189,6 +177,29 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
     );
   }
 
+  Widget _customField(String code, {required bool decimal}) {
+    // A bare field so the typed amount reads like the preset tiles' amounts.
+    return SizedBox(
+      width: 150,
+      child: CupertinoTextField(
+        controller: _custom,
+        focusNode: _customFocus,
+        autofocus: true,
+        textAlign: TextAlign.center,
+        keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+        keyboardAppearance: Brightness.dark,
+        decoration: null,
+        padding: EdgeInsets.zero,
+        cursorColor: GengaColors.offWhite,
+        style: GengaTypography.amountTile,
+        placeholder: '$code 0',
+        placeholderStyle: GengaTypography.amountTile.copyWith(
+          color: GengaColors.textTertiary,
+        ),
+      ),
+    );
+  }
+
   Widget _tileRow(List<Widget> tiles) {
     return SizedBox(
       height: 80,
@@ -205,7 +216,10 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
   Widget _tile(int i, List<double> presets, String code) {
     final n = _coffeeCounts[i];
     return _TipTile(
-      title: AmountText.format(presets[i], currency: code),
+      title: Text(
+        AmountText.format(presets[i], currency: code),
+        style: GengaTypography.amountTile,
+      ),
       caption: n == 1 ? '1 coffee' : '$n coffees',
       selected: _selected == i,
       onTap: () {
@@ -217,7 +231,7 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
 }
 
 class _TipTile extends StatelessWidget {
-  final String title;
+  final Widget title;
   final String caption;
   final bool selected;
   final VoidCallback onTap;
@@ -252,7 +266,7 @@ class _TipTile extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(title, style: GengaTypography.amountTile),
+                child: title,
               ),
             ),
             const SizedBox(height: 4),
@@ -266,6 +280,36 @@ class _TipTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _CoffeeMark extends StatelessWidget {
+  const _CoffeeMark();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 96,
+      height: 96,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(GengaRadii.xxl),
+        gradient: const LinearGradient(
+          begin: Alignment(-0.34, -0.94),
+          end: Alignment(0.34, 0.94),
+          colors: [
+            GengaColors.brandIndigo,
+            GengaColors.brandIndigoDeep,
+            GengaColors.brandIndigoNight,
+          ],
+        ),
+        boxShadow: const [
+          BoxShadow(color: GengaColors.brandGlow, blurRadius: 48),
+        ],
+      ),
+      child: const Center(
+        child: AppIcon(AppIcons.coffee, size: 50, color: GengaColors.iconMark),
       ),
     );
   }

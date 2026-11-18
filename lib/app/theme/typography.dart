@@ -162,8 +162,6 @@ abstract final class GengaTypography {
 
   static const TextStyle emojiSmall = TextStyle(fontSize: 14);
 
-  static const TextStyle emojiHero = TextStyle(fontSize: 76);
-
   static const TextStyle heroTitle = TextStyle(
     fontSize: 30,
     fontWeight: FontWeight.w800,
