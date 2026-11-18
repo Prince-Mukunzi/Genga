@@ -1,0 +1,74 @@
+# Genga
+
+Flutter (Cupertino-only) personal finance app. Riverpod for state, go_router for navigation, Drift (SQLite) for storage. Dark theme only.
+
+The global house rules in `~/.claude/CLAUDE.md` still apply. This file adds rules specific to this app.
+
+## Reuse before you create
+
+Before writing any new widget, search `lib/shared/` for an existing one. Only create a new widget when nothing fits, and if it will be used on more than one screen, put it in `lib/shared/widgets/`, not as a private `_Widget` inside a feature file.
+
+| Need | Use |
+| --- | --- |
+| Primary / secondary / destructive button | `GengaButton` (`.secondary`, `.danger`) |
+| Anything tappable | `Pressable` (never a bare `GestureDetector` for taps) |
+| Selectable chip or filter | `GengaFilterChip` |
+| Text input | `GengaTextField` |
+| Bottom sheet | `showGengaBottomSheet` + `SheetTitle` / `SheetOption` |
+| Action sheet / confirm dialog | `showGengaActionSheet` / `showGengaConfirm` |
+| Toast | `showGengaToast` |
+| Swipe to edit/delete a row | `SwipeDismiss` |
+| Transaction row | `TransactionTile` |
+| Amount display | `AmountText` / `AnimatedAmount` |
+| Category icon | `CategoryIcon` |
+| Icons | `AppIcon` + `AppIcons` (Hugeicons) |
+| Screen scaffold | `GengaScaffold` |
+| Entrance motion | `EntranceAnimation` |
+
+If you add a new shared widget, add it to this table.
+
+## Theme tokens are mandatory
+
+- **Colors:** only `GengaColors.*` (`lib/app/theme/colors.dart`). No `Color(0x...)`, no `CupertinoColors.*`, no `Colors.*` in feature code. If a color is missing, add a named token to `GengaColors` first. Brand colors for banks/telcos live in `lib/shared/brands/account_brand.dart` and nowhere else.
+- **Typography:** only `GengaTypography.*` (`lib/app/theme/typography.dart`). Never construct a raw `TextStyle(...)` or pass a literal `fontSize:` in feature code. `copyWith` is allowed for color and weight only. If you need a new size, add a named style.
+- **Radii and spacing:** use `GengaRadii` / `GengaSpacing` once they exist; never invent a new radius value for a one-off.
+- **Shapes:** buttons are full-pill (`GengaButton`). Do not hand-roll pill containers; reuse the shared chip or button.
+
+## Motion
+
+- All durations and curves come from `GengaSprings` (`lib/shared/animations/springs.dart`). No `Duration(milliseconds: ...)` literals or raw `Curves.*` in feature code.
+- Motion should feel fast and physical: press feedback under 100 ms, micro-interactions around 200 ms, screen transitions 300-350 ms. Nothing the user waits on should exceed 400 ms.
+- Animate only `transform` and `opacity` (`Transform`, `FadeTransition`, `ScaleTransition`, `SlideTransition`). Prefer `FadeTransition` over `Opacity`/`AnimatedOpacity` inside animations; it avoids a rebuild per frame.
+- Entrance staggers play once per screen, not every time a tab regains focus.
+- Respect reduced motion via `GengaMotion.reduced(context)`.
+
+## Startup
+
+- The splash is: logo 1 s, then name 0.5 s, then into the app (1.5 s total). Do not lengthen it.
+- Nothing slow runs before `runApp`. Services that are not needed for the first frame (notifications, timezone data, analytics, widget sync) initialize after the first frame.
+
+## Performance
+
+- Long or unbounded lists use `ListView.builder` / `SliverList.builder`, never a `Column` of every item or `ListView(children: [...])` over data.
+- Watch the narrowest provider you need; use `ref.watch(provider.select(...))` when only one field matters.
+- Aggregates (balances, monthly totals, analytics) are computed in SQL or in one shared derived provider, not by re-scanning every transaction per account per build.
+- Queries that filter or sort on a column need an index (via a Drift migration).
+- Use `MediaQuery.paddingOf` / `viewInsetsOf` / `sizeOf`, not `MediaQuery.of`, so widgets rebuild only on what they read.
+- `BackdropFilter` is expensive: one per screen at most, never inside a list item, and wrap animated regions in `RepaintBoundary`.
+- `const` constructors wherever possible.
+
+## Navigation
+
+- Navigate with go_router (`context.go` / `context.push`). Do not push raw `CupertinoPageRoute`s from feature code.
+
+## Design taste
+
+- Purposeful minimalism: cards, icons and grouping where they aid scanning, whitespace and type hierarchy instead of clutter.
+- No boxed containers or pill chips where plain rows work. No dead buttons.
+- The Home screen leather wallet stays as is unless asked.
+- Before a big layout change, show 2-3 mockups and let the owner pick.
+
+## Verifying UI
+
+- Run it in the iOS simulator and look at the screen before claiming a UI change works.
+- Never tap Save/Pay or contact rows during tests; they record real transactions.
