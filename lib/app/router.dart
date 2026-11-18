@@ -18,6 +18,7 @@ import 'package:genga/features/settings/settings_screen.dart';
 import 'package:genga/features/settings/space_settings_screen.dart';
 import 'package:genga/features/transactions/add_transaction_screen.dart';
 import 'package:genga/features/transactions/all_transactions_screen.dart';
+import 'package:genga/shared/animations/entrance_scope.dart';
 import 'package:genga/shared/animations/page_route_transitions.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -77,8 +78,10 @@ GoRouter _buildRouter(AnalyticsService analyticsService) => GoRouter(
       routes: [
         GoRoute(
           path: '/',
-          pageBuilder: (context, state) =>
-              tabFade(key: state.pageKey, child: const HomeScreen()),
+          pageBuilder: (context, state) => tabFade(
+            key: state.pageKey,
+            child: const EntranceScope(id: '/', child: HomeScreen()),
+          ),
         ),
         GoRoute(
           path: '/account/:id',
@@ -91,13 +94,23 @@ GoRouter _buildRouter(AnalyticsService analyticsService) => GoRouter(
         ),
         GoRoute(
           path: '/analytics',
-          pageBuilder: (context, state) =>
-              tabFade(key: state.pageKey, child: const AnalyticsScreen()),
+          pageBuilder: (context, state) => tabFade(
+            key: state.pageKey,
+            child: const EntranceScope(
+              id: '/analytics',
+              child: AnalyticsScreen(),
+            ),
+          ),
         ),
         GoRoute(
           path: '/settings',
-          pageBuilder: (context, state) =>
-              tabFade(key: state.pageKey, child: const SettingsScreen()),
+          pageBuilder: (context, state) => tabFade(
+            key: state.pageKey,
+            child: const EntranceScope(
+              id: '/settings',
+              child: SettingsScreen(),
+            ),
+          ),
         ),
       ],
     ),
