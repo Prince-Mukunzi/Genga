@@ -270,26 +270,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Flexible(
-                                child: AnimatedAmount(
-                                  displayText: formatAmountDisplay(_amountStr),
-                                  style: GengaTypography.amountEntry,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 14),
-                                child: Text(
-                                  currency,
-                                  style: GengaTypography.subhead,
-                                ),
-                              ),
-                            ],
+                          AnimatedAmount(
+                            displayText: formatAmountDisplay(_amountStr),
+                            style: GengaTypography.amountEntry,
                           ),
+                          Text(currency, style: GengaTypography.subhead),
                           AnimatedOpacity(
                             duration: GengaSprings.quick,
                             opacity: _amount > 0 ? 1 : 0,

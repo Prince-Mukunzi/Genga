@@ -177,26 +177,11 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Flexible(
-                              child: AnimatedAmount(
-                                displayText: formatAmountDisplay(_amountStr),
-                                style: GengaTypography.amountEntry,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 14),
-                              child: Text(
-                                'RWF',
-                                style: GengaTypography.subhead,
-                              ),
-                            ),
-                          ],
+                        AnimatedAmount(
+                          displayText: formatAmountDisplay(_amountStr),
+                          style: GengaTypography.amountEntry,
                         ),
+                        Text('RWF', style: GengaTypography.subhead),
                         if (!widget.isBill) ...[
                           const SizedBox(height: 10),
                           _budgetLine(),
