@@ -1,9 +1,9 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/category_row.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/features/settings/category_constants.dart';
 import 'package:genga/shared/widgets/genga_text_field.dart';
 
-import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,9 +11,7 @@ import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
-import 'package:genga/shared/widgets/category_icon.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
-import 'package:genga/shared/widgets/pressable.dart';
 
 Future<Category?> showCategoryPicker({
   required BuildContext context,
@@ -138,9 +136,9 @@ class _CategoryPickerContentState
             child: Column(
               children: [
                 for (var i = 0; i < grouped[group]!.length; i++) ...[
-                  _CategoryRow(
+                  CategoryRow(
                     category: grouped[group]![i],
-                    isSelected: grouped[group]![i].id == widget.selectedId,
+                    selected: grouped[group]![i].id == widget.selectedId,
                     onTap: () {
                       HapticFeedback.selectionClick();
                       Navigator.of(context).pop(grouped[group]![i]);
@@ -157,53 +155,6 @@ class _CategoryPickerContentState
           ),
         ],
       ],
-    );
-  }
-}
-
-class _CategoryRow extends StatelessWidget {
-  final Category category;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _CategoryRow({
-    required this.category,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      scale: 0.98,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            CategoryIcon(
-              iconKey: category.iconKey,
-              color: Color(category.color),
-              size: 32,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                category.name,
-                style: GengaTypography.body.copyWith(
-                  color: GengaColors.textPrimary,
-                ),
-              ),
-            ),
-            if (isSelected)
-              AppIcon(
-                AppIcons.checkmarkAlt,
-                color: GengaColors.dynamicAccent(context),
-                size: 20,
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

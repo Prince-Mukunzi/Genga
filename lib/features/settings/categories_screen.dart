@@ -1,3 +1,4 @@
+import 'package:genga/shared/widgets/category_row.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
@@ -18,7 +19,6 @@ import 'package:genga/core/database/database.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
-import 'package:genga/shared/widgets/category_icon.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/features/settings/edit_category_screen.dart';
 import 'package:genga/shared/widgets/pressable.dart';
@@ -128,7 +128,15 @@ class CategoriesScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   for (var i = 0; i < grouped[group]!.length; i++) ...[
-                    _CategoryRow(category: grouped[group]![i]),
+                    CategoryRow(
+                      category: grouped[group]![i],
+                      onTap: () => Navigator.of(context).push(
+                        CupertinoPageRoute(
+                          builder: (_) =>
+                              EditCategoryScreen(category: grouped[group]![i]),
+                        ),
+                      ),
+                    ),
                     if (i < grouped[group]!.length - 1)
                       Padding(
                         padding: const EdgeInsets.only(left: 56),
@@ -392,44 +400,6 @@ class CategoriesScreen extends ConsumerWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _CategoryRow extends StatelessWidget {
-  final Category category;
-  const _CategoryRow({required this.category});
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      scale: 0.98,
-      onTap: () => Navigator.of(context).push(
-        CupertinoPageRoute(
-          builder: (_) => EditCategoryScreen(category: category),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            CategoryIcon(
-              iconKey: category.iconKey,
-              color: Color(category.color),
-              size: 32,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                category.name,
-                style: GengaTypography.body.copyWith(
-                  color: GengaColors.textPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

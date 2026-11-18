@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/widgets/category_icon.dart';
 import 'package:genga/shared/widgets/figure_row.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -638,22 +639,10 @@ class _CategoryRow extends StatelessWidget {
       height: 60,
       child: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: category.color.withValues(alpha: 0.16),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: AppIcon(
-                category.iconKey != null
-                    ? AppIcons.resolve(category.iconKey!)
-                    : AppIcons.tag,
-                size: 16,
-                color: category.color,
-              ),
-            ),
+          CategoryIcon(
+            iconKey: category.iconKey ?? AppIcons.fallbackKey,
+            color: category.color,
+            size: 34,
           ),
           const SizedBox(width: 14),
           Expanded(
