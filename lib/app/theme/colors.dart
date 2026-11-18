@@ -94,8 +94,6 @@ abstract final class GengaColors {
   static const Color brandIndigoDeep = Color(0xFF3A34B8);
   static const Color brandIndigoNight = Color(0xFF1B1A5E);
   static const Color glassEdge = Color(0x8CFFFFFF);
-  static const Color brandGlow = Color(0x735B57E8);
-  static const Color iconMark = Color(0xFFEEFFF7);
 
   // ── Leather wallet pocket ──
   static const Color walletTop = Color(0xFF2B2B2F);

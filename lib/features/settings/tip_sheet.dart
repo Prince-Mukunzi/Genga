@@ -109,7 +109,11 @@ class _TipSheetState extends ConsumerState<_TipSheet> {
                     ),
                   ),
                   const Spacer(flex: 2),
-                  const _CoffeeMark(),
+                  const AppIcon(
+                    AppIcons.coffee,
+                    size: 72,
+                    color: GengaColors.offWhite,
+                  ),
                   const SizedBox(height: 20),
                   Text(
                     'Buy me a coffee',
@@ -280,36 +284,6 @@ class _TipTile extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _CoffeeMark extends StatelessWidget {
-  const _CoffeeMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 96,
-      height: 96,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(GengaRadii.xxl),
-        gradient: const LinearGradient(
-          begin: Alignment(-0.34, -0.94),
-          end: Alignment(0.34, 0.94),
-          colors: [
-            GengaColors.brandIndigo,
-            GengaColors.brandIndigoDeep,
-            GengaColors.brandIndigoNight,
-          ],
-        ),
-        boxShadow: const [
-          BoxShadow(color: GengaColors.brandGlow, blurRadius: 48),
-        ],
-      ),
-      child: const Center(
-        child: AppIcon(AppIcons.coffee, size: 50, color: GengaColors.iconMark),
       ),
     );
   }
