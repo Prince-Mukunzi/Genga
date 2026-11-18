@@ -237,7 +237,7 @@ class _EmptyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return DashedBox(
       radius: 24,
-      fill: const Color(0x08FFFFFF),
+      fill: GengaColors.fillFaint,
       child: SizedBox(
         width: double.infinity,
         child: Column(
@@ -248,7 +248,7 @@ class _EmptyCard extends StatelessWidget {
               height: 48,
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0x14FFFFFF),
+                color: GengaColors.fillSubtle,
               ),
               child: const Center(
                 child: AppIcon(
@@ -468,7 +468,7 @@ class _Section extends StatelessWidget {
                   onTap: () => onChoose(brands[i]),
                   child: Container(
                     height: 62,
-                    color: const Color(0x00000000),
+                    color: GengaColors.transparent,
                     child: Row(
                       children: [
                         _BrandTile(brand: brands[i]),
@@ -516,9 +516,7 @@ class _BrandTile extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: brand.isLightCard
-              ? const Color(0x1F000000)
-              : const Color(0x24FFFFFF),
+          color: GengaColors.cardEdge(lightCard: brand.isLightCard),
           width: 0.6,
         ),
       ),
@@ -566,9 +564,7 @@ class _DetailsForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,7 +652,7 @@ class _DetailsForm extends StatelessWidget {
                             activeTrackColor: GengaColors.offWhite,
                             thumbColor: primary
                                 ? GengaColors.onOffWhite
-                                : CupertinoColors.white,
+                                : GengaColors.white,
                             onChanged: (v) {
                               HapticFeedback.selectionClick();
                               onPrimary(v);

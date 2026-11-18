@@ -590,7 +590,9 @@ class _SearchOverlayState extends State<_SearchOverlay> {
               curve: GengaSprings.smooth,
               builder: (context, t, _) => BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 16 * t, sigmaY: 16 * t),
-                child: ColoredBox(color: Color.fromRGBO(12, 12, 14, 0.5 * t)),
+                child: ColoredBox(
+                  color: GengaColors.background.withValues(alpha: 0.5 * t),
+                ),
               ),
             ),
           ),
@@ -763,7 +765,7 @@ class _Summary extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: i == 6
                           ? GengaColors.offWhite
-                          : const Color(0xFF3A3A3F),
+                          : GengaColors.inactiveBar,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),

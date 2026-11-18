@@ -121,9 +121,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
     final categories = ref.watch(categoriesProvider).valueOrNull ?? const [];
 
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

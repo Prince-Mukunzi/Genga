@@ -54,9 +54,7 @@ class AccountPill extends StatelessWidget {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: brand.isLightCard
-                      ? const Color(0x1F000000)
-                      : const Color(0x24FFFFFF),
+                  color: GengaColors.cardEdge(lightCard: brand.isLightCard),
                   width: 0.6,
                 ),
               ),

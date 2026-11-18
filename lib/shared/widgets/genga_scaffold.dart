@@ -48,7 +48,7 @@ class GengaScaffold extends StatelessWidget {
                       radius: 1.0,
                       colors: [
                         (color ?? target).withValues(alpha: intensity),
-                        const Color(0x00000000),
+                        GengaColors.transparent,
                       ],
                     ),
                   ),
@@ -57,7 +57,7 @@ class GengaScaffold extends StatelessWidget {
             ),
           ),
           CupertinoPageScaffold(
-            backgroundColor: const Color(0x00000000),
+            backgroundColor: GengaColors.transparent,
             child: child,
           ),
         ],

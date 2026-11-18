@@ -52,7 +52,7 @@ class SheetOption extends StatelessWidget {
       child: Container(
         height: 56,
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        color: const Color(0x00000000),
+        color: GengaColors.transparent,
         child: Row(
           children: [
             if (leading != null) ...[leading!, const SizedBox(width: 14)],
@@ -77,7 +77,7 @@ class SheetOption extends StatelessWidget {
               height: 8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: selected ? accent : const Color(0x00000000),
+                color: selected ? accent : GengaColors.transparent,
               ),
             ),
           ],

@@ -1,6 +1,7 @@
 import 'dart:ui' show PathMetric;
 
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/colors.dart';
 
 class DashedBox extends StatelessWidget {
   final Widget child;
@@ -12,7 +13,7 @@ class DashedBox extends StatelessWidget {
     super.key,
     required this.child,
     this.radius = 22,
-    this.color = const Color(0x40EDEAE4),
+    this.color = GengaColors.faintOffWhite,
     this.fill,
   });
 

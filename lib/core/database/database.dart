@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:flutter/cupertino.dart' hide Column, Table;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -145,7 +144,7 @@ class AppDatabase extends _$AppDatabase {
     final spaceId = await into(spaces).insert(
       SpacesCompanion.insert(
         name: 'Personal',
-        color: const Color(0xFF6366F1).toARGB32(),
+        color: GengaColors.tintIndigo.toARGB32(),
         iconKey: 'person_fill',
         isActive: const Value(true),
         type: const Value('personal'),
@@ -349,7 +348,7 @@ class AppDatabase extends _$AppDatabase {
       AccountsCompanion.insert(
         name: 'Cash',
         iconKey: 'money_dollar',
-        color: const Color(0xFF3478F6).toARGB32(),
+        color: GengaColors.tintBlue.toARGB32(),
         accountType: const Value('cash'),
         isPrimary: const Value(true),
         spaceId: Value(spaceId),
@@ -386,7 +385,7 @@ class AppDatabase extends _$AppDatabase {
       AccountsCompanion.insert(
         name: 'Cash',
         iconKey: 'money_dollar',
-        color: const Color(0xFF3478F6).toARGB32(),
+        color: GengaColors.tintBlue.toARGB32(),
         accountType: const Value('cash'),
         isPrimary: const Value(true),
         spaceId: Value(spaceId),
@@ -430,7 +429,7 @@ class AppDatabase extends _$AppDatabase {
         AccountsCompanion.insert(
           name: 'Cash',
           iconKey: 'money_dollar',
-          color: const Color(0xFF3478F6).toARGB32(),
+          color: GengaColors.tintBlue.toARGB32(),
           accountType: const Value('cash'),
           isPrimary: const Value(true),
           spaceId: Value(spaceId),

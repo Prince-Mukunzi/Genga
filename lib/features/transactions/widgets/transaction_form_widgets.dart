@@ -68,7 +68,7 @@ class TransactionAccountRow extends StatelessWidget {
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'C';
     final color = account != null
         ? Color(account!.color)
-        : const Color(0xFF3478F6);
+        : GengaColors.tintBlue;
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -96,7 +96,7 @@ class TransactionAccountRow extends StatelessWidget {
                     child: Text(
                       initial,
                       style: GengaTypography.caption1.copyWith(
-                        color: CupertinoColors.white,
+                        color: GengaColors.white,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -599,7 +599,7 @@ class TransferAccountCard extends StatelessWidget {
                       child: Text(
                         initial,
                         style: GengaTypography.caption1.copyWith(
-                          color: CupertinoColors.white,
+                          color: GengaColors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),

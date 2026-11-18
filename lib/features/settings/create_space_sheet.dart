@@ -77,7 +77,7 @@ Future<void> _show(BuildContext context, WidgetRef ref) {
                             decoration: BoxDecoration(
                               color: selectedType == type
                                   ? GengaColors.offWhite
-                                  : const Color(0x00000000),
+                                  : GengaColors.transparent,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Center(

@@ -464,12 +464,14 @@ class _PayScreenState extends ConsumerState<PayScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFCC00)
-                                .withValues(alpha: 0.1),
+                            color: GengaColors.tintYellow.withValues(
+                              alpha: 0.1,
+                            ),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: const Color(0xFFFFCC00)
-                                  .withValues(alpha: 0.3),
+                              color: GengaColors.tintYellow.withValues(
+                                alpha: 0.3,
+                              ),
                               width: 0.5,
                             ),
                           ),

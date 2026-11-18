@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 gradient: RadialGradient(
                   center: Alignment(-0.7, -0.75),
                   radius: 1.15,
-                  colors: [Color(0x558C93A6), Color(0x00000000)],
+                  colors: [GengaColors.splashGlow, GengaColors.transparent],
                 ),
               ),
             ),

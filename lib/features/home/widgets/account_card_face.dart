@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/colors.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/shared/brands/account_brand.dart';
 import 'package:genga/shared/icons/app_icon.dart';
@@ -33,22 +34,18 @@ class AccountCardFace extends StatelessWidget {
   Widget build(BuildContext context) {
     final brand = brandFor(account.accountType);
 
-    final sheen = brand.isLightCard
-        ? const Color(0x66FFFFFF)
-        : const Color(0x33FFFFFF);
+    final sheen = GengaColors.cardSheen(lightCard: brand.isLightCard);
 
     final card = Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: brand.isLightCard
-              ? const Color(0x1F000000)
-              : const Color(0x24FFFFFF),
+          color: GengaColors.cardEdge(lightCard: brand.isLightCard),
           width: 0.8,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x59000000),
+            color: GengaColors.shadow,
             blurRadius: 14,
             offset: Offset(0, -3),
           ),
@@ -66,7 +63,7 @@ class AccountCardFace extends StatelessWidget {
                     gradient: RadialGradient(
                       center: const Alignment(-0.9, -1.1),
                       radius: 1.1,
-                      colors: [sheen, const Color(0x00FFFFFF)],
+                      colors: [sheen, GengaColors.clearWhite],
                     ),
                   ),
                 ),

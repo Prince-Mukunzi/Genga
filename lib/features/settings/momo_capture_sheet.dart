@@ -13,10 +13,6 @@ import 'package:genga/shared/widgets/genga_toast.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 
-const _blue = CupertinoColors.systemBlue;
-const _iosCard = Color(0xFF1C1C1E);
-const _iosLine = Color(0xFF2C2C2E);
-
 const _ease = Curves.easeInOutCubic;
 const _glide = Duration(milliseconds: 400);
 
@@ -242,12 +238,14 @@ class _Milestone extends StatelessWidget {
                   children: [
                     Text(
                       action!,
-                      style: GengaTypography.body.copyWith(color: _blue),
+                      style: GengaTypography.body.copyWith(
+                        color: GengaColors.iosBlue,
+                      ),
                     ),
                     const AppIcon(
                       AppIcons.chevronRight,
                       size: 16,
-                      color: _blue,
+                      color: GengaColors.iosBlue,
                     ),
                   ],
                 ),
@@ -277,7 +275,7 @@ class _StatusDot extends StatelessWidget {
       height: 26,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: done ? GengaColors.income : const Color(0x00000000),
+        color: done ? GengaColors.income : GengaColors.transparent,
         border: Border.all(
           color: done ? GengaColors.income : GengaColors.textTertiary,
           width: 1.5,
@@ -532,7 +530,10 @@ class _StepBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = GengaTypography.subhead.copyWith(height: 1.4);
-    final label = base.copyWith(color: _blue, fontWeight: FontWeight.w600);
+    final label = base.copyWith(
+      color: GengaColors.iosBlue,
+      fontWeight: FontWeight.w600,
+    );
     final spans = <InlineSpan>[];
     var cursor = 0;
 
@@ -582,7 +583,11 @@ class _CopyWord extends StatelessWidget {
         children: [
           Text(text, style: style),
           const SizedBox(width: 3),
-          const AppIcon(AppIcons.docOnClipboard, size: 14, color: _blue),
+          const AppIcon(
+            AppIcons.docOnClipboard,
+            size: 14,
+            color: GengaColors.iosBlue,
+          ),
         ],
       ),
     );
@@ -602,7 +607,7 @@ class _Replica extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF000000),
+        color: GengaColors.black,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: GengaColors.borderLight),
       ),
@@ -625,9 +630,9 @@ class _Ring extends StatelessWidget {
     if (!on) return child;
     return Container(
       decoration: BoxDecoration(
-        color: _blue.withValues(alpha: 0.14),
+        color: GengaColors.iosBlue.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: _blue, width: 1.5),
+        border: Border.all(color: GengaColors.iosBlue, width: 1.5),
       ),
       child: child,
     );
@@ -643,7 +648,7 @@ class _IosGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: _iosCard,
+        color: GengaColors.iosCard,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -654,7 +659,7 @@ class _IosGroup extends StatelessWidget {
                 padding: EdgeInsets.only(left: 14),
                 child: SizedBox(
                   height: 0.5,
-                  child: ColoredBox(color: _iosLine),
+                  child: ColoredBox(color: GengaColors.iosLine),
                 ),
               ),
             rows[i],
@@ -760,11 +765,15 @@ class _AutomationTabReplica extends StatelessWidget {
           trailing: _Ring(
             child: const Padding(
               padding: EdgeInsets.all(6),
-              child: AppIcon(AppIcons.add, size: 20, color: _blue),
+              child: AppIcon(
+                AppIcons.add,
+                size: 20,
+                color: GengaColors.iosBlue,
+              ),
             ),
           ),
         ),
-        _IosGroup([_IosRow('New Automation', labelColor: _blue)]),
+        _IosGroup([_IosRow('New Automation', labelColor: GengaColors.iosBlue)]),
         const SizedBox(height: 34),
         const _IosTabBar(selected: 'Automation'),
       ],
@@ -804,7 +813,7 @@ class _MessageTriggerReplica extends StatelessWidget {
           trailing: Text(
             'Next',
             style: GengaTypography.subhead.copyWith(
-              color: _blue,
+              color: GengaColors.iosBlue,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -819,7 +828,11 @@ class _MessageTriggerReplica extends StatelessWidget {
           _IosRow(
             'Run Immediately',
             ringed: true,
-            leading: AppIcon(AppIcons.checkmark, size: 16, color: _blue),
+            leading: AppIcon(
+              AppIcons.checkmark,
+              size: 16,
+              color: GengaColors.iosBlue,
+            ),
           ),
         ]),
       ],
@@ -835,7 +848,9 @@ class _PickShortcutReplica extends StatelessWidget {
     return _Replica(
       children: [
         const _IosHeader('When I get a message containing RWF'),
-        const _IosGroup([_IosRow('Create New Shortcut', labelColor: _blue)]),
+        const _IosGroup([
+          _IosRow('Create New Shortcut', labelColor: GengaColors.iosBlue),
+        ]),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 14, 0, 6),
           child: Text(
@@ -873,7 +888,9 @@ class _IosTabBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Text(
                 name,
-                style: name == selected ? tab.copyWith(color: _blue) : tab,
+                style: name == selected
+                    ? tab.copyWith(color: GengaColors.iosBlue)
+                    : tab,
               ),
             ),
           ),
@@ -912,7 +929,7 @@ class _ActionBlock extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: _iosCard,
+        color: GengaColors.iosCard,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Wrap(
@@ -928,7 +945,10 @@ class _ActionBlock extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Text(
                 value,
-                style: text.copyWith(color: _blue, fontWeight: FontWeight.w600),
+                style: text.copyWith(
+                  color: GengaColors.iosBlue,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -951,13 +971,20 @@ class _NewShortcutReplica extends StatelessWidget {
           trailing: _Ring(
             child: const Padding(
               padding: EdgeInsets.all(6),
-              child: AppIcon(AppIcons.add, size: 20, color: _blue),
+              child: AppIcon(
+                AppIcons.add,
+                size: 20,
+                color: GengaColors.iosBlue,
+              ),
             ),
           ),
         ),
         Row(
           children: [
-            for (final color in const [Color(0xFF5E5CE6), Color(0xFFFF9F0A)])
+            for (final color in const [
+              GengaColors.iosIndigo,
+              GengaColors.warning,
+            ])
               Expanded(
                 child: Container(
                   height: 64,
@@ -989,7 +1016,7 @@ class _SearchActionReplica extends StatelessWidget {
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: _iosCard,
+            color: GengaColors.iosCard,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -1042,14 +1069,18 @@ class _ShortcutInputReplica extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 child: Text(
                   'Select Variable',
-                  style: GengaTypography.subhead.copyWith(color: _blue),
+                  style: GengaTypography.subhead.copyWith(
+                    color: GengaColors.iosBlue,
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: 14),
             Text(
               'Ask Each Time',
-              style: GengaTypography.subhead.copyWith(color: _blue),
+              style: GengaTypography.subhead.copyWith(
+                color: GengaColors.iosBlue,
+              ),
             ),
           ],
         ),
@@ -1079,7 +1110,7 @@ class _SaveShortcutReplica extends StatelessWidget {
               child: Text(
                 'Done',
                 style: GengaTypography.subhead.copyWith(
-                  color: _blue,
+                  color: GengaColors.iosBlue,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1091,7 +1122,7 @@ class _SaveShortcutReplica extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
           margin: const EdgeInsets.only(bottom: 8),
           decoration: BoxDecoration(
-            color: _iosCard,
+            color: GengaColors.iosCard,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Text(

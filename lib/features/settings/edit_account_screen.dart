@@ -290,7 +290,7 @@ class _EditAccountScreenState extends ConsumerState<EditAccountScreen> {
                                 activeTrackColor: GengaColors.offWhite,
                                 thumbColor: _isPrimary
                                     ? GengaColors.onOffWhite
-                                    : CupertinoColors.white,
+                                    : GengaColors.white,
                                 onChanged: (v) =>
                                     setState(() => _isPrimary = v),
                               ),

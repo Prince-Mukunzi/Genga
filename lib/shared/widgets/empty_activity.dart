@@ -41,7 +41,7 @@ class _GhostRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const fill = Color(0x14FFFFFF);
+    const fill = GengaColors.fillSubtle;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(

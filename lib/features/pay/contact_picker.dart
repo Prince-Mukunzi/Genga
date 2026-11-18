@@ -167,9 +167,7 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Column(
         children: [
           const Align(
@@ -287,7 +285,7 @@ class _ContactPickerContentState extends State<_ContactPickerContent> {
               child: Container(
                 height: 56,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
-                color: const Color(0x00000000),
+                color: GengaColors.transparent,
                 child: Row(
                   children: [
                     Expanded(
@@ -332,7 +330,7 @@ class _TypedRow extends StatelessWidget {
       child: Container(
         height: 64,
         padding: const EdgeInsets.symmetric(horizontal: 24),
-        color: const Color(0x00000000),
+        color: GengaColors.transparent,
         child: Row(
           children: [
             Container(

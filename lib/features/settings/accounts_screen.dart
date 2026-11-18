@@ -191,7 +191,7 @@ class _AddCard extends StatelessWidget {
       onTap: onTap,
       child: DashedBox(
         radius: 24,
-        fill: const Color(0x08FFFFFF),
+        fill: GengaColors.fillFaint,
         child: SizedBox(
           width: double.infinity,
           height: double.infinity,

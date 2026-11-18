@@ -165,7 +165,7 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
       duration: const Duration(milliseconds: 200),
     );
     _bgColor = ColorTween(
-      begin: const Color(0x00000000),
+      begin: GengaColors.transparent,
       end: GengaColors.surfaceElevated,
     ).animate(CurvedAnimation(parent: _flashController, curve: Curves.easeOut));
   }
@@ -204,7 +204,7 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
             return Container(
               height: 54,
               decoration: BoxDecoration(
-                color: _bgColor.value ?? const Color(0x00000000),
+                color: _bgColor.value ?? GengaColors.transparent,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: child,

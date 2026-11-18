@@ -57,9 +57,9 @@ class GengaButton extends StatelessWidget {
         GengaColors.borderLight,
       ),
       GengaButtonStyle.danger => (
-        const Color(0x1AFF453A),
+        GengaColors.destructiveFill,
         GengaColors.destructive,
-        const Color(0x4DFF453A),
+        GengaColors.destructiveBorder,
       ),
     };
 

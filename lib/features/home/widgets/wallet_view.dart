@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/colors.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/core/database/database.dart';
@@ -125,9 +126,7 @@ class _WalletViewState extends ConsumerState<WalletView>
       ...oldWidget.accounts.where((a) => a.id == oldWidget.selectedId),
       ...oldWidget.accounts.where((a) => a.id != oldWidget.selectedId),
     ];
-    _fromDepth = {
-      for (var i = 0; i < oldOrder.length; i++) oldOrder[i].id: i,
-    };
+    _fromDepth = {for (var i = 0; i < oldOrder.length; i++) oldOrder[i].id: i};
     _from = Map.of(_lastPoses);
     _incoming = widget.selectedId;
     _outgoing = oldWidget.selectedId;
@@ -226,7 +225,11 @@ class _WalletViewState extends ConsumerState<WalletView>
       }
       final v = (t - _kHandoff) / (1 - _kHandoff);
       return _CardPose(
-        top: ui.lerpDouble(_kApexTop, target.top, GengaSprings.smooth.transform(v))!,
+        top: ui.lerpDouble(
+          _kApexTop,
+          target.top,
+          GengaSprings.smooth.transform(v),
+        )!,
         inset: 14,
         scale: ui.lerpDouble(1.04, 1, Curves.easeOutCubic.transform(v))!,
         turn: ui.lerpDouble(-0.035, 0, Curves.easeOutBack.transform(v))!,
@@ -387,10 +390,8 @@ class _WalletViewState extends ConsumerState<WalletView>
       duration: const Duration(milliseconds: 320),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
-      layoutBuilder: (current, previous) => Stack(
-        fit: StackFit.expand,
-        children: [...previous, ?current],
-      ),
+      layoutBuilder: (current, previous) =>
+          Stack(fit: StackFit.expand, children: [...previous, ?current]),
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: animation,
         child: SlideTransition(
@@ -478,7 +479,7 @@ class _PocketContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const muted = Color(0xB3EDEAE4);
+    const muted = GengaColors.mutedOffWhite;
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 40, 20, 18),
       child: Row(
@@ -513,7 +514,7 @@ class _PocketContent extends StatelessWidget {
                         fontSize: 32,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
-                        color: Color(0xFFEDEAE4),
+                        color: GengaColors.offWhite,
                         decoration: TextDecoration.none,
                         fontFeatures: [FontFeature.tabularFigures()],
                       ),
@@ -583,13 +584,13 @@ class _PocketPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final path = walletPocketPath(size);
 
-    canvas.drawShadow(path, const Color(0xFF000000), 10, true);
+    canvas.drawShadow(path, GengaColors.black, 10, true);
 
     final fill = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF2B2B2F), Color(0xFF18181B)],
+        colors: [GengaColors.walletTop, GengaColors.walletBottom],
       ).createShader(Offset.zero & size);
     canvas.drawPath(path, fill);
 
@@ -597,7 +598,7 @@ class _PocketPainter extends CustomPainter {
       ..shader = const RadialGradient(
         center: Alignment(-0.6, -1.0),
         radius: 1.0,
-        colors: [Color(0x1FFFFFFF), Color(0x00FFFFFF)],
+        colors: [GengaColors.walletSheen, GengaColors.clearWhite],
       ).createShader(Offset.zero & size);
     canvas.drawPath(path, sheen);
 
@@ -606,14 +607,14 @@ class _PocketPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.8
-        ..color = const Color(0x24FFFFFF),
+        ..color = GengaColors.walletEdge,
     );
 
     final stitch = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0x4DEDEAE4);
+      ..color = GengaColors.walletStitch;
     final inner = walletPocketPath(size, inset: 10);
     for (final metric in inner.computeMetrics()) {
       var d = 0.0;
@@ -626,14 +627,14 @@ class _PocketPainter extends CustomPainter {
 
     for (final dx in [22.0, size.width - 22.0]) {
       final c = Offset(dx, 22);
-      canvas.drawCircle(c, 4.2, Paint()..color = const Color(0xFF0E0E10));
+      canvas.drawCircle(c, 4.2, Paint()..color = GengaColors.walletRivetHole);
       canvas.drawCircle(
         c,
         3.4,
         Paint()
           ..shader = ui.Gradient.radial(c.translate(-1, -1), 4, const [
-            Color(0xFF8A8A90),
-            Color(0xFF3A3A3F),
+            GengaColors.walletRivetLight,
+            GengaColors.walletRivetDark,
           ]),
       );
     }

@@ -264,8 +264,3 @@ class _AccountStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AddAccountFlow(onDone: onDone);
 }
-
-/// Needed for color.transparent since cupertino doesn't expose Colors.
-class Colors {
-  static const Color transparent = Color(0x00000000);
-}

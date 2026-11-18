@@ -57,7 +57,7 @@ Future<void> showInviteSheet({
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: CupertinoColors.white,
+              color: GengaColors.white,
               borderRadius: BorderRadius.circular(20),
             ),
             child: QrImageView(
@@ -70,7 +70,7 @@ Future<void> showInviteSheet({
               ),
               dataModuleStyle: const QrDataModuleStyle(
                 dataModuleShape: QrDataModuleShape.circle,
-                color: Color(0xFF1A1A2E),
+                color: GengaColors.qrInk,
               ),
             ),
           ),

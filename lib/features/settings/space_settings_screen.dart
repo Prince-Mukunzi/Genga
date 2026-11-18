@@ -188,15 +188,13 @@ class _SpaceSettingsScreenState extends ConsumerState<SpaceSettingsScreen> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: CupertinoColors.systemOrange.withValues(
-                              alpha: 0.2,
-                            ),
+                            color: GengaColors.warning.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '${pendingMembers.length}',
                             style: GengaTypography.caption1.copyWith(
-                              color: CupertinoColors.systemOrange,
+                              color: GengaColors.warning,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -559,14 +557,14 @@ class _PendingMemberRow extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: CupertinoColors.systemOrange.withValues(alpha: 0.15),
+              color: GengaColors.warning.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
             child: Center(
               child: Text(
                 initial,
                 style: GengaTypography.callout.copyWith(
-                  color: CupertinoColors.systemOrange,
+                  color: GengaColors.warning,
                   fontWeight: FontWeight.w700,
                 ),
               ),

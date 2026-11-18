@@ -26,7 +26,7 @@ Future<void> showMorphCard({
       opaque: false,
       barrierDismissible: true,
       barrierLabel: 'Dismiss',
-      barrierColor: const Color(0x4D000000),
+      barrierColor: GengaColors.scrimSoft,
       transitionDuration: const Duration(milliseconds: 420),
       reverseTransitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (ctx, animation, _) {

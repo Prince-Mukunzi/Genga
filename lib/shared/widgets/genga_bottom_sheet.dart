@@ -9,7 +9,7 @@ Future<T?> showGengaBottomSheet<T>({
 }) {
   return showCupertinoModalPopup<T>(
     context: context,
-    barrierColor: const Color(0x99000000),
+    barrierColor: GengaColors.scrim,
     builder: (ctx) => _SheetWrapper(
       maxHeightFraction: maxHeightFraction,
       child: builder(ctx),

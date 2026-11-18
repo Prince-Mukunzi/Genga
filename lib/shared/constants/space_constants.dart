@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/app/theme/colors.dart';
 
-const Color kSpaceColor = Color(0xFFEDEAE4);
+const Color kSpaceColor = GengaColors.offWhite;
 
 const Map<String, List<String>> kSpaceIconsByType = {
   'personal': [

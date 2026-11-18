@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:genga/app/theme/colors.dart';
 import 'package:genga/core/database/database.dart';
 
 import 'package:genga/shared/constants/space_constants.dart';
@@ -18,7 +19,7 @@ final activeSpaceProvider = StreamProvider<Space?>((ref) {
 final spaceColorProvider = Provider<Color>((ref) {
   final space = ref.watch(activeSpaceProvider).valueOrNull;
   if (space != null) return kSpaceColor;
-  return const Color(0xFF6366F1);
+  return GengaColors.tintIndigo;
 });
 
 final spaceMembersProvider = StreamProvider.family<List<SpaceMember>, int>((

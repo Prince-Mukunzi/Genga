@@ -52,7 +52,7 @@ class DetailsCard extends StatelessWidget {
             onTap: onAccount,
             child: Container(
               height: 64,
-              color: const Color(0x00000000),
+              color: GengaColors.transparent,
               child: Row(
                 children: [
                   Container(
@@ -61,9 +61,9 @@ class DetailsCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(9),
                       border: Border.all(
-                        color: brand.isLightCard
-                            ? const Color(0x1F000000)
-                            : const Color(0x24FFFFFF),
+                        color: GengaColors.cardEdge(
+                          lightCard: brand.isLightCard,
+                        ),
                         width: 0.6,
                       ),
                     ),
@@ -150,7 +150,7 @@ class DetailsCard extends StatelessWidget {
                   activeTrackColor: GengaColors.offWhite,
                   thumbColor: calcOn
                       ? GengaColors.onOffWhite
-                      : CupertinoColors.white,
+                      : GengaColors.white,
                   onChanged: (v) {
                     HapticFeedback.selectionClick();
                     onCalc(v);
@@ -166,7 +166,7 @@ class DetailsCard extends StatelessWidget {
               onTap: onDelete,
               child: Container(
                 height: 52,
-                color: const Color(0x00000000),
+                color: GengaColors.transparent,
                 child: Row(
                   children: [
                     const AppIcon(
@@ -220,7 +220,7 @@ class _Row extends StatelessWidget {
       onTap: onTap,
       child: Container(
         height: 52,
-        color: const Color(0x00000000),
+        color: GengaColors.transparent,
         child: Row(
           children: [
             AppIcon(icon, size: 18, color: GengaColors.textSecondary),

@@ -98,21 +98,21 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 _IconRow(
                   icon: AppIcons.building2Fill,
-                  color: const Color(0xFF3478F6),
+                  color: GengaColors.tintBlue,
                   label: 'Accounts',
                   value: '$accountCount',
                   onTap: () => context.push('/accounts'),
                 ),
                 _IconRow(
                   icon: AppIcons.squareGrid2x2,
-                  color: const Color(0xFF8E8E93),
+                  color: GengaColors.tintGray,
                   label: 'Categories',
                   value: '$catCount',
                   onTap: () => context.push('/categories'),
                 ),
                 _IconRow(
                   icon: AppIcons.arrow2Circlepath,
-                  color: const Color(0xFFFF9F0A),
+                  color: GengaColors.warning,
                   label: 'Recurring',
                   isLast: true,
                   onTap: () => context.push('/recurring'),
@@ -131,7 +131,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 _IconRow(
                   icon: AppIcons.boltFill,
-                  color: const Color(0xFFFFCC00),
+                  color: GengaColors.tintYellow,
                   label: 'Auto-capture MoMo',
                   isLast: true,
                   onTap: () => showMomoCaptureSheet(context),
@@ -147,7 +147,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 _IconRow(
                   icon: AppIcons.trash,
-                  color: const Color(0xFFFF453A),
+                  color: GengaColors.destructive,
                   label: 'Delete all data',
                   isLast: true,
                   onTap: () => _confirmEraseAll(context, ref),
@@ -163,13 +163,13 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 _IconRow(
                   icon: AppIcons.sparkles,
-                  color: const Color(0xFF8E8E93),
+                  color: GengaColors.tintGray,
                   label: "What's new",
                   onTap: () => _showWhatsNew(context),
                 ),
                 _IconRow(
                   icon: AppIcons.sent,
-                  color: const Color(0xFF8E8E93),
+                  color: GengaColors.tintGray,
                   label: 'Share Genga',
                   onTap: () => Share.share(
                     'Genga helps you track your money across MoMo, banks and cash, all on your phone.',
@@ -177,7 +177,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 _IconRow(
                   icon: AppIcons.shieldFill,
-                  color: const Color(0xFF8E8E93),
+                  color: GengaColors.tintGray,
                   label: 'Help and privacy',
                   onTap: () => _showInfo(
                     context,
@@ -192,13 +192,13 @@ class SettingsScreen extends ConsumerWidget {
                 ),
                 _IconRow(
                   icon: AppIcons.coffee,
-                  color: _coffeeColor,
+                  color: GengaColors.coffee,
                   label: 'Tip the developer',
                   onTap: _openTip,
                 ),
                 _IconRow(
                   icon: AppIcons.personFill,
-                  color: const Color(0xFF8E8E93),
+                  color: GengaColors.tintGray,
                   label: 'About the developer',
                   isLast: true,
                   onTap: () => _showDeveloper(context),
@@ -268,7 +268,7 @@ class SettingsScreen extends ConsumerWidget {
               shaderCallback: (rect) => const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                colors: [GengaColors.white, GengaColors.clearWhite],
                 stops: [0.82, 1],
               ).createShader(rect),
               child: Image.asset(
@@ -689,7 +689,7 @@ class _IconRow extends StatelessWidget {
           onTap: onTap,
           child: Container(
             height: 52,
-            color: const Color(0x00000000),
+            color: GengaColors.transparent,
             child: Row(
               children: [
                 _IconChip(icon: icon, color: color),
@@ -777,9 +777,7 @@ class _IconSwitchRow extends StatelessWidget {
               CupertinoSwitch(
                 value: value,
                 activeTrackColor: GengaColors.offWhite,
-                thumbColor: value
-                    ? GengaColors.onOffWhite
-                    : CupertinoColors.white,
+                thumbColor: value ? GengaColors.onOffWhite : GengaColors.white,
                 onChanged: (v) {
                   HapticFeedback.selectionClick();
                   onChanged(v);
@@ -852,9 +850,7 @@ class _SubSwitchRow extends StatelessWidget {
               CupertinoSwitch(
                 value: value,
                 activeTrackColor: GengaColors.offWhite,
-                thumbColor: value
-                    ? GengaColors.onOffWhite
-                    : CupertinoColors.white,
+                thumbColor: value ? GengaColors.onOffWhite : GengaColors.white,
                 onChanged: (v) {
                   HapticFeedback.selectionClick();
                   onChanged(v);
@@ -982,14 +978,14 @@ class _PreferencesGroupState extends ConsumerState<_PreferencesGroup>
       children: [
         _IconRow(
           icon: AppIcons.moneyDollarCircleFill,
-          color: const Color(0xFF8E8E93),
+          color: GengaColors.tintGray,
           label: 'Currency',
           value: prefs.currency,
           onTap: () => showCurrencySheet(context, ref),
         ),
         _IconSwitchRow(
           icon: AppIcons.bellFill,
-          color: const Color(0xFFFF375F),
+          color: GengaColors.tintPink,
           label: 'Notifications',
           value: on,
           onChanged: _toggleNotifications,
@@ -1029,7 +1025,7 @@ class _PreferencesGroupState extends ConsumerState<_PreferencesGroup>
         if (contacts != null && contacts != ContactsAccess.unsupported)
           _IconRow(
             icon: AppIcons.person2Fill,
-            color: const Color(0xFF5AC8FA),
+            color: GengaColors.tintCyan,
             label: 'Contacts',
             value: switch (contacts) {
               ContactsAccess.allowed => 'Allowed',
@@ -1040,7 +1036,7 @@ class _PreferencesGroupState extends ConsumerState<_PreferencesGroup>
           ),
         _IconSwitchRow(
           icon: AppIcons.graphCircleFill,
-          color: const Color(0xFF8E8E93),
+          color: GengaColors.tintGray,
           label: 'Anonymous analytics',
           value: prefs.analyticsEnabled,
           isLast: true,
@@ -1087,7 +1083,7 @@ class _SpaceBanner extends StatelessWidget {
           colors: [
             color.withValues(alpha: 0.55),
             color.withValues(alpha: 0.16),
-            const Color(0xFF111114),
+            GengaColors.surfaceDeep,
           ],
           stops: const [0, 0.55, 1],
         ),
@@ -1102,7 +1098,7 @@ class _SpaceBanner extends StatelessWidget {
               child: AppIcon(
                 icon,
                 size: 150,
-                color: CupertinoColors.white.withValues(alpha: 0.07),
+                color: GengaColors.white.withValues(alpha: 0.07),
               ),
             ),
             Padding(
@@ -1119,7 +1115,7 @@ class _SpaceBanner extends StatelessWidget {
                           color: color,
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0x40FFFFFF),
+                            color: GengaColors.fillStrong,
                             width: 1,
                           ),
                         ),
@@ -1230,7 +1226,7 @@ class _BannerButton extends StatelessWidget {
       child: Container(
         height: 44,
         decoration: BoxDecoration(
-          color: const Color(0x24FFFFFF),
+          color: GengaColors.fillMedium,
           borderRadius: BorderRadius.circular(100),
         ),
         child: Row(
@@ -1254,7 +1250,6 @@ class _BannerButton extends StatelessWidget {
 
 const String kAppVersion = '1.0.0';
 const String kTipUrl = 'https://buymeacoffee.com/';
-const Color _coffeeColor = Color(0xFFC8864A);
 const String kAppBuild = '1';
 
 class _Footer extends StatelessWidget {
@@ -1272,7 +1267,7 @@ class _Footer extends StatelessWidget {
             const AppIcon(
               AppIcons.heartFill,
               size: 13,
-              color: Color(0xFFFF453A),
+              color: GengaColors.destructive,
             ),
             const SizedBox(width: 5),
             Text('in Rwanda', style: GengaTypography.caption1),
