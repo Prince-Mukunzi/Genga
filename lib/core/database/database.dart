@@ -32,12 +32,13 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _createIndexes();
       await _seedDefaultSpace();
       await _seedCategories();
     },
@@ -75,8 +76,24 @@ class AppDatabase extends _$AppDatabase {
       if (from < 12) {
         await _consolidateCategories();
       }
+      if (from < 13) {
+        await _createIndexes();
+      }
     },
   );
+
+  Future<void> _createIndexes() async {
+    const statements = [
+      'CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions (account_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_to_account ON transactions (to_account_id)',
+      'CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions (category_id)',
+      'CREATE INDEX IF NOT EXISTS idx_accounts_space ON accounts (space_id)',
+    ];
+    for (final sql in statements) {
+      await customStatement(sql);
+    }
+  }
 
   Future<void> _migrateIconKeys(Migrator m) async {
     final whens = AppIcons.legacyCodePoints.entries
