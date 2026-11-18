@@ -206,12 +206,12 @@ class _WalletViewState extends ConsumerState<WalletView>
     if (t >= 1) return target;
 
     if (_plainSwitch) {
-      return _CardPose.lerp(from, target, Curves.easeOutCubic.transform(t));
+      return _CardPose.lerp(from, target, GengaSprings.standard.transform(t));
     }
 
     if (id == _incoming) {
       if (t < _kHandoff) {
-        final u = Curves.easeOutCubic.transform(t / _kHandoff);
+        final u = GengaSprings.standard.transform(t / _kHandoff);
         return _CardPose.lerp(
           from,
           const _CardPose(
@@ -232,15 +232,15 @@ class _WalletViewState extends ConsumerState<WalletView>
           GengaSprings.smooth.transform(v),
         )!,
         inset: 14,
-        scale: ui.lerpDouble(1.04, 1, Curves.easeOutCubic.transform(v))!,
-        turn: ui.lerpDouble(-0.035, 0, Curves.easeOutBack.transform(v))!,
+        scale: ui.lerpDouble(1.04, 1, GengaSprings.standard.transform(v))!,
+        turn: ui.lerpDouble(-0.035, 0, GengaSprings.overshoot.transform(v))!,
         opacity: 1,
       );
     }
 
     if (id == _outgoing) {
       if (t < _kHandoff) {
-        final u = Curves.easeInCubic.transform(t / _kHandoff);
+        final u = GengaSprings.accelerate.transform(t / _kHandoff);
         return _CardPose.lerp(
           from,
           _CardPose(
@@ -252,7 +252,7 @@ class _WalletViewState extends ConsumerState<WalletView>
           u,
         );
       }
-      final v = Curves.easeOutCubic.transform(
+      final v = GengaSprings.standard.transform(
         (t - _kHandoff) / (1 - _kHandoff),
       );
       return _CardPose.lerp(
@@ -268,7 +268,7 @@ class _WalletViewState extends ConsumerState<WalletView>
   _CardPose _withOpen(_CardPose pose, int depth, double o) {
     if (o == 0) return pose;
     if (depth == 0) {
-      final lift = Curves.easeOutBack.transform(o);
+      final lift = GengaSprings.overshoot.transform(o);
       return _CardPose(
         top: pose.top - 26 * lift,
         inset: pose.inset,
@@ -277,7 +277,7 @@ class _WalletViewState extends ConsumerState<WalletView>
         opacity: pose.opacity,
       );
     }
-    final sink = Curves.easeInCubic.transform(o);
+    final sink = GengaSprings.accelerate.transform(o);
     return _CardPose(
       top: pose.top + 90 * sink,
       inset: pose.inset,
@@ -348,7 +348,9 @@ class _WalletViewState extends ConsumerState<WalletView>
               child: AnimatedBuilder(
                 animation: Listenable.merge([_switch, _openCtrl]),
                 builder: (context, _) {
-                  final drop = Curves.easeInCubic.transform(_openCtrl.value);
+                  final drop = GengaSprings.accelerate.transform(
+                    _openCtrl.value,
+                  );
                   return Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -389,8 +391,8 @@ class _WalletViewState extends ConsumerState<WalletView>
   Widget _pocketContent(Account? front, double balance, double spent) {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 320),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
+      switchInCurve: GengaSprings.standard,
+      switchOutCurve: GengaSprings.accelerate,
       layoutBuilder: (current, previous) =>
           Stack(fit: StackFit.expand, children: [...previous, ?current]),
       transitionBuilder: (child, animation) => FadeTransition(

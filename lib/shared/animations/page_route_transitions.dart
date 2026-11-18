@@ -27,15 +27,15 @@ CustomTransitionPage<T> fadeThrough<T>({
     child: child,
     fullscreenDialog: fullscreenDialog,
     transitionDuration: GengaSprings.medium,
-    reverseTransitionDuration: const Duration(milliseconds: 250),
+    reverseTransitionDuration: GengaSprings.quick,
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final fadeIn = CurvedAnimation(
         parent: animation,
-        curve: const Interval(0.3, 1.0, curve: Curves.easeOut),
+        curve: const Interval(0.3, 1.0, curve: GengaSprings.fadeIn),
       );
       final fadeOut = CurvedAnimation(
         parent: animation,
-        curve: const Interval(0.0, 0.3, curve: Curves.easeIn),
+        curve: const Interval(0.0, 0.3, curve: GengaSprings.fadeOut),
       );
       final slide = Tween<Offset>(
         begin: const Offset(0, 0.03),
@@ -47,7 +47,7 @@ CustomTransitionPage<T> fadeThrough<T>({
       ).animate(CurvedAnimation(parent: animation, curve: GengaSprings.smooth));
 
       final secondaryFade = Tween<double>(begin: 1.0, end: 0.92).animate(
-        CurvedAnimation(parent: secondaryAnimation, curve: Curves.easeInOut),
+        CurvedAnimation(parent: secondaryAnimation, curve: GengaSprings.inOut),
       );
 
       return FadeTransition(
@@ -76,7 +76,7 @@ CustomTransitionPage<T> tabFade<T>({required Widget child, LocalKey? key}) {
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       final curved = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: GengaSprings.standard,
       );
       return FadeTransition(
         opacity: curved,
@@ -94,14 +94,14 @@ CustomTransitionPage<T> heroFade<T>({required Widget child, LocalKey? key}) {
   return CustomTransitionPage<T>(
     key: key,
     child: child,
-    transitionDuration: GengaSprings.slow,
+    transitionDuration: GengaSprings.emphasized,
     reverseTransitionDuration: GengaSprings.medium,
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(
           opacity: CurvedAnimation(
             parent: animation,
-            curve: const Interval(0, 0.4, curve: Curves.easeOut),
-            reverseCurve: const Interval(0.5, 1, curve: Curves.easeIn),
+            curve: const Interval(0, 0.4, curve: GengaSprings.fadeIn),
+            reverseCurve: const Interval(0.5, 1, curve: GengaSprings.fadeOut),
           ),
           child: child,
         ),

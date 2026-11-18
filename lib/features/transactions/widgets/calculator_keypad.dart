@@ -43,7 +43,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad>
     super.initState();
     _staggerController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: GengaSprings.quick,
     );
     _staggerController.forward();
   }
@@ -118,7 +118,7 @@ class _StaggeredKey extends StatelessWidget {
     final opacity = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(
         parent: staggerController,
-        curve: Interval(start, end, curve: Curves.easeOut),
+        curve: Interval(start, end, curve: GengaSprings.fadeIn),
       ),
     );
     final scale = Tween<double>(begin: 0.7, end: 1.0).animate(
@@ -163,12 +163,15 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
     super.initState();
     _flashController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 200),
+      duration: GengaSprings.quick,
     );
-    _bgColor = ColorTween(
-      begin: GengaColors.transparent,
-      end: GengaColors.surfaceElevated,
-    ).animate(CurvedAnimation(parent: _flashController, curve: Curves.easeOut));
+    _bgColor =
+        ColorTween(
+          begin: GengaColors.transparent,
+          end: GengaColors.surfaceElevated,
+        ).animate(
+          CurvedAnimation(parent: _flashController, curve: GengaSprings.fadeIn),
+        );
   }
 
   @override
@@ -197,7 +200,9 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? 0.88 : 1.0,
-        duration: Duration(milliseconds: _pressed ? 60 : 150),
+        duration: _pressed
+            ? GengaSprings.pressDuration
+            : GengaSprings.releaseDuration,
         curve: GengaSprings.snappy,
         child: AnimatedBuilder(
           animation: _flashController,

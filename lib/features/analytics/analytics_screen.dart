@@ -442,8 +442,8 @@ class _Hero extends StatelessWidget {
         const SizedBox(height: 4),
         TweenAnimationBuilder<double>(
           tween: Tween<double>(end: value),
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOutCubic,
+          duration: GengaSprings.slow,
+          curve: GengaSprings.standard,
           builder: (context, v, _) => FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -531,7 +531,7 @@ class _BarChart extends StatelessWidget {
                                 : buckets[i].expense / maxValue,
                           ),
                           duration: GengaSprings.slow,
-                          curve: Curves.easeOutCubic,
+                          curve: GengaSprings.standard,
                           builder: (context, f, _) {
                             final dim = selected != null && selected != i;
                             return AnimatedContainer(
@@ -591,7 +591,7 @@ class _ShareBar extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: GengaSprings.slow,
-      curve: Curves.easeOutCubic,
+      curve: GengaSprings.standard,
       builder: (context, t, _) => ClipRRect(
         borderRadius: BorderRadius.circular(3),
         child: Align(

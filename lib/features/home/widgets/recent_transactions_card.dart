@@ -36,7 +36,7 @@ class _RecentTransactionsCardState extends ConsumerState<RecentTransactionsCard>
     super.initState();
     _staggerController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: GengaSprings.slow,
     );
   }
 
@@ -246,7 +246,7 @@ class _StaggeredItem extends StatelessWidget {
     final opacity = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(
         parent: controller,
-        curve: Interval(start, end, curve: Curves.easeOut),
+        curve: Interval(start, end, curve: GengaSprings.fadeIn),
       ),
     );
     final slideY = Tween<double>(begin: 10, end: 0).animate(

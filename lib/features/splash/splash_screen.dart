@@ -15,7 +15,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 const _logoPhase = Duration(milliseconds: 1000);
-const _namePhase = Duration(milliseconds: 500);
+const _namePhase = GengaSprings.slow;
 
 class _SplashScreenState extends State<SplashScreen> {
   bool _showName = false;
@@ -70,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: 1),
                   duration: const Duration(milliseconds: 800),
-                  curve: Curves.easeOutCubic,
+                  curve: GengaSprings.standard,
                   builder: (context, t, child) => Opacity(
                     opacity: t,
                     child: Transform.scale(

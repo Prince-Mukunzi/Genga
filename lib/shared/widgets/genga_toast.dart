@@ -61,13 +61,13 @@ class _ToastOverlayState extends State<_ToastOverlay>
     // Main toast entrance
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 450),
+      duration: GengaSprings.emphasized,
     );
 
     _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.5, curve: Curves.easeOut),
+        curve: const Interval(0.0, 0.5, curve: GengaSprings.fadeIn),
       ),
     );
 
@@ -84,7 +84,7 @@ class _ToastOverlayState extends State<_ToastOverlay>
     // Icon pulse — subtle scale bump after toast arrives
     _iconController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: GengaSprings.emphasized,
     );
     _iconScale =
         TweenSequence<double>([

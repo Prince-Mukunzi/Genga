@@ -270,7 +270,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 duration: GengaSprings.quick,
                 opacity: immersive ? 0.15 : 1,
                 child: EntranceAnimation(
-                  delay: const Duration(milliseconds: 250),
+                  delay: GengaSprings.quick,
                   slideOffset: 20,
                   child: const RecentTransactionsCard(),
                 ),

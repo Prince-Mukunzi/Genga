@@ -64,7 +64,7 @@ class NavPill extends StatelessWidget {
       left += widths[i];
     }
     final total = widths.fold<double>(0, (a, b) => a + b);
-    const curve = Curves.easeOutCubic;
+    const curve = GengaSprings.standard;
     const duration = GengaSprings.medium;
 
     return RepaintBoundary(
@@ -156,7 +156,7 @@ class _PillItem extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: GengaSprings.medium,
-        curve: Curves.easeOutCubic,
+        curve: GengaSprings.standard,
         width: width,
         height: NavPill._height,
         child: Center(

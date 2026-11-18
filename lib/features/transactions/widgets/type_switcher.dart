@@ -49,7 +49,7 @@ class _TypeSwitcherState extends State<TypeSwitcher>
     super.initState();
     _iconRotation = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: GengaSprings.emphasized,
     );
   }
 
@@ -228,11 +228,15 @@ class _InactiveButtonState extends State<_InactiveButton> {
       onTapCancel: () => setState(() => _pressed = false),
       child: AnimatedScale(
         scale: _pressed ? 0.9 : 1.0,
-        duration: Duration(milliseconds: _pressed ? 60 : 150),
+        duration: _pressed
+            ? GengaSprings.pressDuration
+            : GengaSprings.releaseDuration,
         curve: GengaSprings.snappy,
         child: AnimatedOpacity(
           opacity: _pressed ? 0.5 : 0.7,
-          duration: Duration(milliseconds: _pressed ? 60 : 150),
+          duration: _pressed
+              ? GengaSprings.pressDuration
+              : GengaSprings.releaseDuration,
           child: Container(
             width: 32,
             height: 32,

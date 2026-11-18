@@ -49,6 +49,24 @@ abstract final class GengaSprings {
   /// Exit curve — elements leaving the screen.
   static const Curve exit = Cubic(0.4, 0.0, 1.0, 1);
 
+  /// Fast start, soft landing — the default for anything moving into place.
+  static const Curve standard = Curves.easeOutCubic;
+
+  /// Soft start, fast finish — things falling away or sinking.
+  static const Curve accelerate = Curves.easeInCubic;
+
+  /// Lands slightly past the target, then settles.
+  static const Curve overshoot = Curves.easeOutBack;
+
+  /// Opacity fading in.
+  static const Curve fadeIn = Curves.easeOut;
+
+  /// Opacity fading out.
+  static const Curve fadeOut = Curves.easeIn;
+
+  /// Symmetric motion such as looping hints.
+  static const Curve inOut = Curves.easeInOutCubic;
+
   // ── Spring Descriptions (for physics-based AnimationControllers) ──
 
   /// Snappy spring simulation — quick settle, moderate bounce.
@@ -77,7 +95,10 @@ abstract final class GengaSprings {
   /// Medium — element entrances, state transitions.
   static const Duration medium = Duration(milliseconds: 350);
 
-  /// Slow — page transitions, large surface changes.
+  /// Emphasized — sheets, toasts, a list settling in.
+  static const Duration emphasized = Duration(milliseconds: 400);
+
+  /// Slow — large surface changes. Avoid for anything the user waits on.
   static const Duration slow = Duration(milliseconds: 500);
 
   /// Orchestration — total duration for staggered group entrances.
@@ -86,7 +107,7 @@ abstract final class GengaSprings {
   // ── Stagger Helpers ──
 
   /// Delay between each element in a staggered entrance group.
-  static const Duration staggerInterval = Duration(milliseconds: 50);
+  static const Duration staggerInterval = Duration(milliseconds: 40);
 
   /// Calculate the delay for element at [index] in a stagger sequence.
   static Duration staggerDelay(int index) =>

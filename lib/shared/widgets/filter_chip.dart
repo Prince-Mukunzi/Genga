@@ -37,7 +37,7 @@ class _GengaFilterChipState extends State<GengaFilterChip>
     super.initState();
     _bounceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: GengaSprings.quick,
     );
     _bounceScale =
         TweenSequence<double>([

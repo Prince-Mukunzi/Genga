@@ -40,10 +40,10 @@ If you add a new shared widget, add it to this table.
 
 ## Motion
 
-- All durations and curves come from `GengaSprings` (`lib/shared/animations/springs.dart`). No `Duration(milliseconds: ...)` literals or raw `Curves.*` in feature code.
+- All durations and curves come from `GengaSprings` (`lib/shared/animations/springs.dart`). No `Duration(milliseconds: ...)` literals or raw `Curves.*` in feature code. The only exceptions are tuned choreography (the wallet card shuffle, splash phases, onboarding), which keep named local constants. Non-animation delays (timers, debounce) are not motion and should not borrow motion tokens.
 - Motion should feel fast and physical: press feedback under 100 ms, micro-interactions around 200 ms, screen transitions 300-350 ms. Nothing the user waits on should exceed 400 ms.
 - Animate only `transform` and `opacity` (`Transform`, `FadeTransition`, `ScaleTransition`, `SlideTransition`). Prefer `FadeTransition` over `Opacity`/`AnimatedOpacity` inside animations; it avoids a rebuild per frame.
-- Entrance staggers play once per screen, not every time a tab regains focus.
+- Entrance staggers play once per screen, not every time a tab regains focus. Tab screens are wrapped in `EntranceScope` in the router for this; wrap any new tab the same way.
 - Respect reduced motion via `GengaMotion.reduced(context)`.
 
 ## Startup

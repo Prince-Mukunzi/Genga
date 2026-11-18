@@ -39,7 +39,8 @@ class _SheetWrapperState extends State<_SheetWrapper>
     _back = AnimationController(vsync: this, duration: GengaSprings.medium)
       ..addListener(
         () => setState(
-          () => _dy = _from * (1 - Curves.easeOutCubic.transform(_back.value)),
+          () =>
+              _dy = _from * (1 - GengaSprings.standard.transform(_back.value)),
         ),
       );
   }
@@ -125,7 +126,7 @@ class _AnimatedHandleState extends State<_AnimatedHandle>
     ).animate(CurvedAnimation(parent: _controller, curve: GengaSprings.gentle));
 
     // Start after a short delay to play after sheet settles
-    Future.delayed(const Duration(milliseconds: 200), () {
+    Future.delayed(GengaSprings.quick, () {
       if (mounted) _controller.forward();
     });
   }

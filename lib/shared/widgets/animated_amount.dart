@@ -30,7 +30,7 @@ class _AnimatedAmountState extends State<AnimatedAmount>
     _prevNumeric = _parseAmount(widget.displayText);
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 280),
+      duration: GengaSprings.quick,
     );
     _buildAnimations(slideUp: true);
     _controller.forward();
@@ -44,7 +44,7 @@ class _AnimatedAmountState extends State<AnimatedAmount>
     _opacityAnim = Tween<double>(begin: 0.5, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+        curve: const Interval(0.0, 0.6, curve: GengaSprings.fadeIn),
       ),
     );
     // Direction-aware: amount slides up when increasing, down when decreasing

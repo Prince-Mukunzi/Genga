@@ -285,7 +285,7 @@ class _AnimatedNoteChipState extends State<_AnimatedNoteChip>
     super.initState();
     _rotateController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 300),
+      duration: GengaSprings.quick,
     );
     _rotation = Tween<double>(begin: 0.0, end: 0.1).animate(
       CurvedAnimation(parent: _rotateController, curve: GengaSprings.snappy),
@@ -686,7 +686,7 @@ class _TransferDividerArrowState extends State<TransferDividerArrow>
       duration: const Duration(milliseconds: 1500),
     )..repeat(reverse: true);
     _bounce = Tween<double>(begin: -2.0, end: 2.0).animate(
-      CurvedAnimation(parent: _bounceController, curve: Curves.easeInOut),
+      CurvedAnimation(parent: _bounceController, curve: GengaSprings.inOut),
     );
   }
 

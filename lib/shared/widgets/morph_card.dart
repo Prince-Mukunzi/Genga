@@ -27,8 +27,8 @@ Future<void> showMorphCard({
       barrierDismissible: true,
       barrierLabel: 'Dismiss',
       barrierColor: GengaColors.scrimSoft,
-      transitionDuration: const Duration(milliseconds: 420),
-      reverseTransitionDuration: const Duration(milliseconds: 260),
+      transitionDuration: GengaSprings.emphasized,
+      reverseTransitionDuration: GengaSprings.quick,
       pageBuilder: (ctx, animation, _) {
         final reduced = GengaMotion.reduced(ctx);
         final shape = CurvedAnimation(
@@ -38,8 +38,8 @@ Future<void> showMorphCard({
         );
         final content = CurvedAnimation(
           parent: animation,
-          curve: const Interval(0.2, 0.9, curve: Curves.easeOut),
-          reverseCurve: const Interval(0, 0.35, curve: Curves.easeIn),
+          curve: const Interval(0.2, 0.9, curve: GengaSprings.fadeIn),
+          reverseCurve: const Interval(0, 0.35, curve: GengaSprings.fadeOut),
         );
 
         return AnimatedBuilder(

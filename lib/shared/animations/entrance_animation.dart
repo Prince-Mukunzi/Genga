@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 
+import 'entrance_scope.dart';
 import 'springs.dart';
 
 /// The direction from which an element enters.
@@ -39,7 +40,7 @@ class EntranceAnimation extends StatefulWidget {
     super.key,
     required this.child,
     this.delay = Duration.zero,
-    this.duration = const Duration(milliseconds: 500),
+    this.duration = GengaSprings.medium,
     this.slideOffset = 16.0,
     this.from = EntranceFrom.bottom,
     this.initialScale = 1.0,
@@ -86,7 +87,7 @@ class _EntranceAnimationState extends State<EntranceAnimation>
     _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
+        curve: const Interval(0.0, 0.6, curve: GengaSprings.fadeIn),
       ),
     );
 
@@ -98,7 +99,9 @@ class _EntranceAnimationState extends State<EntranceAnimation>
       end: 1.0,
     ).animate(curved);
 
-    if (widget.delay == Duration.zero) {
+    if (EntranceScope.shouldSkip(context)) {
+      _controller.value = 1;
+    } else if (widget.delay == Duration.zero) {
       _controller.forward();
     } else {
       Future.delayed(widget.delay, () {

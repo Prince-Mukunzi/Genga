@@ -36,7 +36,7 @@ class _TransactionTileState extends ConsumerState<TransactionTile>
     super.initState();
     _entranceController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 400),
+      duration: GengaSprings.emphasized,
     );
     _iconScale = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
@@ -54,7 +54,7 @@ class _TransactionTileState extends ConsumerState<TransactionTile>
     _amountOpacity = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _entranceController,
-        curve: const Interval(0.2, 0.7, curve: Curves.easeOut),
+        curve: const Interval(0.2, 0.7, curve: GengaSprings.fadeIn),
       ),
     );
     _entranceController.forward();

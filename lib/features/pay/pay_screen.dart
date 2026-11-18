@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
@@ -745,7 +746,7 @@ class _ProviderChip extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
+        duration: GengaSprings.releaseDuration,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: active ? GengaColors.surfaceElevated : GengaColors.surface,

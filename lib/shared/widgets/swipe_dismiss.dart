@@ -29,7 +29,7 @@ class _SwipeDismissState extends State<SwipeDismiss>
   }
 
   double _from = 0;
-  double get _eased => Curves.easeOutCubic.transform(_back.value);
+  double get _eased => GengaSprings.standard.transform(_back.value);
 
   @override
   void dispose() {

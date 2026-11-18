@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,8 +15,8 @@ import 'package:genga/shared/widgets/genga_toast.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 
-const _ease = Curves.easeInOutCubic;
-const _glide = Duration(milliseconds: 400);
+const _ease = GengaSprings.inOut;
+const _glide = GengaSprings.emphasized;
 
 Future<void> showMomoCaptureSheet(BuildContext context) {
   return showGengaBottomSheet<void>(

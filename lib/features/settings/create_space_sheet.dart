@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' hide Column;
 import 'package:flutter/cupertino.dart';
+import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/widgets/space_icon_picker.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
@@ -73,7 +74,7 @@ Future<void> _show(BuildContext context, WidgetRef ref) {
                             selectedIcon = defaultSpaceIcon(type);
                           }),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
+                            duration: GengaSprings.quick,
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: selectedType == type
