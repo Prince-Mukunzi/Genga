@@ -12,10 +12,12 @@ import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/people_provider.dart';
 import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/features/pay/contact_picker.dart';
+import 'package:genga/features/transactions/widgets/account_picker.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
+import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 import 'package:genga/shared/widgets/genga_toast.dart';
 import 'package:genga/shared/widgets/grouped_list.dart';
@@ -49,8 +51,18 @@ class _DebtSheet extends ConsumerStatefulWidget {
 class _DebtSheetState extends ConsumerState<_DebtSheet> {
   late DebtDirection _direction = widget.direction;
   PickedRecipient? _person;
+  Account? _account;
   String _amount = '0';
   String _note = '';
+
+  Future<void> _pickAccount() async {
+    final picked = await showAccountPicker(
+      context: context,
+      selectedId: _account?.id,
+      title: _direction == DebtDirection.theyOwe ? 'Paid from' : 'Received in',
+    );
+    if (picked != null) setState(() => _account = picked);
+  }
 
   Future<void> _pickPerson() async {
     final picked = await showContactPicker(context, forPeople: true);
@@ -72,16 +84,21 @@ class _DebtSheetState extends ConsumerState<_DebtSheet> {
     if (person == null) return _pickPerson();
     if (amount <= 0) return;
     HapticFeedback.mediumImpact();
-    await ref.read(databaseProvider).insertDebts([
-      DebtsCompanion.insert(
-        personName: person.name,
-        personPhone: Value(person.phone),
-        amount: amount,
-        direction: _direction,
-        note: Value(_note.trim()),
-        date: DateTime.now(),
-      ),
-    ]);
+    final db = ref.read(databaseProvider);
+    final debt = DebtsCompanion.insert(
+      personName: person.name,
+      personPhone: Value(person.phone),
+      amount: amount,
+      direction: _direction,
+      note: Value(_note.trim()),
+      date: DateTime.now(),
+    );
+    final account = _account;
+    if (account == null) {
+      await db.insertDebts([debt]);
+    } else {
+      await db.insertLoan(debt: debt, accountId: account.id);
+    }
     if (!mounted) return;
     Navigator.of(context).pop();
     showGengaToast(context, 'IOU saved', icon: AppIcons.checkmarkCircle);
@@ -100,23 +117,115 @@ class _DebtSheetState extends ConsumerState<_DebtSheet> {
       caption: _caption(_note, 'Add a note'),
       onCaptionTap: _editNote,
       onAmountChanged: (v) => setState(() => _amount = v),
-      middle: FaceRow(
+      middle: Column(
         children: [
-          if (person == null)
-            AddFace(label: 'Choose', onTap: _pickPerson)
-          else
-            PersonFace(
-              name: person.name,
-              line: theyOwe ? 'owes you' : 'you owe',
-              lineColor: theyOwe ? GengaColors.income : GengaColors.expense,
-              onTap: _pickPerson,
-            ),
+          FaceRow(
+            children: [
+              if (person == null)
+                AddFace(label: 'Choose', onTap: _pickPerson)
+              else
+                PersonFace(
+                  name: person.name,
+                  line: theyOwe ? 'owes you' : 'you owe',
+                  lineColor: theyOwe
+                      ? GengaColors.income
+                      : GengaColors.expense,
+                  onTap: _pickPerson,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _AccountLine(
+            account: _account,
+            theyOwe: theyOwe,
+            onTap: _pickAccount,
+            onClear: () => setState(() => _account = null),
+          ),
         ],
       ),
       buttonLabel: person == null ? 'Choose person' : 'Save IOU',
       onButton: _save,
     );
   }
+}
+
+/// Which account the money left or landed in. Optional: most IOUs are
+/// for a shared bill, not cash that moved.
+class _AccountLine extends StatelessWidget {
+  final Account? account;
+  final bool theyOwe;
+  final VoidCallback onTap;
+  final VoidCallback onClear;
+
+  const _AccountLine({
+    required this.account,
+    required this.theyOwe,
+    required this.onTap,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final a = account;
+    final label = a == null
+        ? (theyOwe ? 'Lent from an account?' : 'Received in an account?')
+        : '${theyOwe ? 'From' : 'Into'} ${a.name}';
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Pressable(
+          scale: 0.97,
+          haptic: true,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text(
+              label,
+              style: GengaTypography.subhead.copyWith(
+                color: a == null
+                    ? GengaColors.textTertiary
+                    : GengaColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+        if (a != null) ...[
+          const SizedBox(width: 6),
+          GengaIconButton(
+            size: 24,
+            iconSize: 12,
+            fill: GengaColors.surfaceElevated,
+            icon: AppIcons.xmark,
+            onTap: onClear,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Settles [ids]. When any of them moved money through an account, asks
+/// which account the repayment went through first; backing out cancels.
+Future<bool> settleDebts(
+  BuildContext context,
+  WidgetRef ref,
+  List<int> ids, {
+  required bool theyOwe,
+}) async {
+  final db = ref.read(databaseProvider);
+  int? accountId;
+  if (await db.debtsTouchAccounts(ids)) {
+    if (!context.mounted) return false;
+    final picked = await showAccountPicker(
+      context: context,
+      title: theyOwe ? 'Paid back into' : 'Paid back from',
+    );
+    if (picked == null) return false;
+    accountId = picked.id;
+  }
+  HapticFeedback.mediumImpact();
+  await db.settleDebts(ids, accountId: accountId);
+  return true;
 }
 
 /// "They owe me" or "I owe them", as two words that swap emphasis.
@@ -369,15 +478,12 @@ class _PersonSheet extends ConsumerWidget {
       });
       return const SizedBox(height: 120);
     }
-    final db = ref.read(databaseProvider);
     final net = person.net;
     final theyOwe = net > 0;
     final ids = [for (final d in person.items) d.id];
 
-    Future<void> settleAll() async {
-      HapticFeedback.mediumImpact();
-      await db.settleDebts(ids);
-    }
+    Future<void> settleAll() =>
+        settleDebts(context, ref, ids, theyOwe: theyOwe);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -465,7 +571,12 @@ class _PersonSheet extends ConsumerWidget {
         SheetAction(
           label: 'Settle this one',
           icon: AppIcons.checkmarkCircle,
-          onTap: () => db.settleDebts([d.id]),
+          onTap: () => settleDebts(
+            context,
+            ref,
+            [d.id],
+            theyOwe: d.direction == DebtDirection.theyOwe,
+          ),
         ),
         SheetAction(
           label: 'Delete',

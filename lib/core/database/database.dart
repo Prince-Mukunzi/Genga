@@ -19,6 +19,10 @@ part 'database.g.dart';
 
 const balanceSyncType = 'system';
 
+/// Money lent out or borrowed sits in a hidden account of this type, so a
+/// loan moves balance without counting as spending or income.
+const loansAccountType = 'loans';
+
 class DeletedTransactionView {
   final TransactionEntry transaction;
   final DateTime deletedAt;
@@ -788,10 +792,13 @@ class AppDatabase extends _$AppDatabase {
     return query.get();
   }
 
-  Stream<List<Account>> watchAllAccounts() => select(accounts).watch();
+  Stream<List<Account>> watchAllAccounts() => (select(
+    accounts,
+  )..where((a) => a.accountType.equals(loansAccountType).not())).watch();
 
   Stream<List<Account>> watchAccountsBySpace(int? spaceId) {
     final query = select(accounts)
+      ..where((a) => a.accountType.equals(loansAccountType).not())
       ..where(
         (a) => spaceId != null ? a.spaceId.equals(spaceId) : a.spaceId.isNull(),
       );
@@ -1118,7 +1125,8 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<bool> hasAccounts({int? spaceId}) async {
-    final query = select(accounts);
+    final query = select(accounts)
+      ..where((a) => a.accountType.equals(loansAccountType).not());
     if (spaceId != null) {
       query.where((a) => a.spaceId.equals(spaceId));
     } else {
@@ -1175,13 +1183,122 @@ class AppDatabase extends _$AppDatabase {
   Future<void> insertDebts(List<DebtsCompanion> entries) =>
       batch((b) => b.insertAll(debts, entries));
 
-  Future<void> settleDebts(List<int> ids) =>
-      (update(debts)..where((d) => d.id.isIn(ids))).write(
-        DebtsCompanion(settledAt: Value(DateTime.now())),
-      );
+  /// Deletes an IOU. An open loan also loses the transfer that moved its
+  /// money, so the account balance goes back to what it was.
+  Future<void> deleteDebt(int id) => transaction(() async {
+    final d = await (select(
+      debts,
+    )..where((d) => d.id.equals(id))).getSingleOrNull();
+    if (d == null) return;
+    if (d.settledAt == null && await _loanTransfer(d) != null) {
+      await deleteTransaction(d.transactionId!);
+    }
+    await (delete(debts)..where((d) => d.id.equals(id))).go();
+  });
 
-  Future<int> deleteDebt(int id) =>
-      (delete(debts)..where((d) => d.id.equals(id))).go();
+  Future<int> _loansAccountId(int? spaceId) async {
+    final query = select(accounts)
+      ..where((a) => a.accountType.equals(loansAccountType))
+      ..where(
+        (a) => spaceId != null ? a.spaceId.equals(spaceId) : a.spaceId.isNull(),
+      )
+      ..limit(1);
+    final existing = await query.getSingleOrNull();
+    if (existing != null) return existing.id;
+    return into(accounts).insert(
+      AccountsCompanion.insert(
+        name: 'Loans',
+        iconKey: 'arrow_right_arrow_left',
+        color: GengaColors.textSecondary.toARGB32(),
+        accountType: const Value(loansAccountType),
+        spaceId: Value(spaceId),
+      ),
+    );
+  }
+
+  /// Saves an IOU whose money left (or arrived in) [accountId], as a
+  /// transfer to or from the hidden loans account.
+  Future<void> insertLoan({
+    required DebtsCompanion debt,
+    required int accountId,
+  }) => transaction(() async {
+    final account = await getAccount(accountId);
+    final loans = await _loansAccountId(account?.spaceId);
+    final lent = debt.direction.value == DebtDirection.theyOwe;
+    final name = debt.personName.value;
+    final txnId = await insertTransaction(
+      TransactionsCompanion.insert(
+        amount: debt.amount.value,
+        type: TransactionType.transfer,
+        accountId: lent ? accountId : loans,
+        toAccountId: Value(lent ? loans : accountId),
+        date: debt.date.value,
+        note: Value(lent ? 'Lent to $name' : 'Borrowed from $name'),
+        recipientName: Value(name),
+        recipientPhone: debt.personPhone,
+      ),
+    );
+    await into(debts).insert(debt.copyWith(transactionId: Value(txnId)));
+  });
+
+  /// Whether any of [ids] moved money through an account, so settling them
+  /// should ask where the money went.
+  Future<bool> debtsTouchAccounts(List<int> ids) async {
+    final rows = await (select(debts)..where((d) => d.id.isIn(ids))).get();
+    for (final d in rows) {
+      if (await _loanTransfer(d) != null) return true;
+    }
+    return false;
+  }
+
+  Future<(TransactionEntry, int)?> _loanTransfer(Debt d) async {
+    final id = d.transactionId;
+    if (id == null) return null;
+    final txn = await getTransaction(id);
+    if (txn == null || txn.type != TransactionType.transfer) return null;
+    for (final candidate in [txn.toAccountId, txn.accountId]) {
+      if (candidate == null) continue;
+      final a = await getAccount(candidate);
+      if (a?.accountType == loansAccountType) return (txn, candidate);
+    }
+    return null;
+  }
+
+  /// Marks [ids] settled. Loans that moved money through an account get the
+  /// matching transfer back through [accountId].
+  Future<void> settleDebts(List<int> ids, {int? accountId}) =>
+      transaction(() async {
+        if (accountId != null) {
+          final rows = await (select(
+            debts,
+          )..where((d) => d.id.isIn(ids))).get();
+          for (final d in rows) {
+            final loan = await _loanTransfer(d);
+            if (loan == null) continue;
+            final loans = loan.$2;
+            final lent = d.direction == DebtDirection.theyOwe;
+            await insertTransaction(
+              TransactionsCompanion.insert(
+                amount: d.amount,
+                type: TransactionType.transfer,
+                accountId: lent ? loans : accountId,
+                toAccountId: Value(lent ? accountId : loans),
+                date: DateTime.now(),
+                note: Value(
+                  lent
+                      ? '${d.personName} paid back'
+                      : 'Paid back ${d.personName}',
+                ),
+                recipientName: Value(d.personName),
+                recipientPhone: Value(d.personPhone),
+              ),
+            );
+          }
+        }
+        await (update(debts)..where((d) => d.id.isIn(ids))).write(
+          DebtsCompanion(settledAt: Value(DateTime.now())),
+        );
+      });
 
   // ════════════════════════════════════════════════════════════
   // Savings circles

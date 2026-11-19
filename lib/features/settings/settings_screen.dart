@@ -43,7 +43,6 @@ import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
 import 'package:genga/core/services/contacts_access.dart';
 import 'package:genga/core/services/widget_data_service.dart';
-import 'package:genga/core/services/sms_source.dart';
 import 'package:genga/features/settings/momo_capture_sheet.dart';
 import 'package:genga/features/settings/tip_sheet.dart';
 
@@ -171,14 +170,8 @@ class SettingsScreen extends ConsumerWidget {
                   icon: AppIcons.boltFill,
                   color: GengaColors.tintYellow,
                   label: 'Auto-capture MoMo',
-                  onTap: () => showSmsCaptureSheet(context, SmsSource.momo),
-                ),
-                _IconRow(
-                  icon: AppIcons.building2Fill,
-                  color: GengaColors.tintPink,
-                  label: 'Auto-capture Equity',
                   isLast: true,
-                  onTap: () => showSmsCaptureSheet(context, SmsSource.equity),
+                  onTap: () => showMomoCaptureSheet(context),
                 ),
               ],
             ),

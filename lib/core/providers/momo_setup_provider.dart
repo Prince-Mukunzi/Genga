@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:genga/core/services/sms_source.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+const _kShortcutAdded = 'momo_setup_shortcut_added';
+const _kAutomationDone = 'momo_setup_automation_done';
+const _kCaptured = 'momo_setup_captured';
 
 class MomoSetup {
   final bool shortcutAdded;
@@ -15,51 +18,41 @@ class MomoSetup {
 }
 
 class MomoSetupNotifier extends StateNotifier<MomoSetup> {
-  MomoSetupNotifier(SmsSource source)
-    : _prefix = '${source.name}_setup',
-      super(const MomoSetup()) {
+  MomoSetupNotifier() : super(const MomoSetup()) {
     _load();
   }
 
-  // The MoMo keys predate Equity, so the prefix comes from the enum name.
-  final String _prefix;
-
-  String get _shortcutKey => '${_prefix}_shortcut_added';
-  String get _automationKey => '${_prefix}_automation_done';
-  String get _capturedKey => '${_prefix}_captured';
-
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    _read(prefs);
-  }
-
-  void _read(SharedPreferences prefs) {
     state = MomoSetup(
-      shortcutAdded: prefs.getBool(_shortcutKey) ?? false,
-      automationDone: prefs.getBool(_automationKey) ?? false,
-      captured: prefs.getBool(_capturedKey) ?? false,
+      shortcutAdded: prefs.getBool(_kShortcutAdded) ?? false,
+      automationDone: prefs.getBool(_kAutomationDone) ?? false,
+      captured: prefs.getBool(_kCaptured) ?? false,
     );
   }
 
-  Future<void> markShortcutAdded() => _set(_shortcutKey);
+  Future<void> markShortcutAdded() => _set(_kShortcutAdded);
 
-  Future<void> markAutomationDone() => _set(_automationKey);
+  Future<void> markAutomationDone() => _set(_kAutomationDone);
 
   // A link from the shortcut proves every earlier step worked.
   Future<void> markCaptured() async {
-    await _set(_shortcutKey);
-    await _set(_automationKey);
-    await _set(_capturedKey);
+    await _set(_kShortcutAdded);
+    await _set(_kAutomationDone);
+    await _set(_kCaptured);
   }
 
   Future<void> _set(String key) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(key, true);
-    _read(prefs);
+    state = MomoSetup(
+      shortcutAdded: prefs.getBool(_kShortcutAdded) ?? false,
+      automationDone: prefs.getBool(_kAutomationDone) ?? false,
+      captured: prefs.getBool(_kCaptured) ?? false,
+    );
   }
 }
 
-final momoSetupProvider =
-    StateNotifierProvider.family<MomoSetupNotifier, MomoSetup, SmsSource>(
-      (ref, source) => MomoSetupNotifier(source),
-    );
+final momoSetupProvider = StateNotifierProvider<MomoSetupNotifier, MomoSetup>(
+  (ref) => MomoSetupNotifier(),
+);
