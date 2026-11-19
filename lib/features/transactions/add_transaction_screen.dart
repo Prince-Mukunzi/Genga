@@ -169,8 +169,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _smsBalance = widget.smsBalance;
       _smsFee = widget.smsFee;
       _date = widget.initialDate ?? _date;
-      if (widget.smsSource == SmsSource.momo) {
-        ref.read(momoSetupProvider.notifier).markCaptured();
+      final source = widget.smsSource;
+      if (source != null) {
+        ref.read(momoSetupProvider(source).notifier).markCaptured();
+      }
+      if (source == SmsSource.momo) {
         if ((amount ?? 0) > 0) {
           _checkingCapture = true;
           WidgetsBinding.instance.addPostFrameCallback(

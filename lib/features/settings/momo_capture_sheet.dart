@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/providers/momo_setup_provider.dart';
+import 'package:genga/core/services/sms_source.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
@@ -18,19 +19,23 @@ import 'package:genga/shared/widgets/sheet_parts.dart';
 const _ease = GengaSprings.inOut;
 const _glide = GengaSprings.emphasized;
 
-Future<void> showMomoCaptureSheet(BuildContext context) {
+Future<void> showSmsCaptureSheet(BuildContext context, SmsSource source) {
   return showGengaBottomSheet<void>(
     context: context,
     maxHeightFraction: 0.92,
-    builder: (ctx) => const _MomoCaptureContent(),
+    builder: (ctx) => _MomoCaptureContent(source),
   );
 }
+
+String _shortcutName(SmsSource source) => 'Log ${source.label} SMS';
 
 Future<void> _openShortcuts() =>
     launchUrl(Uri.parse('shortcuts://'), mode: LaunchMode.externalApplication);
 
 class _MomoCaptureContent extends ConsumerStatefulWidget {
-  const _MomoCaptureContent();
+  final SmsSource source;
+
+  const _MomoCaptureContent(this.source);
 
   @override
   ConsumerState<_MomoCaptureContent> createState() =>
@@ -48,7 +53,7 @@ class _MomoCaptureContentState extends ConsumerState<_MomoCaptureContent> {
   }
 
   Future<void> _finish(_Flow flow) async {
-    final setup = ref.read(momoSetupProvider.notifier);
+    final setup = ref.read(momoSetupProvider(widget.source).notifier);
     await switch (flow) {
       _Flow.shortcut => setup.markShortcutAdded(),
       _Flow.automation => setup.markAutomationDone(),
@@ -87,12 +92,15 @@ class _MomoCaptureContentState extends ConsumerState<_MomoCaptureContent> {
         child: switch (_flow) {
           null => _Tracker(
             key: const ValueKey('tracker'),
+            source: widget.source,
             onCreateShortcut: () => _show(_Flow.shortcut),
             onSetUp: () => _show(_Flow.automation),
           ),
           final flow => _Guide(
             key: ValueKey(flow),
-            steps: flow == _Flow.shortcut ? _shortcutSteps : _automationSteps,
+            steps: flow == _Flow.shortcut
+                ? _shortcutSteps(widget.source)
+                : _automationSteps(widget.source),
             onBack: () => _show(null),
             onDone: () => _finish(flow),
           ),
@@ -103,18 +111,21 @@ class _MomoCaptureContentState extends ConsumerState<_MomoCaptureContent> {
 }
 
 class _Tracker extends ConsumerWidget {
+  final SmsSource source;
   final VoidCallback onCreateShortcut;
   final VoidCallback onSetUp;
 
   const _Tracker({
     super.key,
+    required this.source,
     required this.onCreateShortcut,
     required this.onSetUp,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final setup = ref.watch(momoSetupProvider);
+    final setup = ref.watch(momoSetupProvider(source));
+    final sms = '${source.label} SMS';
     final (label, action) = !setup.shortcutAdded
         ? ('Create the shortcut', onCreateShortcut)
         : !setup.automationDone
@@ -125,20 +136,24 @@ class _Tracker extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SheetTitle('Auto-capture MoMo'),
+        SheetTitle('Auto-capture ${source.label}'),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 18),
-          child: Text(
-            'When an MTN MoMo SMS arrives, Genga opens with the amount '
-            'filled in. You pick a category and save.',
-            style: GengaTypography.subhead,
-          ),
+          child: Text(switch (source) {
+            SmsSource.momo =>
+              'When an MTN MoMo SMS arrives, Genga opens with the amount '
+                  'filled in. You pick a category and save.',
+            SmsSource.equity =>
+              'When an Equity Bank SMS arrives, Genga opens with the '
+                  'amount, payee and date filled in. You pick a category '
+                  'and save.',
+          }, style: GengaTypography.subhead),
         ),
         _Milestone(
           n: 1,
           title: 'Create the Genga shortcut',
           detail: setup.shortcutAdded
-              ? 'Saved as Log MoMo SMS'
+              ? 'Saved as ${_shortcutName(source)}'
               : 'Four steps, with pictures',
           done: setup.shortcutAdded,
           action: setup.shortcutAdded ? 'Review' : 'Start',
@@ -148,15 +163,15 @@ class _Tracker extends ConsumerWidget {
           n: 2,
           title: 'Set up the automation',
           detail: setup.automationDone
-              ? 'Runs on every MoMo SMS'
-              : 'Runs the shortcut on every MoMo SMS',
+              ? 'Runs on every $sms'
+              : 'Runs the shortcut on every $sms',
           done: setup.automationDone,
           action: setup.automationDone ? 'Review' : 'Start',
           onAction: onSetUp,
         ),
         _Milestone(
           n: 3,
-          title: 'Catch your first MoMo SMS',
+          title: 'Catch your first $sms',
           detail: setup.captured
               ? 'Working'
               : 'Ticks off by itself when an SMS opens Genga',
@@ -301,8 +316,8 @@ class _StatusDot extends StatelessWidget {
   }
 }
 
-const _shortcutSteps = [
-  _GuideStep(
+List<_GuideStep> _shortcutSteps(SmsSource source) => [
+  const _GuideStep(
     title: 'Start a new shortcut',
     body:
         'In Shortcuts, stay on the [Shortcuts] tab and tap [+] at the '
@@ -312,11 +327,11 @@ const _shortcutSteps = [
   _GuideStep(
     title: 'Add the Genga action',
     body:
-        'Tap [Search Actions], type {Genga} and tap [Log MoMo SMS] in '
-        'the results.',
-    replica: _SearchActionReplica(),
+        'Tap [Search Actions], type {Genga} and tap '
+        '[${_shortcutName(source)}] in the results.',
+    replica: _SearchActionReplica(_shortcutName(source)),
   ),
-  _GuideStep(
+  const _GuideStep(
     title: 'Pass the message in',
     body:
         'Tap the blue word [Message] in the action, tap [Select Variable], '
@@ -326,38 +341,47 @@ const _shortcutSteps = [
   _GuideStep(
     title: 'Save it',
     body:
-        'Check the name at the top reads {Log MoMo SMS}. If not, tap it, '
-        'tap [Rename] and paste. Then tap [Done].',
-    replica: _SaveShortcutReplica(),
+        'Check the name at the top reads {${_shortcutName(source)}}. If '
+        'not, tap it, tap [Rename] and paste. Then tap [Done].',
+    replica: _SaveShortcutReplica(_shortcutName(source)),
   ),
 ];
 
-const _automationSteps = [
-  _GuideStep(
+List<_GuideStep> _automationSteps(SmsSource source) => [
+  const _GuideStep(
     title: 'Open Automation',
     body:
         'In Shortcuts, tap [Automation] at the bottom, then [+] at the '
         'top right. No automations yet? Tap [New Automation] instead.',
     replica: _AutomationTabReplica(),
   ),
-  _GuideStep(
+  const _GuideStep(
     title: 'Choose Message',
     body: 'Scroll down the list and tap [Message].',
     replica: _TriggerListReplica(),
   ),
-  _GuideStep(
-    title: 'Set the trigger',
-    body:
-        'Tap [Choose] next to Message Contains, type {RWF} and tap '
-        '[Done]. Pick [Run Immediately], then tap [Next].',
-    replica: _MessageTriggerReplica(),
-  ),
+  switch (source) {
+    SmsSource.momo => const _GuideStep(
+      title: 'Set the trigger',
+      body:
+          'Tap [Choose] next to Message Contains, type {RWF} and tap '
+          '[Done]. Pick [Run Immediately], then tap [Next].',
+      replica: _MessageTriggerReplica(source: SmsSource.momo),
+    ),
+    SmsSource.equity => const _GuideStep(
+      title: 'Set the trigger',
+      body:
+          'Tap [Sender] and pick Equity Bank (save it as a contact '
+          'first). Pick [Run Immediately], then tap [Next].',
+      replica: _MessageTriggerReplica(source: SmsSource.equity),
+    ),
+  },
   _GuideStep(
     title: 'Pick the shortcut',
     body:
-        'Under My Shortcuts, tap [Log MoMo SMS]. The automation saves '
-        'right away.',
-    replica: _PickShortcutReplica(),
+        'Under My Shortcuts, tap [${_shortcutName(source)}]. The '
+        'automation saves right away.',
+    replica: _PickShortcutReplica(source),
   ),
 ];
 
@@ -804,7 +828,9 @@ class _TriggerListReplica extends StatelessWidget {
 }
 
 class _MessageTriggerReplica extends StatelessWidget {
-  const _MessageTriggerReplica();
+  final SmsSource source;
+
+  const _MessageTriggerReplica({required this.source});
 
   @override
   Widget build(BuildContext context) {
@@ -820,10 +846,16 @@ class _MessageTriggerReplica extends StatelessWidget {
             ),
           ),
         ),
-        const _IosGroup([
-          _IosRow('Sender', value: 'Any Sender'),
-          _IosRow('Message Contains', value: 'RWF', ringed: true),
-        ]),
+        _IosGroup(switch (source) {
+          SmsSource.momo => const [
+            _IosRow('Sender', value: 'Any Sender'),
+            _IosRow('Message Contains', value: 'RWF', ringed: true),
+          ],
+          SmsSource.equity => const [
+            _IosRow('Sender', value: 'Equity Bank', ringed: true),
+            _IosRow('Message Contains', value: 'Choose'),
+          ],
+        }),
         const SizedBox(height: 12),
         const _IosGroup([
           _IosRow('Run After Confirmation'),
@@ -843,13 +875,18 @@ class _MessageTriggerReplica extends StatelessWidget {
 }
 
 class _PickShortcutReplica extends StatelessWidget {
-  const _PickShortcutReplica();
+  final SmsSource source;
+
+  const _PickShortcutReplica(this.source);
 
   @override
   Widget build(BuildContext context) {
     return _Replica(
       children: [
-        const _IosHeader('When I get a message containing RWF'),
+        _IosHeader(switch (source) {
+          SmsSource.momo => 'When I get a message containing RWF',
+          SmsSource.equity => 'When I get a message from Equity Bank',
+        }),
         const _IosGroup([
           _IosRow('Create New Shortcut', labelColor: GengaColors.iosBlue),
         ]),
@@ -863,7 +900,11 @@ class _PickShortcutReplica extends StatelessWidget {
           ),
         ),
         _IosGroup([
-          _IosRow('Log MoMo SMS', ringed: true, leading: const _GengaGlyph()),
+          _IosRow(
+            _shortcutName(source),
+            ringed: true,
+            leading: const _GengaGlyph(),
+          ),
         ]),
       ],
     );
@@ -1007,7 +1048,9 @@ class _NewShortcutReplica extends StatelessWidget {
 }
 
 class _SearchActionReplica extends StatelessWidget {
-  const _SearchActionReplica();
+  final String shortcutName;
+
+  const _SearchActionReplica(this.shortcutName);
 
   @override
   Widget build(BuildContext context) {
@@ -1047,8 +1090,8 @@ class _SearchActionReplica extends StatelessWidget {
             ),
           ),
         ),
-        const _IosGroup([
-          _IosRow('Log MoMo SMS', ringed: true, leading: _GengaGlyph()),
+        _IosGroup([
+          _IosRow(shortcutName, ringed: true, leading: const _GengaGlyph()),
         ]),
       ],
     );
@@ -1098,14 +1141,16 @@ class _ShortcutInputReplica extends StatelessWidget {
 }
 
 class _SaveShortcutReplica extends StatelessWidget {
-  const _SaveShortcutReplica();
+  final String shortcutName;
+
+  const _SaveShortcutReplica(this.shortcutName);
 
   @override
   Widget build(BuildContext context) {
     return _Replica(
       children: [
         _IosHeader(
-          'Log MoMo SMS',
+          shortcutName,
           trailing: _Ring(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
