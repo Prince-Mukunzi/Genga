@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:genga/app/router.dart';
+import 'package:genga/core/models/enums.dart';
+import 'package:genga/core/services/sms_source.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +40,31 @@ void main() {
       );
       expect(screen.initialAmount, 12500);
       expect(screen.initialNote, 'Rent');
+    });
+
+    test('Equity link reads the SMS onto the Equity account', () {
+      final sms = Uri.encodeQueryComponent(
+        'You have just received RWF 763500.00 4003101056505, REF  S4224180 '
+        '18 Nov 2026 on eKash. Your new balance is RWF 787044.12',
+      );
+      final screen = addScreenForUri(
+        Uri.parse('genga://add?source=equity&sms=$sms'),
+      );
+      expect(screen.smsSource, SmsSource.equity);
+      expect(screen.initialType, TransactionType.income);
+      expect(screen.initialAmount, 763500);
+      expect(screen.initialNote, '4003101056505 via eKash');
+      expect(screen.initialDate, DateTime(2026, 11, 18));
+      expect(screen.smsBalance, 787044.12);
+    });
+
+    test('an unreadable Equity SMS opens a blank Equity entry', () {
+      final screen = addScreenForUri(
+        Uri.parse('genga://add?source=equity&sms=Your%20OTP%20is%201234'),
+      );
+      expect(screen.smsSource, SmsSource.equity);
+      expect(screen.initialAmount, isNull);
+      expect(screen.smsFee, 0);
     });
   });
 }

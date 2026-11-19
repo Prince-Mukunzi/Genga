@@ -33,6 +33,7 @@ import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_toast.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/core/services/mtn_fee_service.dart';
+import 'package:genga/core/services/sms_source.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:genga/shared/brands/account_brand.dart';
@@ -59,16 +60,20 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
     this.initialType,
     this.initialAmount,
     this.initialNote,
-    this.momoBalance,
-    this.fromShortcut = false,
+    this.initialDate,
+    this.smsBalance,
+    this.smsFee,
+    this.smsSource,
     this.editing,
   });
 
   final TransactionType? initialType;
   final double? initialAmount;
   final String? initialNote;
-  final double? momoBalance;
-  final bool fromShortcut;
+  final DateTime? initialDate;
+  final double? smsBalance;
+  final double? smsFee;
+  final SmsSource? smsSource;
   final TransactionWithCategory? editing;
 
   @override
@@ -89,7 +94,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   String _expr = '';
   Account? _selectedAccount;
   Account? _toAccount;
-  double? _momoBalance;
+  double? _smsBalance;
+  double? _smsFee;
   bool _checkingCapture = false;
 
   double get _amount => double.tryParse(_amountStr) ?? 0;
@@ -147,7 +153,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     } else {
       _type = widget.initialType ?? TransactionType.expense;
       final prefs = ref.read(preferencesProvider);
-      if (!widget.fromShortcut &&
+      if (widget.smsSource == null &&
           prefs.currency != 'RWF' &&
           prefs.currencyRate > 0) {
         _entryCurrency = prefs.currency;
@@ -160,8 +166,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             : amount.toString();
       }
       _note = widget.initialNote ?? '';
-      _momoBalance = widget.momoBalance;
-      if (widget.fromShortcut) {
+      _smsBalance = widget.smsBalance;
+      _smsFee = widget.smsFee;
+      _date = widget.initialDate ?? _date;
+      if (widget.smsSource == SmsSource.momo) {
         ref.read(momoSetupProvider.notifier).markCaptured();
         if ((amount ?? 0) > 0) {
           _checkingCapture = true;
@@ -209,8 +217,8 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     final accounts = ref.watch(accountsProvider);
     final allAccounts = accounts.valueOrNull ?? [];
 
-    if (_momoBalance != null && _selectedAccount == null) {
-      _selectedAccount = allAccounts.where(_isMtn).firstOrNull;
+    if (widget.smsSource != null && _selectedAccount == null) {
+      _selectedAccount = allAccounts.where(_isSmsAccount).firstOrNull;
     }
 
     final account =
@@ -779,9 +787,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     // For expenses, ask if MoMo charges should be applied
     double feeAmount = 0;
     if (_type == TransactionType.expense) {
-      feeAmount = await _askMomoFee(amount);
+      feeAmount = _smsFee ?? await _askMomoFee(amount);
       if (!mounted) return;
     }
+    _smsFee = null;
 
     setState(() => _saving = true);
 
@@ -891,7 +900,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       final change = _type == TransactionType.income
           ? amount
           : -(amount + feeAmount);
-      await _checkMomoBalance(
+      await _checkSmsBalance(
         account,
         balanceBefore + change,
       );
@@ -913,7 +922,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     if (!mounted) return;
     final account = accounts.where((a) => a.id == dialed.accountId).firstOrNull;
     if (account != null) {
-      await _checkMomoBalance(
+      await _checkSmsBalance(
         account,
         ref.read(accountBalanceProvider(account.id)),
       );
@@ -961,25 +970,29 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     );
   }
 
-  static bool _isMtn(Account a) => brandFor(a.accountType).id == 'mtn_momo';
+  bool _isSmsAccount(Account a) =>
+      brandFor(a.accountType).id == widget.smsSource?.brandId;
 
-  Future<void> _checkMomoBalance(
+  Future<void> _checkSmsBalance(
     Account account,
     double expected,
   ) async {
-    final momo = _momoBalance;
-    _momoBalance = null;
-    if (momo == null || !_isMtn(account) || !mounted) return;
+    final momo = _smsBalance;
+    final source = widget.smsSource;
+    _smsBalance = null;
+    if (momo == null || source == null || !_isSmsAccount(account)) return;
+    if (!mounted) return;
     if ((momo - expected).abs() < 1) return;
 
     final useMomo = await showGengaConfirm(
       context,
       title: "Balance doesn't match",
       message:
-          'MoMo says your balance is ${AmountText.withSymbol(momo, 'RWF')}, '
+          '${source.label} says your balance is '
+          '${AmountText.withSymbol(momo, 'RWF')}, '
           'but Genga shows ${AmountText.withSymbol(expected, 'RWF')} for '
           '${account.name}.',
-      confirmLabel: 'Use MoMo balance',
+      confirmLabel: 'Use ${source.label} balance',
       cancelLabel: "Keep Genga's",
     );
     if (!useMomo) return;
@@ -989,13 +1002,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         .logBalanceDifference(
           accountId: account.id,
           difference: momo - expected,
-          note: 'Synced with MoMo',
+          note: 'Synced with ${source.label}',
         );
     if (id != null && mounted) {
       final db = ref.read(databaseProvider);
       showGengaUndoToast(
         context,
-        'Balance synced with MoMo',
+        'Balance synced with ${source.label}',
         onUndo: () => db.deleteTransaction(id),
       );
     }

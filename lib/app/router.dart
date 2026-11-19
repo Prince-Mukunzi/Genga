@@ -6,6 +6,8 @@ import 'package:genga/core/database/database.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/services/analytics_observer.dart';
 import 'package:genga/core/services/analytics_service.dart';
+import 'package:genga/core/services/equity_sms.dart';
+import 'package:genga/core/services/sms_source.dart';
 import 'package:genga/features/analytics/analytics_screen.dart';
 import 'package:genga/features/home/account_detail_screen.dart';
 import 'package:genga/features/home/home_screen.dart';
@@ -173,6 +175,7 @@ GoRouter _buildRouter(AnalyticsService analyticsService) => GoRouter(
 
 AddTransactionScreen addScreenForUri(Uri uri) {
   final q = uri.queryParameters;
+  if (q['source'] == 'equity') return _equityScreen(uri);
   final type = switch (q['type']?.toLowerCase()) {
     'income' => TransactionType.income,
     'transfer' => TransactionType.transfer,
@@ -187,7 +190,23 @@ AddTransactionScreen addScreenForUri(Uri uri) {
     initialType: type,
     initialAmount: rawAmount == null ? null : double.tryParse(rawAmount),
     initialNote: note == null || note.isEmpty ? null : note,
-    momoBalance: rawBalance == null ? null : double.tryParse(rawBalance),
-    fromShortcut: q['source'] == 'momo',
+    smsBalance: rawBalance == null ? null : double.tryParse(rawBalance),
+    smsSource: q['source'] == 'momo' ? SmsSource.momo : null,
+  );
+}
+
+// An unknown Equity message still opens a blank entry on the Equity account,
+// the same as a MoMo message the shortcut could not read.
+AddTransactionScreen _equityScreen(Uri uri) {
+  final sms = EquitySms.parse(uri.queryParameters['sms'] ?? '');
+  return AddTransactionScreen(
+    key: ValueKey(uri.query),
+    initialType: sms?.type ?? TransactionType.expense,
+    initialAmount: sms?.amount,
+    initialNote: sms?.counterparty,
+    initialDate: sms?.date,
+    smsBalance: sms?.balance,
+    smsFee: sms?.fee ?? 0,
+    smsSource: SmsSource.equity,
   );
 }

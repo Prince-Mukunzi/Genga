@@ -24,6 +24,40 @@ struct LogMomoMessageIntent: AppIntent {
   }
 }
 
+// Equity sends three unrelated formats, so the app parses the raw text.
+@available(iOS 16.0, *)
+struct LogEquityMessageIntent: AppIntent {
+  static var title: LocalizedStringResource = "Log Equity SMS"
+  static var description = IntentDescription(
+    "Reads an Equity Bank SMS and opens Genga with the transaction filled in."
+  )
+
+  static var openAppWhenRun: Bool = true
+
+  @Parameter(title: "Message")
+  var message: String
+
+  static var parameterSummary: some ParameterSummary {
+    Summary("Log \(\.$message) in Genga")
+  }
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    var components = URLComponents()
+    components.scheme = "genga"
+    components.host = "add"
+    components.queryItems = [
+      URLQueryItem(name: "source", value: "equity"),
+      URLQueryItem(name: "sms", value: message),
+    ]
+    // URLComponents leaves "+" alone, but the app reads it as a space.
+    components.percentEncodedQuery = components.percentEncodedQuery?
+      .replacingOccurrences(of: "+", with: "%2B")
+    await UIApplication.shared.open(components.url ?? URL(string: "genga://add")!)
+    return .result()
+  }
+}
+
 struct MomoMessage {
   let text: String
 
