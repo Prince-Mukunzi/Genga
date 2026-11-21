@@ -170,21 +170,14 @@ Future<void> _addMenu(BuildContext context) {
     context: context,
     anchor: _addKey,
     width: 280,
-    height: 182,
+    height: 124,
     builder: (_) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         children: [
           SheetOption(
             selected: false,
-            label: 'Split a bill',
-            leading: const _IntroIcon(AppIcons.userGroup),
-            onTap: () =>
-                open(() => showPeopleEntry(context, PeopleEntry.split)),
-          ),
-          SheetOption(
-            selected: false,
-            label: 'New IOU',
+            label: 'Lend, borrow or split',
             leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
             onTap: () => open(() => showPeopleEntry(context, PeopleEntry.lend)),
           ),
