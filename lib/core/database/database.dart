@@ -1185,6 +1185,27 @@ class AppDatabase extends _$AppDatabase {
 
   /// Deletes an IOU. An open loan also loses the transfer that moved its
   /// money, so the account balance goes back to what it was.
+/// Changes what an IOU is for or how much it is. An open loan's transfer
+  /// moves with it so the account balance stays true.
+  Future<void> updateDebt(int id, {double? amount, String? note}) =>
+      transaction(() async {
+        final d = await (select(
+          debts,
+        )..where((d) => d.id.equals(id))).getSingleOrNull();
+        if (d == null) return;
+        await (update(debts)..where((d) => d.id.equals(id))).write(
+          DebtsCompanion(
+            amount: amount == null ? const Value.absent() : Value(amount),
+            note: note == null ? const Value.absent() : Value(note),
+          ),
+        );
+        if (amount == null || d.settledAt != null) return;
+        final loan = await _loanTransfer(d);
+        if (loan != null) {
+          await updateTransaction(loan.$1.copyWith(amount: amount));
+        }
+      });
+
   Future<void> deleteDebt(int id) => transaction(() async {
     final d = await (select(
       debts,

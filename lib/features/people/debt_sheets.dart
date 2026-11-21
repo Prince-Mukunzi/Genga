@@ -11,6 +11,7 @@ import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/people_provider.dart';
 import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/features/transactions/widgets/account_picker.dart';
+import 'package:genga/features/transactions/widgets/note_sheet.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
@@ -118,6 +119,7 @@ class _PersonSheet extends ConsumerWidget {
                         valueColor: d.direction == DebtDirection.theyOwe
                             ? GengaColors.income
                             : GengaColors.expense,
+                        chevron: true,
                         onTap: () => _itemActions(context, ref, d),
                       ),
                   ],
@@ -161,6 +163,28 @@ class _PersonSheet extends ConsumerWidget {
       title: d.note.isEmpty ? rwf(d.amount) : d.note,
       actions: [
         SheetAction(
+          label: 'Change amount',
+          icon: AppIcons.pencil,
+          onTap: () async {
+            final amount = await showGengaAmountPrompt(
+              context,
+              title: 'Amount',
+              initial: d.amount,
+            );
+            if (amount != null && amount > 0) {
+              await db.updateDebt(d.id, amount: amount);
+            }
+          },
+        ),
+        SheetAction(
+          label: d.note.isEmpty ? 'Add a note' : 'Change note',
+          icon: AppIcons.note,
+          onTap: () async {
+            final note = await showNoteSheet(context: context, initial: d.note);
+            if (note != null) await db.updateDebt(d.id, note: note.trim());
+          },
+        ),
+        SheetAction(
           label: 'Settle this one',
           icon: AppIcons.checkmarkCircle,
           onTap: () => settleDebts(
@@ -174,7 +198,18 @@ class _PersonSheet extends ConsumerWidget {
           label: 'Delete',
           icon: AppIcons.trash,
           destructive: true,
-          onTap: () => db.deleteDebt(d.id),
+          onTap: () async {
+            final sure = await showGengaConfirm(
+              context,
+              title: 'Delete this IOU?',
+              message: d.transactionId == null
+                  ? 'It will be removed from your balances.'
+                  : 'The money it moved goes back to the account.',
+              confirmLabel: 'Delete',
+              destructive: true,
+            );
+            if (sure) await db.deleteDebt(d.id);
+          },
         ),
       ],
     );

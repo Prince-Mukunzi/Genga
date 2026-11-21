@@ -88,4 +88,14 @@ void main() {
     await db.settleDebts([d.id]);
     expect(await db.select(db.transactions).get(), isEmpty);
   });
+
+  test('editing a loan moves its transfer too', () async {
+    await db.insertLoan(debt: debt(DebtDirection.theyOwe), accountId: equity);
+    final id = (await db.select(db.debts).getSingle()).id;
+    await db.updateDebt(id, amount: 3000, note: 'Lunch');
+    final d = await db.select(db.debts).getSingle();
+    expect(d.amount, 3000);
+    expect(d.note, 'Lunch');
+    expect(await moved(equity), -3000);
+  });
 }
