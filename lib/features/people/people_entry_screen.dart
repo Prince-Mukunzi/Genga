@@ -696,11 +696,23 @@ class _AmountOrbitState extends State<_AmountOrbit>
   Widget build(BuildContext context) {
     final faces = widget.faces;
     final sum = faces.fold<double>(0, (t, f) => t + f.weight);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureAmount());
+    final sizes = [
+      for (final f in faces)
+        sum <= 0
+            ? (_AmountOrbit.min + _AmountOrbit.max) / 2
+            : _AmountOrbit.min +
+                  (_AmountOrbit.max - _AmountOrbit.min) *
+                      math.sqrt(f.weight / sum),
+    ];
     return LayoutBuilder(
       builder: (context, box) {
-        final rx = math.min(box.maxWidth / 2 - _AmountOrbit.max / 2 - 12, 150.0);
-        final ry = box.maxHeight / 2 - _AmountOrbit.max / 2 - 10;
-        final turn = _turn(faces.length);
+        final spots = _scatter(
+          keys: [for (final f in faces) f.key],
+          sizes: sizes,
+          area: box.biggest,
+          hole: _hole,
+        );
         return RepaintBoundary(
           child: Stack(
             clipBehavior: Clip.none,
@@ -711,14 +723,11 @@ class _AmountOrbitState extends State<_AmountOrbit>
                   key: ValueKey(faces[i].key),
                   face: faces[i],
                   drift: _drift,
-                  offset: _spot(i, faces.length, turn, rx, ry, faces[i].key),
-                  size: sum <= 0
-                      ? (_AmountOrbit.min + _AmountOrbit.max) / 2
-                      : _AmountOrbit.min +
-                            (_AmountOrbit.max - _AmountOrbit.min) *
-                                math.sqrt(faces[i].weight / sum),
+                  offset: spots[i],
+                  size: sizes[i],
                 ),
               Padding(
+                key: _amountKey,
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: widget.amount,
               ),
@@ -729,40 +738,76 @@ class _AmountOrbitState extends State<_AmountOrbit>
     );
   }
 
-  /// Faces are spread evenly by angle, and the spread is turned so that no
-  /// face lands beside the amount, where a long number would run under it.
-  static double _turn(int n) {
-    if (n == 0) return 0;
-    final step = 2 * math.pi / n;
-    var best = 0.0;
-    var bestClearance = -1.0;
-    for (var k = 0; k < 24; k++) {
-      final t = -math.pi / 2 + step * k / 24;
-      var clearance = 1.0;
-      for (var i = 0; i < n; i++) {
-        clearance = math.min(clearance, math.sin(t + i * step).abs());
-      }
-      if (clearance > bestClearance + 1e-6) {
-        bestClearance = clearance;
-        best = t;
-      }
+  final _amountKey = GlobalKey();
+  Size _hole = const Size(160, 140);
+
+  void _measureAmount() {
+    if (!mounted) return;
+    final box = _amountKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return;
+    final size = Size(box.size.width - 48, box.size.height);
+    if ((size.width - _hole.width).abs() > 1 ||
+        (size.height - _hole.height).abs() > 1) {
+      setState(() => _hole = size);
     }
-    return best;
   }
 
-  /// Each person gets a distance of their own, fixed by who they are so it
-  /// does not jump when someone else joins or leaves.
-  static Offset _spot(
-    int i,
-    int n,
-    double turn,
-    double rx,
-    double ry,
-    String key,
-  ) {
-    final angle = turn + i * 2 * math.pi / n;
-    final reach = 0.84 + (key.hashCode % 17) / 16 * 0.16;
-    return Offset(rx * reach * math.cos(angle), ry * reach * math.sin(angle));
+  /// Scatters faces around the amount like loose satellites: each gets its
+  /// own direction and distance, then a few passes push faces off the
+  /// amount, off each other and back inside the area.
+  static List<Offset> _scatter({
+    required List<String> keys,
+    required List<double> sizes,
+    required Size area,
+    required Size hole,
+  }) {
+    const golden = 2.39996;
+    const gap = 10.0;
+    final hx = hole.width / 2 + gap;
+    final hy = hole.height / 2 + gap;
+    final spots = <Offset>[];
+    for (var i = 0; i < keys.length; i++) {
+      final seed = keys[i].hashCode;
+      final angle = -math.pi / 3 + i * golden + (seed % 7 - 3) * 0.06;
+      final dx = math.cos(angle), dy = math.sin(angle);
+      final toEdge = math.min(
+        dx.abs() < 1e-6 ? double.infinity : hx / dx.abs(),
+        dy.abs() < 1e-6 ? double.infinity : hy / dy.abs(),
+      );
+      final reach = toEdge + sizes[i] / 2 + (seed % 5) * 9;
+      spots.add(Offset(dx * reach, dy * reach));
+    }
+
+    final maxX = area.width / 2;
+    final maxY = area.height / 2;
+    for (var pass = 0; pass < 40; pass++) {
+      for (var i = 0; i < spots.length; i++) {
+        final r = sizes[i] / 2;
+        var p = spots[i];
+        for (var j = 0; j < spots.length; j++) {
+          if (i == j) continue;
+          final d = p - spots[j];
+          final need = r + sizes[j] / 2 + gap;
+          final dist = d.distance;
+          if (dist < need) {
+            final dir = dist < 1e-3 ? const Offset(1, 0) : d / dist;
+            p += dir * ((need - dist) / 2);
+          }
+        }
+        final ox = hx + r - p.dx.abs();
+        final oy = hy + r - p.dy.abs();
+        if (ox > 0 && oy > 0) {
+          p = ox < oy
+              ? Offset(p.dx + (p.dx >= 0 ? ox : -ox), p.dy)
+              : Offset(p.dx, p.dy + (p.dy >= 0 ? oy : -oy));
+        }
+        spots[i] = Offset(
+          p.dx.clamp(-maxX + r, maxX - r),
+          p.dy.clamp(-maxY + r, maxY - r),
+        );
+      }
+    }
+    return spots;
   }
 }
 
