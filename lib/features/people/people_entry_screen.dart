@@ -1,0 +1,901 @@
+import 'dart:math' as math;
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:genga/app/theme/colors.dart';
+import 'package:genga/app/theme/typography.dart';
+import 'package:genga/core/database/database.dart';
+import 'package:genga/core/models/enums.dart';
+import 'package:genga/core/providers/database_provider.dart';
+import 'package:genga/core/providers/transactions_provider.dart';
+import 'package:genga/core/utils/recurrence.dart';
+import 'package:genga/shared/brands/account_brand.dart';
+import 'package:genga/features/pay/contact_picker.dart';
+import 'package:genga/features/people/group_screen.dart';
+import 'package:genga/features/transactions/widgets/account_picker.dart';
+import 'package:genga/features/transactions/widgets/calculator_keypad.dart';
+import 'package:genga/features/transactions/widgets/note_sheet.dart';
+import 'package:genga/features/transactions/widgets/transaction_form_widgets.dart';
+import 'package:genga/features/transactions/widgets/type_switcher.dart';
+import 'package:genga/shared/animations/entrance_animation.dart';
+import 'package:genga/shared/animations/springs.dart';
+import 'package:genga/shared/icons/app_icon.dart';
+import 'package:genga/shared/icons/app_icons.dart';
+import 'package:genga/shared/widgets/amount_text.dart';
+import 'package:genga/shared/widgets/animated_amount.dart';
+import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
+import 'package:genga/shared/widgets/genga_button.dart';
+import 'package:genga/shared/widgets/genga_icon_button.dart';
+import 'package:genga/shared/widgets/genga_scaffold.dart';
+import 'package:genga/shared/widgets/genga_sheets.dart';
+import 'package:genga/shared/widgets/genga_toast.dart';
+import 'package:genga/shared/widgets/pressable.dart';
+import 'package:genga/shared/widgets/sheet_parts.dart';
+
+enum PeopleEntry { lend, borrow, split, circle }
+
+/// Opens the full-screen entry for lending, borrowing, splitting or
+/// starting a savings circle. A split of an existing transaction passes
+/// [transactionId] and skips the account, since that money is logged.
+Future<void> showPeopleEntry(
+  BuildContext context,
+  PeopleEntry mode, {
+  double? amount,
+  String note = '',
+  int? transactionId,
+}) {
+  return Navigator.of(context, rootNavigator: true).push(
+    CupertinoPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => PeopleEntryScreen(
+        mode: mode,
+        amount: amount,
+        note: note,
+        transactionId: transactionId,
+      ),
+    ),
+  );
+}
+
+class PeopleEntryScreen extends ConsumerStatefulWidget {
+  final PeopleEntry mode;
+  final double? amount;
+  final String note;
+  final int? transactionId;
+
+  const PeopleEntryScreen({
+    super.key,
+    required this.mode,
+    this.amount,
+    this.note = '',
+    this.transactionId,
+  });
+
+  @override
+  ConsumerState<PeopleEntryScreen> createState() => _PeopleEntryScreenState();
+}
+
+class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
+  late PeopleEntry _mode = widget.mode;
+  late String _amountStr = widget.amount?.round().toString() ?? '0';
+  late String _note = widget.note;
+  Account? _account;
+  final _people = <PickedRecipient>[];
+  final _fixed = <PickedRecipient, double>{};
+  bool _includeMe = true;
+  String _name = '';
+  GroupFrequency _frequency = GroupFrequency.monthly;
+  DateTime _first = dayOf(DateTime.now());
+  bool _saving = false;
+
+  bool get _circle => _mode == PeopleEntry.circle;
+  bool get _single => _mode == PeopleEntry.lend || _mode == PeopleEntry.borrow;
+  bool get _hasAccount => !_circle && widget.transactionId == null;
+  double get _total => double.tryParse(_amountStr) ?? 0;
+
+  double get _fixedSum => _people
+      .where(_fixed.containsKey)
+      .fold<double>(0, (s, p) => s + _fixed[p]!);
+
+  double get _evenShare {
+    final heads =
+        _people.where((p) => !_fixed.containsKey(p)).length +
+        (_includeMe ? 1 : 0);
+    return heads == 0 ? 0 : math.max(0, _total - _fixedSum) / heads;
+  }
+
+  double _shareOf(PickedRecipient p) => switch (_mode) {
+    PeopleEntry.split => _fixed[p] ?? _evenShare,
+    _ => _total,
+  };
+
+  bool get _overBudget => _fixedSum > _total + 0.5;
+
+  Color get _glow => switch (_mode) {
+    PeopleEntry.lend => GengaColors.expense,
+    PeopleEntry.borrow => GengaColors.income,
+    PeopleEntry.split => GengaColors.transfer,
+    PeopleEntry.circle => GengaColors.offWhite,
+  };
+
+  void _setMode(PeopleEntry mode) => setState(() {
+    if (mode != PeopleEntry.split && _people.length > 1) {
+      _people.removeRange(1, _people.length);
+    }
+    _fixed.clear();
+    _mode = mode;
+  });
+
+  Future<void> _addPerson() async {
+    final picked = await showContactPicker(context, forPeople: true);
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (_single) _people.clear();
+      if (!_people.any(
+        (p) => p.phone == picked.phone && p.name == picked.name,
+      )) {
+        _people.add(picked);
+      }
+    });
+  }
+
+  Future<void> _pickAccount(Account? current) async {
+    final picked = await showAccountPicker(
+      context: context,
+      selectedId: current?.id,
+      title: _mode == PeopleEntry.borrow ? 'Received in' : 'Paid from',
+    );
+    if (picked != null) setState(() => _account = picked);
+  }
+
+  Future<void> _editNote() async {
+    final note = await showNoteSheet(
+      context: context,
+      initial: _note,
+      placeholder: _mode == PeopleEntry.split
+          ? 'Dinner, trip, rent'
+          : 'Fuel, lunch, rent',
+    );
+    if (note != null) setState(() => _note = note.trim());
+  }
+
+  Future<void> _editName() async {
+    final name = await showNoteSheet(
+      context: context,
+      initial: _name,
+      placeholder: 'Family, work friends, chama',
+    );
+    if (name != null) setState(() => _name = name.trim());
+  }
+
+  void _nextFrequency() {
+    const all = GroupFrequency.values;
+    HapticFeedback.selectionClick();
+    setState(
+      () => _frequency = all[(all.indexOf(_frequency) + 1) % all.length],
+    );
+  }
+
+  Future<void> _pickFirstPayout() async {
+    var picked = _first;
+    final save = await showGengaBottomSheet<bool>(
+      context: context,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SheetTitle('First payout'),
+          SizedBox(
+            height: 200,
+            child: CupertinoDatePicker(
+              mode: CupertinoDatePickerMode.date,
+              initialDateTime: _first,
+              onDateTimeChanged: (d) => picked = dayOf(d),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: GengaButton(
+              label: 'Done',
+              onTap: () => Navigator.of(ctx).pop(true),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (save == true) setState(() => _first = picked);
+  }
+
+  Future<void> _personSheet(PickedRecipient p) {
+    final share = _shareOf(p).roundToDouble();
+    return showGengaActionSheet(
+      context,
+      title: _circle ? p.name : '${p.name} · ${AmountText.plain(share)}',
+      actions: [
+        if (_mode == PeopleEntry.split) ...[
+          SheetAction(
+            label: 'Change their share',
+            icon: AppIcons.pencil,
+            onTap: () => _setShare(p),
+          ),
+          if (_fixed.containsKey(p))
+            SheetAction(
+              label: 'Split evenly',
+              icon: AppIcons.userGroup,
+              onTap: () => setState(() => _fixed.remove(p)),
+            ),
+        ],
+        if (_single)
+          SheetAction(
+            label: 'Choose someone else',
+            icon: AppIcons.contacts,
+            onTap: _addPerson,
+          ),
+        SheetAction(
+          label: 'Remove',
+          icon: AppIcons.trash,
+          destructive: true,
+          onTap: () => setState(() {
+            _people.remove(p);
+            _fixed.remove(p);
+          }),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _meSheet() {
+    return showGengaActionSheet(
+      context,
+      title: _includeMe
+          ? 'You · ${AmountText.plain(_evenShare.roundToDouble())}'
+          : 'You',
+      actions: [
+        SheetAction(
+          label: _includeMe ? 'Leave me out' : 'Include me',
+          icon: _includeMe ? AppIcons.xmark : AppIcons.personAdd,
+          onTap: () => setState(() => _includeMe = !_includeMe),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _setShare(PickedRecipient p) async {
+    final value = await showGengaAmountPrompt(
+      context,
+      title: "${p.name}'s share",
+      message: 'Everyone else splits what is left evenly.',
+      initial: _fixed[p],
+      confirmLabel: 'Set share',
+    );
+    if (value == null || !mounted) return;
+    setState(() => value <= 0 ? _fixed.remove(p) : _fixed[p] = value);
+  }
+
+  Future<void> _save(Account? account) async {
+    if (_circle) {
+      if (_name.isEmpty) return _editName();
+    } else if (_people.isEmpty) {
+      return _addPerson();
+    }
+    if (_total <= 0 || _saving) return;
+    if (_overBudget) {
+      showGengaToast(context, 'Shares are more than the bill');
+      return;
+    }
+    setState(() => _saving = true);
+    HapticFeedback.mediumImpact();
+    final db = ref.read(databaseProvider);
+    final note = _note.trim();
+    final now = DateTime.now();
+
+    DebtsCompanion debt(PickedRecipient p, double amount, DebtDirection d) =>
+        DebtsCompanion.insert(
+          personName: p.name,
+          personPhone: Value(p.phone),
+          amount: amount,
+          direction: d,
+          note: Value(note),
+          date: now,
+          transactionId: Value(widget.transactionId),
+        );
+
+    String toast;
+    switch (_mode) {
+      case PeopleEntry.lend || PeopleEntry.borrow:
+        final p = _people.first;
+        final direction = _mode == PeopleEntry.lend
+            ? DebtDirection.theyOwe
+            : DebtDirection.iOwe;
+        if (account == null) {
+          await db.insertDebts([debt(p, _total, direction)]);
+        } else {
+          await db.insertLoan(
+            debt: debt(p, _total, direction),
+            accountId: account.id,
+          );
+        }
+        toast = 'IOU saved';
+      case PeopleEntry.split:
+        final shares = [
+          for (final p in _people)
+            if (_shareOf(p).round() > 0) (p, _shareOf(p).roundToDouble()),
+        ];
+        if (account == null) {
+          await db.insertDebts([
+            for (final (p, s) in shares) debt(p, s, DebtDirection.theyOwe),
+          ]);
+        } else {
+          await db.insertSplit(
+            accountId: account.id,
+            myShare: _includeMe ? _evenShare.roundToDouble() : 0,
+            note: note,
+            debts: [
+              for (final (p, s) in shares) debt(p, s, DebtDirection.theyOwe),
+            ],
+          );
+        }
+        toast =
+            'Split with ${shares.length} ${shares.length == 1 ? 'person' : 'people'}';
+      case PeopleEntry.circle:
+        final id = await db.createSavingsGroup(
+          group: SavingsGroupsCompanion.insert(
+            name: _name,
+            contribution: _total,
+            frequency: _frequency,
+            startDate: _first,
+            createdAt: Value(now),
+          ),
+          myName: await db.currentUserName(),
+        );
+        for (final p in _people) {
+          await db.addGroupMember(groupId: id, name: p.name, phone: p.phone);
+        }
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(
+          CupertinoPageRoute<void>(builder: (_) => GroupScreen(groupId: id)),
+        );
+        return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    showGengaToast(context, toast, icon: AppIcons.checkmarkCircle);
+  }
+
+  List<_Face> _faces() {
+    final faces = <_Face>[];
+    if (_mode == PeopleEntry.split) {
+      faces.add(
+        _Face(
+          key: 'me',
+          name: 'You',
+          weight: _includeMe ? _evenShare : 0,
+          me: true,
+          faded: !_includeMe,
+          onTap: _meSheet,
+        ),
+      );
+    }
+    if (_circle) {
+      faces.add(
+        _Face(key: 'me', name: 'You', weight: 1, me: true, onTap: () {}),
+      );
+    }
+    for (final p in _people) {
+      faces.add(
+        _Face(
+          key: '${p.name}|${p.phone}',
+          name: p.name,
+          weight: _circle ? 1 : _shareOf(p),
+          warn: _overBudget && _fixed.containsKey(p),
+          onTap: () => _personSheet(p),
+        ),
+      );
+    }
+    return faces;
+  }
+
+  String? _infoLine() {
+    final first = _people.firstOrNull?.name.split(RegExp(r'\s+')).first;
+    return switch (_mode) {
+      PeopleEntry.lend => first == null ? null : '$first will owe you',
+      PeopleEntry.borrow => first == null ? null : 'You will owe $first',
+      PeopleEntry.split =>
+        _people.isEmpty
+            ? null
+            : _fixed.isEmpty
+            ? '${AmountText.plain(_evenShare.roundToDouble())} each'
+            : 'You cover ${AmountText.plain(_includeMe ? _evenShare.roundToDouble() : 0)}',
+      PeopleEntry.circle =>
+        '${_frequency.label} from ${DateFormat('MMM d').format(_first)}'
+            '${_total > 0 ? ' · pays out ${AmountText.plain(_total * (_people.length + 1))}' : ''}',
+    };
+  }
+
+  String _buttonLabel() {
+    final first = _people.firstOrNull?.name.split(RegExp(r'\s+')).first;
+    if (_saving) return 'Saving...';
+    return switch (_mode) {
+      PeopleEntry.lend => first == null ? 'Choose someone' : 'Lend to $first',
+      PeopleEntry.borrow =>
+        first == null ? 'Choose someone' : 'Borrow from $first',
+      PeopleEntry.split =>
+        _people.isEmpty
+            ? 'Add people to split with'
+            : 'Split ${_people.length + (_includeMe ? 1 : 0)} ways',
+      PeopleEntry.circle => _name.isEmpty ? 'Name your circle' : 'Start circle',
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accounts = ref.watch(accountsProvider).valueOrNull ?? const [];
+    final account = _hasAccount
+        ? (_account ??
+              accounts.where((a) => a.isPrimary).firstOrNull ??
+              accounts.firstOrNull)
+        : null;
+    final needsPerson = !_circle && _people.isEmpty;
+    final canSave =
+        !_saving && (needsPerson || (_circle && _name.isEmpty) || _total > 0);
+    final info = _infoLine();
+
+    return GengaScaffold(
+      glow: _glow,
+      intensity: 0.2,
+      child: SafeArea(
+        child: Column(
+          children: [
+            EntranceAnimation.stagger(
+              index: 0,
+              slideOffset: 12,
+              from: EntranceFrom.top,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                child: Row(
+                  children: [
+                    GengaIconButton(
+                      icon: AppIcons.xmark,
+                      iconSize: 16,
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
+                    const Spacer(),
+                    if (_circle)
+                      _CircleName(name: _name, onTap: _editName)
+                    else
+                      PillSwitcher<PeopleEntry>(
+                        selected: _mode,
+                        onChanged: _setMode,
+                        options: const [
+                          SwitcherOption(
+                            PeopleEntry.lend,
+                            'Lend',
+                            AppIcons.arrowUpRight,
+                            GengaColors.expense,
+                          ),
+                          SwitcherOption(
+                            PeopleEntry.borrow,
+                            'Borrow',
+                            AppIcons.arrowDownLeft,
+                            GengaColors.income,
+                          ),
+                          SwitcherOption(
+                            PeopleEntry.split,
+                            'Split',
+                            AppIcons.arrowRightArrowLeft,
+                            GengaColors.transfer,
+                          ),
+                        ],
+                      ),
+                    const Spacer(),
+                    GengaIconButton(
+                      icon: AppIcons.contacts,
+                      active: _people.isNotEmpty,
+                      onTap: _addPerson,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: EntranceAnimation.stagger(
+                index: 1,
+                initialScale: 0.94,
+                child: _AmountOrbit(
+                  faces: _faces(),
+                  amount: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedAmount(
+                        displayText: formatAmountDisplay(_amountStr),
+                        style: GengaTypography.amountEntry,
+                      ),
+                      Text(
+                        _circle ? 'RWF each round' : 'RWF',
+                        style: GengaTypography.subhead,
+                      ),
+                      if (info != null && (_total > 0 || _circle))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(info, style: GengaTypography.footnote),
+                        ),
+                      if (!_circle && _note.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            _note,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GengaTypography.footnote,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            EntranceAnimation.stagger(
+              index: 2,
+              slideOffset: 10,
+              child: SizedBox(
+                height: 44,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      if (_circle) ...[
+                        GengaIconButton(
+                          icon: AppIcons.repeat,
+                          size: 44,
+                          onTap: _nextFrequency,
+                        ),
+                        const SizedBox(width: 8),
+                        GengaIconButton(
+                          icon: AppIcons.calendar,
+                          size: 44,
+                          onTap: _pickFirstPayout,
+                        ),
+                      ] else ...[
+                        if (account != null)
+                          _AccountPill(
+                            account: account,
+                            onTap: () => _pickAccount(account),
+                          ),
+                        const Spacer(),
+                        GengaIconButton(
+                          icon: AppIcons.note,
+                          size: 44,
+                          active: _note.isNotEmpty,
+                          onTap: _editNote,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            EntranceAnimation.stagger(
+              index: 4,
+              slideOffset: 20,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: CalculatorKeypad(
+                  onKeyPressed: (key) => setState(
+                    () => _amountStr = handleAmountKey(_amountStr, key),
+                  ),
+                ),
+              ),
+            ),
+            EntranceAnimation.stagger(
+              index: 5,
+              slideOffset: 16,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: GengaButton(
+                  label: _buttonLabel(),
+                  onTap: canSave ? () => _save(account) : null,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Face {
+  final String key;
+  final String name;
+  final double weight;
+  final bool me;
+  final bool faded;
+  final bool warn;
+  final VoidCallback onTap;
+
+  const _Face({
+    required this.key,
+    required this.name,
+    required this.weight,
+    required this.onTap,
+    this.me = false,
+    this.faded = false,
+    this.warn = false,
+  });
+}
+
+/// The amount with everyone involved floating around it. Each face grows
+/// with the part of the total that person covers.
+class _AmountOrbit extends StatelessWidget {
+  final List<_Face> faces;
+  final Widget amount;
+
+  const _AmountOrbit({required this.faces, required this.amount});
+
+  static const double _max = 68;
+  static const double _min = 36;
+
+  @override
+  Widget build(BuildContext context) {
+    final sum = faces.fold<double>(0, (t, f) => t + f.weight);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final rx = math.min(box.maxWidth / 2 - _max / 2 - 12, 150.0);
+        final ry = box.maxHeight / 2 - _max / 2 - 6;
+        final turn = _turn(faces.length);
+        return Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: CustomPaint(painter: _RingPainter(rx: rx, ry: ry)),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: amount,
+            ),
+            for (var i = 0; i < faces.length; i++)
+              _Orbiter(
+                key: ValueKey(faces[i].key),
+                face: faces[i],
+                offset: _spot(i, faces.length, turn, rx, ry),
+                size: sum <= 0
+                    ? (_min + _max) / 2
+                    : _min + (_max - _min) * math.sqrt(faces[i].weight / sum),
+                max: _max,
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Faces are spaced evenly around the ring. The whole ring is turned so
+  /// that no face lands beside the amount, where a long number would run
+  /// under it.
+  static double _turn(int n) {
+    if (n == 0) return 0;
+    final step = 2 * math.pi / n;
+    var best = 0.0;
+    var bestClearance = -1.0;
+    for (var k = 0; k < 24; k++) {
+      final t = -math.pi / 2 + step * k / 24;
+      var clearance = 1.0;
+      for (var i = 0; i < n; i++) {
+        clearance = math.min(clearance, math.sin(t + i * step).abs());
+      }
+      if (clearance > bestClearance + 1e-6) {
+        bestClearance = clearance;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  static Offset _spot(int i, int n, double turn, double rx, double ry) {
+    final angle = turn + i * 2 * math.pi / n;
+    return Offset(rx * math.cos(angle), ry * math.sin(angle));
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  final double rx;
+  final double ry;
+
+  const _RingPainter({required this.rx, required this.ry});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: size.center(Offset.zero),
+        width: rx * 2,
+        height: ry * 2,
+      ),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = GengaColors.border,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.rx != rx || old.ry != ry;
+}
+
+class _Orbiter extends StatelessWidget {
+  final _Face face;
+  final Offset offset;
+  final double size;
+  final double max;
+
+  const _Orbiter({
+    super.key,
+    required this.face,
+    required this.offset,
+    required this.size,
+    required this.max,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<Offset>(
+      tween: Tween(begin: Offset.zero, end: offset),
+      duration: GengaSprings.medium,
+      curve: GengaSprings.smooth,
+      builder: (context, o, child) =>
+          Transform.translate(offset: o, child: child),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: size / max),
+        duration: GengaSprings.medium,
+        curve: GengaSprings.snappy,
+        builder: (context, s, child) => Transform.scale(scale: s, child: child),
+        child: Pressable(
+          scale: 0.92,
+          haptic: true,
+          onTap: face.onTap,
+          child: AnimatedOpacity(
+            opacity: face.faded ? 0.4 : 1,
+            duration: GengaSprings.quick,
+            child: Container(
+              width: max,
+              height: max,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: face.me
+                    ? GengaColors.offWhite
+                    : GengaColors.surfaceElevated,
+                border: face.warn
+                    ? Border.all(color: GengaColors.expense, width: 2)
+                    : null,
+              ),
+              child: Text(
+                face.me ? 'You' : _initials(face.name),
+                style: GengaTypography.headline.copyWith(
+                  color: face.me
+                      ? GengaColors.onOffWhite
+                      : GengaColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+    final letters = parts.take(2).map((p) => p[0].toUpperCase()).join();
+    return letters.isEmpty ? '?' : letters;
+  }
+}
+
+class _AccountPill extends StatelessWidget {
+  final Account account;
+  final VoidCallback onTap;
+
+  const _AccountPill({required this.account, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      haptic: true,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(22),
+          color: GengaColors.surface,
+          border: Border.all(color: GengaColors.border, width: 0.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _AccountLogo(brand: brandFor(account.accountType)),
+            const SizedBox(width: 8),
+            Text(
+              account.name,
+              style: GengaTypography.footnote.copyWith(
+                color: GengaColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountLogo extends StatelessWidget {
+  final AccountBrand brand;
+
+  const _AccountLogo({required this.brand});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: GengaColors.cardEdge(lightCard: brand.isLightCard),
+          width: 0.6,
+        ),
+      ),
+      child: ClipOval(
+        child: BrandBackground(
+          brand: brand,
+          child: Center(
+            child: brand.logoAsset == null
+                ? AppIcon(brand.icon, size: 14, color: brand.onCard)
+                : BrandLogo(brand: brand, height: 12 * brand.logoScale),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The circle's name sits where the mode switch would, in the same pill.
+class _CircleName extends StatelessWidget {
+  final String name;
+  final VoidCallback onTap;
+
+  const _CircleName({required this.name, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      haptic: true,
+      onTap: onTap,
+      child: Container(
+        height: 54,
+        constraints: const BoxConstraints(maxWidth: 220),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: GengaColors.surface,
+          borderRadius: BorderRadius.circular(54),
+        ),
+        child: Text(
+          name.isEmpty ? 'Name your circle' : name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GengaTypography.subhead.copyWith(
+            color: name.isEmpty
+                ? GengaColors.textTertiary
+                : GengaColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}

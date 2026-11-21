@@ -176,6 +176,9 @@ abstract final class AppIcons {
   static const HugeIconData cpu = HugeIcons.strokeRoundedCpu;
   static const HugeIconData magicWand = HugeIcons.strokeRoundedMagicWand01;
   static const HugeIconData userGroup = HugeIcons.strokeRoundedUserGroup;
+  static const HugeIconData contacts = HugeIcons.strokeRoundedContactBook;
+  static const HugeIconData note = HugeIcons.strokeRoundedNoteEdit;
+  static const HugeIconData repeat = HugeIcons.strokeRoundedRepeat;
   static const HugeIconData sofa = HugeIcons.strokeRoundedSofa01;
 
   static const Map<String, HugeIconData> byKey = {

@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +6,6 @@ import 'package:share_plus/share_plus.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
-import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/people_provider.dart';
 import 'package:genga/core/utils/recurrence.dart';
@@ -15,7 +13,6 @@ import 'package:genga/features/pay/contact_picker.dart';
 import 'package:genga/features/people/debt_sheets.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
-import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
@@ -23,9 +20,6 @@ import 'package:genga/shared/widgets/genga_sheets.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/grouped_list.dart';
-import 'package:genga/features/people/keypad_sheet.dart';
-import 'package:genga/features/transactions/widgets/note_sheet.dart';
-import 'package:genga/shared/widgets/sheet_parts.dart';
 
 String groupPayoutLine(GroupView g) {
   final round = g.currentRound;
@@ -356,162 +350,3 @@ class _RoundArrow extends StatelessWidget {
   }
 }
 
-Future<void> showCreateGroupSheet(BuildContext context) {
-  return showGengaBottomSheet<void>(
-    context: context,
-    maxHeightFraction: 0.92,
-    builder: (_) => const _CreateGroupSheet(),
-  );
-}
-
-class _CreateGroupSheet extends ConsumerStatefulWidget {
-  const _CreateGroupSheet();
-
-  @override
-  ConsumerState<_CreateGroupSheet> createState() => _CreateGroupSheetState();
-}
-
-class _CreateGroupSheetState extends ConsumerState<_CreateGroupSheet> {
-  String _name = '';
-  String _amount = '0';
-  GroupFrequency _frequency = GroupFrequency.monthly;
-  DateTime _first = dayOf(DateTime.now());
-
-  Future<void> _editName() async {
-    final name = await showNoteSheet(
-      context: context,
-      initial: _name,
-      placeholder: 'Family, work friends, chama',
-    );
-    if (name != null) setState(() => _name = name.trim());
-  }
-
-  Future<void> _pickDate() async {
-    var picked = _first;
-    final save = await showGengaBottomSheet<bool>(
-      context: context,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SheetTitle('First payout'),
-          SizedBox(
-            height: 200,
-            child: CupertinoDatePicker(
-              mode: CupertinoDatePickerMode.date,
-              initialDateTime: _first,
-              onDateTimeChanged: (d) => picked = dayOf(d),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: GengaButton(
-              label: 'Done',
-              onTap: () => Navigator.of(ctx).pop(true),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (save == true) setState(() => _first = picked);
-  }
-
-  Future<void> _save() async {
-    final name = _name;
-    final amount = parseKeypadAmount(_amount);
-    if (name.isEmpty) return _editName();
-    if (amount <= 0) return;
-    HapticFeedback.mediumImpact();
-    final db = ref.read(databaseProvider);
-    final id = await db.createSavingsGroup(
-      group: SavingsGroupsCompanion.insert(
-        name: name,
-        contribution: amount,
-        frequency: _frequency,
-        startDate: _first,
-        createdAt: Value(DateTime.now()),
-      ),
-      myName: await db.currentUserName(),
-    );
-    if (!mounted) return;
-    final navigator = Navigator.of(context)..pop();
-    navigator.push(
-      CupertinoPageRoute<void>(builder: (_) => GroupScreen(groupId: id)),
-    );
-  }
-
-  void _nextFrequency() {
-    const all = GroupFrequency.values;
-    HapticFeedback.selectionClick();
-    setState(
-      () => _frequency = all[(all.indexOf(_frequency) + 1) % all.length],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return KeypadSheet(
-      top: Pressable(
-        scale: 0.97,
-        onTap: _editName,
-        child: Text(
-          _name.isEmpty ? 'Name your circle' : _name,
-          textAlign: TextAlign.center,
-          style: GengaTypography.headline.copyWith(
-            color: _name.isEmpty
-                ? GengaColors.textTertiary
-                : GengaColors.textPrimary,
-          ),
-        ),
-      ),
-      amount: _amount,
-      caption: 'RWF each, every round',
-      onAmountChanged: (v) => setState(() => _amount = v),
-      middle: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _Setting(
-            label: 'Every',
-            value: _frequency.label,
-            onTap: _nextFrequency,
-          ),
-          const SizedBox(width: 28),
-          _Setting(
-            label: 'First payout',
-            value: DateFormat('EEE, MMM d').format(_first),
-            onTap: _pickDate,
-          ),
-        ],
-      ),
-      buttonLabel: _name.isEmpty ? 'Name your circle' : 'Start circle',
-      onButton: _save,
-    );
-  }
-}
-
-class _Setting extends StatelessWidget {
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  const _Setting({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      scale: 0.95,
-      haptic: true,
-      onTap: onTap,
-      child: Column(
-        children: [
-          Text(label, style: GengaTypography.caption1),
-          const SizedBox(height: 2),
-          Text(value, style: GengaTypography.body),
-        ],
-      ),
-    );
-  }
-}

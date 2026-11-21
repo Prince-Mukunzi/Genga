@@ -8,7 +8,7 @@ import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/shared/animations/springs.dart';
 
-class TypeSwitcher extends StatefulWidget {
+class TypeSwitcher extends StatelessWidget {
   final TransactionType selected;
   final ValueChanged<TransactionType> onChanged;
   final bool showTransfer;
@@ -20,29 +20,71 @@ class TypeSwitcher extends StatefulWidget {
     this.showTransfer = true,
   });
 
+  static SwitcherOption<TransactionType> _option(TransactionType t) =>
+      switch (t) {
+        TransactionType.expense => SwitcherOption(
+          t,
+          t.label,
+          AppIcons.arrowUpRight,
+          GengaColors.expense,
+        ),
+        TransactionType.income => SwitcherOption(
+          t,
+          t.label,
+          AppIcons.arrowDownLeft,
+          GengaColors.income,
+        ),
+        TransactionType.transfer => SwitcherOption(
+          t,
+          t.label,
+          AppIcons.arrowRightArrowLeft,
+          GengaColors.transfer,
+        ),
+      };
+
   @override
-  State<TypeSwitcher> createState() => _TypeSwitcherState();
+  Widget build(BuildContext context) {
+    final types = showTransfer
+        ? TransactionType.values
+        : [TransactionType.expense, TransactionType.income];
+    return PillSwitcher<TransactionType>(
+      options: [for (final t in types) _option(t)],
+      selected: selected,
+      onChanged: onChanged,
+    );
+  }
 }
 
-class _TypeSwitcherState extends State<TypeSwitcher>
+class SwitcherOption<T> {
+  final T value;
+  final String label;
+  final HugeIconData icon;
+  final Color color;
+
+  const SwitcherOption(this.value, this.label, this.icon, this.color);
+}
+
+/// The add-entry mode switch: the active option as a labelled pill, the
+/// rest as icons.
+class PillSwitcher<T> extends StatefulWidget {
+  final List<SwitcherOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  const PillSwitcher({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  State<PillSwitcher<T>> createState() => _PillSwitcherState<T>();
+}
+
+class _PillSwitcherState<T> extends State<PillSwitcher<T>>
     with TickerProviderStateMixin {
   late final AnimationController _iconRotation;
-
-  List<TransactionType> get _types => widget.showTransfer
-      ? TransactionType.values
-      : [TransactionType.expense, TransactionType.income];
-
-  HugeIconData _iconFor(TransactionType type) => switch (type) {
-    TransactionType.expense => AppIcons.arrowUpRight,
-    TransactionType.income => AppIcons.arrowDownLeft,
-    TransactionType.transfer => AppIcons.arrowRightArrowLeft,
-  };
-
-  Color _colorFor(TransactionType type) => switch (type) {
-    TransactionType.expense => GengaColors.expense,
-    TransactionType.income => GengaColors.income,
-    TransactionType.transfer => GengaColors.transfer,
-  };
 
   @override
   void initState() {
@@ -54,7 +96,7 @@ class _TypeSwitcherState extends State<TypeSwitcher>
   }
 
   @override
-  void didUpdateWidget(TypeSwitcher oldWidget) {
+  void didUpdateWidget(PillSwitcher<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.selected != oldWidget.selected) {
       _iconRotation.forward(from: 0);
@@ -79,19 +121,19 @@ class _TypeSwitcherState extends State<TypeSwitcher>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final type in _types)
-            type == widget.selected
+          for (final o in widget.options)
+            o.value == widget.selected
                 ? _ActivePill(
-                    type: type,
-                    icon: _iconFor(type),
-                    color: _colorFor(type),
+                    label: o.label,
+                    icon: o.icon,
+                    color: o.color,
                     rotationController: _iconRotation,
                   )
                 : _InactiveButton(
-                    icon: _iconFor(type),
+                    icon: o.icon,
                     onTap: () {
                       HapticFeedback.lightImpact();
-                      widget.onChanged(type);
+                      widget.onChanged(o.value);
                     },
                   ),
         ],
@@ -101,13 +143,13 @@ class _TypeSwitcherState extends State<TypeSwitcher>
 }
 
 class _ActivePill extends StatelessWidget {
-  final TransactionType type;
+  final String label;
   final HugeIconData icon;
   final Color color;
   final AnimationController rotationController;
 
   const _ActivePill({
-    required this.type,
+    required this.label,
     required this.icon,
     required this.color,
     required this.rotationController,
@@ -189,8 +231,8 @@ class _ActivePill extends StatelessWidget {
                 );
               },
               child: Text(
-                type.label,
-                key: ValueKey(type.label),
+                label,
+                key: ValueKey(label),
                 style: GengaTypography.subhead.copyWith(
                   color: GengaColors.textPrimary,
                   fontWeight: FontWeight.w600,

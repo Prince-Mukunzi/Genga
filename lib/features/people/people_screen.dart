@@ -3,10 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
-import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/providers/people_provider.dart';
 import 'package:genga/features/people/debt_sheets.dart';
 import 'package:genga/features/people/group_screen.dart';
+import 'package:genga/features/people/people_entry_screen.dart';
 import 'package:genga/shared/animations/entrance_animation.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
@@ -188,7 +188,8 @@ Future<void> showPeopleMenu(
             selected: false,
             label: 'Split a bill',
             leading: const _IntroIcon(AppIcons.userGroup),
-            onTap: () => open(() => showSplitSheet(context)),
+            onTap: () =>
+                open(() => showPeopleEntry(context, PeopleEntry.split)),
           ),
           if (withBalances)
             SheetOption(
@@ -203,13 +204,14 @@ Future<void> showPeopleMenu(
               label: 'New IOU',
               leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
               onTap: () =>
-                  open(() => showDebtSheet(context, DebtDirection.theyOwe)),
+                  open(() => showPeopleEntry(context, PeopleEntry.lend)),
             ),
           SheetOption(
             selected: false,
             label: 'Start a savings circle',
             leading: const _IntroIcon(AppIcons.coins),
-            onTap: () => open(() => showCreateGroupSheet(context)),
+            onTap: () =>
+                open(() => showPeopleEntry(context, PeopleEntry.circle)),
           ),
         ],
       ),

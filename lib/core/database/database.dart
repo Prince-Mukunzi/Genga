@@ -1241,6 +1241,30 @@ class AppDatabase extends _$AppDatabase {
     await into(debts).insert(debt.copyWith(transactionId: Value(txnId)));
   });
 
+  /// Saves a bill you paid from [accountId] and split: your share is
+  /// spending, everyone else's share is lent to them.
+  Future<void> insertSplit({
+    required int accountId,
+    required double myShare,
+    required String note,
+    required List<DebtsCompanion> debts,
+  }) => transaction(() async {
+    if (myShare > 0) {
+      await insertTransaction(
+        TransactionsCompanion.insert(
+          amount: myShare,
+          type: TransactionType.expense,
+          accountId: accountId,
+          date: DateTime.now(),
+          note: Value(note.isEmpty ? 'Split' : note),
+        ),
+      );
+    }
+    for (final d in debts) {
+      await insertLoan(debt: d, accountId: accountId);
+    }
+  });
+
   /// Whether any of [ids] moved money through an account, so settling them
   /// should ask where the money went.
   Future<bool> debtsTouchAccounts(List<int> ids) async {

@@ -36,7 +36,8 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Icons | `AppIcon` + `AppIcons` (Hugeicons) |
 | Screen scaffold | `GengaScaffold` |
 | Entrance motion | `EntranceAnimation` |
-| Amount + people + keypad sheet (splits, IOUs, circles) | `KeypadSheet` + `PersonFace` / `AddFace` / `FaceRow` (`features/people/keypad_sheet.dart`) |
+| Lend, borrow, split or start a circle (full screen) | `showPeopleEntry` (`features/people/people_entry_screen.dart`) |
+| Mode switch: active option as a labelled pill, rest as icons | `PillSwitcher` + `SwitcherOption` (`features/transactions/widgets/type_switcher.dart`) |
 
 If you add a new shared widget, add it to this table.
 

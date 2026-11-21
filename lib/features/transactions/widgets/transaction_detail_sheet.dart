@@ -14,7 +14,7 @@ import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/models/transaction_with_category.dart';
 import 'package:genga/core/providers/space_provider.dart';
-import 'package:genga/features/people/debt_sheets.dart';
+import 'package:genga/features/people/people_entry_screen.dart';
 import 'package:genga/features/transactions/add_transaction_screen.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/category_icon.dart';
@@ -111,8 +111,9 @@ class _DetailContent extends ConsumerWidget {
                   fill: GengaColors.surfaceElevated,
                   onTap: () {
                     Navigator.of(context).pop();
-                    showSplitSheet(
+                    showPeopleEntry(
                       context,
+                      PeopleEntry.split,
                       amount: txn.amount,
                       note: txn.note.isEmpty ? (cat?.name ?? '') : txn.note,
                       transactionId: txn.id,
