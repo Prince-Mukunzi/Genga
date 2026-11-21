@@ -44,6 +44,8 @@ import 'package:genga/shared/widgets/sheet_parts.dart';
 import 'package:genga/core/services/contacts_access.dart';
 import 'package:genga/core/services/widget_data_service.dart';
 import 'package:genga/features/settings/momo_capture_sheet.dart';
+import 'package:genga/features/settings/app_icon_sheet.dart';
+import 'package:genga/core/services/app_icon_service.dart';
 import 'package:genga/features/settings/tip_sheet.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -988,6 +990,7 @@ class _PreferencesGroupState extends ConsumerState<_PreferencesGroup>
     final prefs = ref.watch(preferencesProvider);
     final notifier = ref.read(preferencesProvider.notifier);
     final contacts = ref.watch(contactsAccessProvider).valueOrNull;
+    final appIcon = ref.watch(appIconProvider).valueOrNull;
     final on = prefs.notifications && !_systemBlocked;
     final time = DateFormat.jm().format(
       DateTime(2000, 1, 1, prefs.reminderHour, prefs.reminderMinute),
@@ -1002,6 +1005,14 @@ class _PreferencesGroupState extends ConsumerState<_PreferencesGroup>
           value: prefs.currency,
           onTap: () => showCurrencySheet(context, ref),
         ),
+        if (appIcon != null)
+          _IconRow(
+            icon: AppIcons.paintbrushFill,
+            color: GengaColors.tintGray,
+            label: 'App icon',
+            value: appIcon.label,
+            onTap: () => showAppIconSheet(context, ref),
+          ),
         _IconSwitchRow(
           icon: AppIcons.bellFill,
           color: GengaColors.tintPink,

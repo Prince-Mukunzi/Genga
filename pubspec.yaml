@@ -91,6 +91,7 @@ flutter:
     - assets/brands/
     - assets/images/app_logo.png
     - assets/images/app_icon.png
+    - assets/images/app_icons/
     - assets/images/developer_poster.jpg
     - assets/videos/developer.mp4
 
