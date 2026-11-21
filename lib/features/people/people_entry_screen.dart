@@ -31,6 +31,7 @@ import 'package:genga/shared/widgets/genga_button.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/genga_scaffold.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
+import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/genga_toast.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
@@ -87,9 +88,16 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
   final _fixed = <PickedRecipient, double>{};
   bool _includeMe = true;
   String _name = '';
+  final _nameFocus = FocusNode();
   GroupFrequency _frequency = GroupFrequency.monthly;
   DateTime _first = dayOf(DateTime.now());
   bool _saving = false;
+
+  @override
+  void dispose() {
+    _nameFocus.dispose();
+    super.dispose();
+  }
 
   bool get _circle => _mode == PeopleEntry.circle;
   bool get _single => _mode == PeopleEntry.lend || _mode == PeopleEntry.borrow;
@@ -162,21 +170,27 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
     if (note != null) setState(() => _note = note.trim());
   }
 
-  Future<void> _editName() async {
-    final name = await showNoteSheet(
+  Future<void> _pickFrequency() async {
+    final picked = await showGengaBottomSheet<GroupFrequency>(
       context: context,
-      initial: _name,
-      placeholder: 'Family, work friends, chama',
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SheetTitle('How often'),
+          for (final f in GroupFrequency.values)
+            SheetOption(
+              label: f.label,
+              selected: f == _frequency,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                Navigator.of(ctx).pop(f);
+              },
+            ),
+          const SizedBox(height: 16),
+        ],
+      ),
     );
-    if (name != null) setState(() => _name = name.trim());
-  }
-
-  void _nextFrequency() {
-    const all = GroupFrequency.values;
-    HapticFeedback.selectionClick();
-    setState(
-      () => _frequency = all[(all.indexOf(_frequency) + 1) % all.length],
-    );
+    if (picked != null) setState(() => _frequency = picked);
   }
 
   Future<void> _pickFirstPayout() async {
@@ -276,7 +290,7 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
 
   Future<void> _save(Account? account) async {
     if (_circle) {
-      if (_name.isEmpty) return _editName();
+      if (_name.isEmpty) return _nameFocus.requestFocus();
     } else if (_people.isEmpty) {
       return _addPerson();
     }
@@ -463,7 +477,7 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
                     ),
                     const Spacer(),
                     if (_circle)
-                      _CircleName(name: _name, onTap: _editName)
+                      Text('Savings circle', style: GengaTypography.headline)
                     else
                       PillSwitcher<PeopleEntry>(
                         selected: _mode,
@@ -540,16 +554,26 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
               index: 2,
               slideOffset: 10,
               child: SizedBox(
-                height: 44,
+                height: 52,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
                     children: [
                       if (_circle) ...[
+                        Expanded(
+                          child: GengaTextField(
+                            focusNode: _nameFocus,
+                            placeholder: 'Circle name',
+                            textCapitalization: TextCapitalization.words,
+                            textInputAction: TextInputAction.done,
+                            onChanged: (v) => setState(() => _name = v.trim()),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
                         GengaIconButton(
                           icon: AppIcons.repeat,
                           size: 44,
-                          onTap: _nextFrequency,
+                          onTap: _pickFrequency,
                         ),
                         const SizedBox(width: 8),
                         GengaIconButton(
@@ -628,54 +652,85 @@ class _Face {
 }
 
 /// The amount with everyone involved floating around it. Each face grows
-/// with the part of the total that person covers.
-class _AmountOrbit extends StatelessWidget {
+/// with the part of the total that person covers, keeps its own distance
+/// from the amount, and drifts gently in place.
+class _AmountOrbit extends StatefulWidget {
   final List<_Face> faces;
   final Widget amount;
 
   const _AmountOrbit({required this.faces, required this.amount});
 
-  static const double _max = 68;
-  static const double _min = 36;
+  static const double max = 68;
+  static const double min = 36;
+
+  @override
+  State<_AmountOrbit> createState() => _AmountOrbitState();
+}
+
+class _AmountOrbitState extends State<_AmountOrbit>
+    with SingleTickerProviderStateMixin {
+  static const _driftPeriod = Duration(seconds: 18);
+
+  late final AnimationController _drift = AnimationController(
+    vsync: this,
+    duration: _driftPeriod,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (GengaMotion.reduced(context)) {
+      _drift.stop();
+    } else if (!_drift.isAnimating) {
+      _drift.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _drift.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final faces = widget.faces;
     final sum = faces.fold<double>(0, (t, f) => t + f.weight);
     return LayoutBuilder(
       builder: (context, box) {
-        final rx = math.min(box.maxWidth / 2 - _max / 2 - 12, 150.0);
-        final ry = box.maxHeight / 2 - _max / 2 - 6;
+        final rx = math.min(box.maxWidth / 2 - _AmountOrbit.max / 2 - 12, 150.0);
+        final ry = box.maxHeight / 2 - _AmountOrbit.max / 2 - 10;
         final turn = _turn(faces.length);
-        return Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            Positioned.fill(
-              child: CustomPaint(painter: _RingPainter(rx: rx, ry: ry)),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: amount,
-            ),
-            for (var i = 0; i < faces.length; i++)
-              _Orbiter(
-                key: ValueKey(faces[i].key),
-                face: faces[i],
-                offset: _spot(i, faces.length, turn, rx, ry),
-                size: sum <= 0
-                    ? (_min + _max) / 2
-                    : _min + (_max - _min) * math.sqrt(faces[i].weight / sum),
-                max: _max,
+        return RepaintBoundary(
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              for (var i = 0; i < faces.length; i++)
+                _Orbiter(
+                  key: ValueKey(faces[i].key),
+                  face: faces[i],
+                  drift: _drift,
+                  offset: _spot(i, faces.length, turn, rx, ry, faces[i].key),
+                  size: sum <= 0
+                      ? (_AmountOrbit.min + _AmountOrbit.max) / 2
+                      : _AmountOrbit.min +
+                            (_AmountOrbit.max - _AmountOrbit.min) *
+                                math.sqrt(faces[i].weight / sum),
+                ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: widget.amount,
               ),
-          ],
+            ],
+          ),
         );
       },
     );
   }
 
-  /// Faces are spaced evenly around the ring. The whole ring is turned so
-  /// that no face lands beside the amount, where a long number would run
-  /// under it.
+  /// Faces are spread evenly by angle, and the spread is turned so that no
+  /// face lands beside the amount, where a long number would run under it.
   static double _turn(int n) {
     if (n == 0) return 0;
     final step = 2 * math.pi / n;
@@ -695,90 +750,95 @@ class _AmountOrbit extends StatelessWidget {
     return best;
   }
 
-  static Offset _spot(int i, int n, double turn, double rx, double ry) {
+  /// Each person gets a distance of their own, fixed by who they are so it
+  /// does not jump when someone else joins or leaves.
+  static Offset _spot(
+    int i,
+    int n,
+    double turn,
+    double rx,
+    double ry,
+    String key,
+  ) {
     final angle = turn + i * 2 * math.pi / n;
-    return Offset(rx * math.cos(angle), ry * math.sin(angle));
+    final reach = 0.84 + (key.hashCode % 17) / 16 * 0.16;
+    return Offset(rx * reach * math.cos(angle), ry * reach * math.sin(angle));
   }
-}
-
-class _RingPainter extends CustomPainter {
-  final double rx;
-  final double ry;
-
-  const _RingPainter({required this.rx, required this.ry});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: size.center(Offset.zero),
-        width: rx * 2,
-        height: ry * 2,
-      ),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = GengaColors.border,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter old) => old.rx != rx || old.ry != ry;
 }
 
 class _Orbiter extends StatelessWidget {
   final _Face face;
+  final Animation<double> drift;
   final Offset offset;
   final double size;
-  final double max;
 
   const _Orbiter({
     super.key,
     required this.face,
+    required this.drift,
     required this.offset,
     required this.size,
-    required this.max,
   });
+
+  static const _max = _AmountOrbit.max;
 
   @override
   Widget build(BuildContext context) {
-    return TweenAnimationBuilder<Offset>(
-      tween: Tween(begin: Offset.zero, end: offset),
-      duration: GengaSprings.medium,
-      curve: GengaSprings.smooth,
-      builder: (context, o, child) =>
-          Transform.translate(offset: o, child: child),
-      child: TweenAnimationBuilder<double>(
-        tween: Tween(begin: 0, end: size / max),
-        duration: GengaSprings.medium,
-        curve: GengaSprings.snappy,
-        builder: (context, s, child) => Transform.scale(scale: s, child: child),
-        child: Pressable(
-          scale: 0.92,
-          haptic: true,
-          onTap: face.onTap,
-          child: AnimatedOpacity(
-            opacity: face.faded ? 0.4 : 1,
-            duration: GengaSprings.quick,
-            child: Container(
-              width: max,
-              height: max,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: face.me
-                    ? GengaColors.offWhite
-                    : GengaColors.surfaceElevated,
-                border: face.warn
-                    ? Border.all(color: GengaColors.expense, width: 2)
-                    : null,
-              ),
-              child: Text(
-                face.me ? 'You' : _initials(face.name),
-                style: GengaTypography.headline.copyWith(
+    final seed = face.key.hashCode;
+    final phase = (seed % 360) * math.pi / 180;
+    final loopsX = 1 + seed % 2;
+    final loopsY = 2 - seed % 2;
+    return AnimatedBuilder(
+      animation: drift,
+      builder: (context, child) {
+        final t = drift.value * 2 * math.pi;
+        return Transform.translate(
+          offset: Offset(
+            5 * math.cos(t * loopsX + phase),
+            7 * math.sin(t * loopsY + phase),
+          ),
+          child: child,
+        );
+      },
+      child: TweenAnimationBuilder<Offset>(
+        tween: Tween(begin: Offset.zero, end: offset),
+        duration: GengaSprings.emphasized,
+        curve: GengaSprings.smooth,
+        builder: (context, o, child) =>
+            Transform.translate(offset: o, child: child),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0.3, end: size / _max),
+          duration: GengaSprings.emphasized,
+          curve: GengaSprings.snappy,
+          builder: (context, s, child) =>
+              Transform.scale(scale: s, child: child),
+          child: Pressable(
+            scale: 0.92,
+            haptic: true,
+            onTap: face.onTap,
+            child: AnimatedOpacity(
+              opacity: face.faded ? 0.4 : 1,
+              duration: GengaSprings.quick,
+              child: Container(
+                width: _max,
+                height: _max,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
                   color: face.me
-                      ? GengaColors.onOffWhite
-                      : GengaColors.textPrimary,
+                      ? GengaColors.offWhite
+                      : GengaColors.surfaceElevated,
+                  border: face.warn
+                      ? Border.all(color: GengaColors.expense, width: 2)
+                      : null,
+                ),
+                child: Text(
+                  face.me ? 'You' : _initials(face.name),
+                  style: GengaTypography.headline.copyWith(
+                    color: face.me
+                        ? GengaColors.onOffWhite
+                        : GengaColors.textPrimary,
+                  ),
                 ),
               ),
             ),
@@ -856,43 +916,6 @@ class _AccountLogo extends StatelessWidget {
             child: brand.logoAsset == null
                 ? AppIcon(brand.icon, size: 14, color: brand.onCard)
                 : BrandLogo(brand: brand, height: 12 * brand.logoScale),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The circle's name sits where the mode switch would, in the same pill.
-class _CircleName extends StatelessWidget {
-  final String name;
-  final VoidCallback onTap;
-
-  const _CircleName({required this.name, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      haptic: true,
-      onTap: onTap,
-      child: Container(
-        height: 54,
-        constraints: const BoxConstraints(maxWidth: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 22),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: GengaColors.surface,
-          borderRadius: BorderRadius.circular(54),
-        ),
-        child: Text(
-          name.isEmpty ? 'Name your circle' : name,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: GengaTypography.subhead.copyWith(
-            color: name.isEmpty
-                ? GengaColors.textTertiary
-                : GengaColors.textPrimary,
-            fontWeight: FontWeight.w600,
           ),
         ),
       ),
