@@ -29,7 +29,6 @@ import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/features/family/shared_home.dart';
 import 'package:genga/features/family/space_screen.dart';
 import 'package:genga/features/family/join_family_sheet.dart';
-import 'package:genga/features/people/people_screen.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
 
 import 'widgets/wallet_view.dart';
@@ -412,10 +411,9 @@ class _TopBar extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _BarIcon(
-                key: _peopleKey,
-                icon: AppIcons.resourcesAdd,
+                icon: AppIcons.userGroup,
                 fill: accent.withValues(alpha: 0.15),
-                onTap: () => showPeopleMenu(context, anchor: _peopleKey),
+                onTap: () => context.push('/people'),
               ),
               if (onCheckBalance != null) ...[
                 const SizedBox(width: 8),
@@ -433,15 +431,12 @@ class _TopBar extends ConsumerWidget {
   }
 }
 
-final _peopleKey = GlobalKey();
-
 class _BarIcon extends StatelessWidget {
   final HugeIconData icon;
   final Color fill;
   final VoidCallback onTap;
 
   const _BarIcon({
-    super.key,
     required this.icon,
     required this.fill,
     required this.onTap,

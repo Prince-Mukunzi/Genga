@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/providers/people_provider.dart';
@@ -159,17 +158,9 @@ class PeopleScreen extends ConsumerWidget {
 
 final _addKey = GlobalKey();
 
-Future<void> _addMenu(BuildContext context) =>
-    showPeopleMenu(context, anchor: _addKey, withBalances: false);
-
-/// The ways to start something with other people, morphing out of
-/// [anchor]. From Home, IOUs opens the People screen where balances live;
-/// on that screen it adds a new IOU instead.
-Future<void> showPeopleMenu(
-  BuildContext context, {
-  required GlobalKey anchor,
-  bool withBalances = true,
-}) {
+/// The ways to start something with other people, morphing out of the
+/// add button.
+Future<void> _addMenu(BuildContext context) {
   void open(void Function() action) {
     Navigator.of(context, rootNavigator: true).pop();
     action();
@@ -177,7 +168,7 @@ Future<void> showPeopleMenu(
 
   return showMorphCard(
     context: context,
-    anchor: anchor,
+    anchor: _addKey,
     width: 280,
     height: 182,
     builder: (_) => Padding(
@@ -191,21 +182,12 @@ Future<void> showPeopleMenu(
             onTap: () =>
                 open(() => showPeopleEntry(context, PeopleEntry.split)),
           ),
-          if (withBalances)
-            SheetOption(
-              selected: false,
-              label: 'IOUs',
-              leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
-              onTap: () => open(() => GoRouter.of(context).push('/people')),
-            )
-          else
-            SheetOption(
-              selected: false,
-              label: 'New IOU',
-              leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
-              onTap: () =>
-                  open(() => showPeopleEntry(context, PeopleEntry.lend)),
-            ),
+          SheetOption(
+            selected: false,
+            label: 'New IOU',
+            leading: const _IntroIcon(AppIcons.arrowRightArrowLeft),
+            onTap: () => open(() => showPeopleEntry(context, PeopleEntry.lend)),
+          ),
           SheetOption(
             selected: false,
             label: 'Start a savings circle',
