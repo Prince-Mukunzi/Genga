@@ -126,7 +126,7 @@ class DetailsCard extends StatelessWidget {
           ),
           const _Rule(),
           _Row(
-            icon: AppIcons.pencil,
+            icon: AppIcons.note,
             label: 'Note',
             value: noteLabel,
             onTap: onNote,

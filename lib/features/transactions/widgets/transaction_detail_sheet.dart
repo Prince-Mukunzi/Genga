@@ -193,7 +193,7 @@ class _DetailContent extends ConsumerWidget {
                   txn.recurrence[0].toUpperCase() + txn.recurrence.substring(1),
             ),
           if (txn.note.isNotEmpty)
-            _Line(icon: AppIcons.pencil, label: 'Note', value: txn.note),
+            _Line(icon: AppIcons.note, label: 'Note', value: txn.note),
           if (ref.watch(isSharedSpaceProvider) && txn.createdBy.isNotEmpty)
             _Line(
               icon: AppIcons.personFill,
