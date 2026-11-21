@@ -45,6 +45,7 @@ import 'package:genga/core/services/contacts_access.dart';
 import 'package:genga/core/services/widget_data_service.dart';
 import 'package:genga/features/settings/momo_capture_sheet.dart';
 import 'package:genga/features/settings/app_icon_sheet.dart';
+import 'package:genga/features/settings/note_tags_screen.dart';
 import 'package:genga/core/services/app_icon_service.dart';
 import 'package:genga/features/settings/tip_sheet.dart';
 
@@ -138,6 +139,14 @@ class SettingsScreen extends ConsumerWidget {
                   label: 'Categories',
                   value: '$catCount',
                   onTap: () => context.push('/categories'),
+                ),
+                _IconRow(
+                  icon: AppIcons.tag,
+                  color: GengaColors.tintIndigo,
+                  label: 'Note tags',
+                  onTap: () => Navigator.of(context).push(
+                    CupertinoPageRoute(builder: (_) => const NoteTagsScreen()),
+                  ),
                 ),
                 _IconRow(
                   icon: AppIcons.arrow2Circlepath,

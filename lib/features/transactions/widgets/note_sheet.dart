@@ -1,7 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
+import 'package:genga/core/providers/note_tags_provider.dart';
+import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
@@ -10,26 +13,39 @@ Future<String?> showNoteSheet({
   required BuildContext context,
   required String initial,
   String placeholder = 'What was this for?',
+  String title = 'Note',
+  bool showTags = true,
 }) {
   return showGengaBottomSheet<String>(
     context: context,
     maxHeightFraction: 0.6,
-    builder: (ctx) =>
-        _NoteSheetContent(initial: initial, placeholder: placeholder),
+    builder: (ctx) => _NoteSheetContent(
+      initial: initial,
+      placeholder: placeholder,
+      title: title,
+      showTags: showTags,
+    ),
   );
 }
 
-class _NoteSheetContent extends StatefulWidget {
+class _NoteSheetContent extends ConsumerStatefulWidget {
   final String initial;
   final String placeholder;
+  final String title;
+  final bool showTags;
 
-  const _NoteSheetContent({required this.initial, required this.placeholder});
+  const _NoteSheetContent({
+    required this.initial,
+    required this.placeholder,
+    required this.title,
+    required this.showTags,
+  });
 
   @override
-  State<_NoteSheetContent> createState() => _NoteSheetContentState();
+  ConsumerState<_NoteSheetContent> createState() => _NoteSheetContentState();
 }
 
-class _NoteSheetContentState extends State<_NoteSheetContent> {
+class _NoteSheetContentState extends ConsumerState<_NoteSheetContent> {
   late final TextEditingController _controller;
 
   @override
@@ -49,9 +65,22 @@ class _NoteSheetContentState extends State<_NoteSheetContent> {
     Navigator.of(context).pop(_controller.text.trim());
   }
 
+  void _addTag(String tag) {
+    HapticFeedback.selectionClick();
+    final text = _controller.text.trimRight();
+    final next = text.isEmpty ? tag : '$text $tag';
+    _controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: next.length),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final accent = GengaColors.dynamicAccent(context);
+    final tags = widget.showTags
+        ? ref.watch(noteTagsProvider)
+        : const <String>[];
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
@@ -60,7 +89,7 @@ class _NoteSheetContentState extends State<_NoteSheetContent> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SheetTitle(
-            'Note',
+            widget.title,
             trailing: Pressable(
               onTap: _done,
               child: Padding(
@@ -75,6 +104,21 @@ class _NoteSheetContentState extends State<_NoteSheetContent> {
               ),
             ),
           ),
+          if (tags.isNotEmpty)
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                itemCount: tags.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, i) => GengaFilterChip(
+                  label: tags[i],
+                  isActive: false,
+                  onTap: () => _addTag(tags[i]),
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
             child: CupertinoTextField.borderless(
