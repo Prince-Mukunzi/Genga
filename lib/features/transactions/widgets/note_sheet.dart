@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/providers/note_tags_provider.dart';
-import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/sheet_parts.dart';
@@ -106,16 +105,22 @@ class _NoteSheetContentState extends ConsumerState<_NoteSheetContent> {
           ),
           if (tags.isNotEmpty)
             SizedBox(
-              height: 44,
+              height: 32,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 24),
                 itemCount: tags.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => GengaFilterChip(
-                  label: tags[i],
-                  isActive: false,
+                separatorBuilder: (_, _) => const SizedBox(width: 16),
+                itemBuilder: (_, i) => Pressable(
                   onTap: () => _addTag(tags[i]),
+                  child: Center(
+                    child: Text(
+                      '#${tags[i]}',
+                      style: GengaTypography.callout.copyWith(
+                        color: GengaColors.tintBlue,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),

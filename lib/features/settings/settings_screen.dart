@@ -143,7 +143,7 @@ class SettingsScreen extends ConsumerWidget {
                 _IconRow(
                   icon: AppIcons.tag,
                   color: GengaColors.tintIndigo,
-                  label: 'Note tags',
+                  label: 'Tags',
                   onTap: () => Navigator.of(context).push(
                     CupertinoPageRoute(builder: (_) => const NoteTagsScreen()),
                   ),

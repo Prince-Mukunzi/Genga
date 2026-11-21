@@ -315,6 +315,7 @@ class _FamilyEntryScreenState extends ConsumerState<FamilyEntryScreen> {
       context: context,
       initial: custom ? _name : '',
       placeholder: widget.isSalary ? 'Who is it for?' : 'What is the bill for?',
+      showTags: false,
     );
     if (name == null || !mounted) return;
     setState(() {
