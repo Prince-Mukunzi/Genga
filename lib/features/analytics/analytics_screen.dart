@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:genga/app/theme/colors.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/models/transaction_with_category.dart';
@@ -358,10 +359,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         ),
         if (categories.isNotEmpty) ...[
           const SizedBox(height: 48),
-          Text('Where it went', style: GengaTypography.footnote),
+          _ShareBar(categories: categories, spent: expense, income: income),
           const SizedBox(height: 16),
-          _ShareBar(categories: categories, total: expense),
-          const SizedBox(height: 8),
           for (final c in categories) _CategoryRow(category: c, total: expense),
         ],
       ],
@@ -577,49 +576,154 @@ class _BarChart extends StatelessWidget {
   }
 }
 
+class _Segment {
+  final String label;
+  final Color color;
+  final double value;
+
+  const _Segment(this.label, this.color, this.value);
+}
+
+/// A storage-style bar: what each category took, and what is left of the
+/// income when there is any.
 class _ShareBar extends StatelessWidget {
   final List<_Category> categories;
-  final double total;
+  final double spent;
+  final double income;
 
-  const _ShareBar({required this.categories, required this.total});
+  const _ShareBar({
+    required this.categories,
+    required this.spent,
+    required this.income,
+  });
+
+  static const _maxSegments = 5;
+  static const double _height = 26;
 
   @override
   Widget build(BuildContext context) {
-    if (total <= 0) return const SizedBox.shrink();
+    if (spent <= 0) return const SizedBox.shrink();
 
-    return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: GengaSprings.slow,
-      curve: GengaSprings.standard,
-      builder: (context, t, _) => ClipRRect(
-        borderRadius: BorderRadius.circular(3),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: t.clamp(0.0, 1.0),
-            child: SizedBox(
-              height: 6,
-              child: Row(
-                children: [
-                  for (var i = 0; i < categories.length; i++)
-                    Expanded(
-                      flex: (categories[i].total / total * 1000).round().clamp(
-                        1,
-                        1000,
-                      ),
-                      child: Container(
-                        margin: EdgeInsets.only(
-                          right: i == categories.length - 1 ? 0 : 2,
-                        ),
-                        color: categories[i].color,
+    final shown = categories.length > _maxSegments
+        ? categories.take(_maxSegments - 1).toList()
+        : categories;
+    final other = categories
+        .skip(shown.length)
+        .fold<double>(0, (s, c) => s + c.total);
+    final left = income > spent ? income - spent : 0.0;
+    final whole = spent + left;
+    final segments = [
+      for (final c in shown) _Segment(c.name, c.color, c.total),
+      if (other > 0) _Segment('Other', GengaColors.inactiveBar, other),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            Expanded(
+              child: Text('Where it went', style: GengaTypography.subhead),
+            ),
+            if (income > 0)
+              Text(
+                '${AmountText.plain(spent)} of ${AmountText.plain(income)}',
+                style: GengaTypography.footnote,
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(GengaRadii.xs),
+          child: Container(
+            height: _height,
+            color: GengaColors.surfaceElevated,
+            child: Row(
+              children: [
+                Expanded(
+                  flex: _flex(spent, whole),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: GengaSprings.slow,
+                    curve: GengaSprings.standard,
+                    builder: (context, t, child) => Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: t.clamp(0.0, 1.0),
+                        child: child,
                       ),
                     ),
-                ],
-              ),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < segments.length; i++)
+                          Expanded(
+                            flex: _flex(segments[i].value, spent),
+                            child: Container(
+                              margin: EdgeInsets.only(
+                                right: i == segments.length - 1 ? 0 : 1.5,
+                              ),
+                              color: segments[i].color,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (left > 0)
+                  Expanded(
+                    flex: _flex(left, whole),
+                    child: left / whole > 0.25
+                        ? Center(
+                            child: Text(
+                              '${AmountText.plain(left)} left',
+                              maxLines: 1,
+                              style: GengaTypography.caption1.copyWith(
+                                color: GengaColors.textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+              ],
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 14,
+          runSpacing: 6,
+          children: [for (final s in segments) _LegendItem(s.label, s.color)],
+        ),
+      ],
+    );
+  }
+
+  static int _flex(double value, double of) =>
+      (value / of * 1000).round().clamp(1, 1000);
+}
+
+class _LegendItem extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _LegendItem(this.label, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: GengaTypography.caption1),
+      ],
     );
   }
 }
