@@ -506,7 +506,6 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
                     const Spacer(),
                     GengaIconButton(
                       icon: AppIcons.contacts,
-                      active: _people.isNotEmpty,
                       onTap: _addPerson,
                     ),
                   ],
