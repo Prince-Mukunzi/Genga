@@ -12,6 +12,7 @@ import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/core/services/widget_data_service.dart';
 import 'package:genga/core/ussd/shortcut_code.dart';
 import 'package:genga/features/pay/contact_picker.dart';
+import 'package:genga/features/people/people_entry_screen.dart';
 import 'package:genga/shared/brands/account_brand.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
@@ -29,9 +30,18 @@ Future<void> runShortcut(
   WidgetRef ref,
   Shortcut shortcut,
 ) async {
-  if (actionOf(shortcut.action) == ShortcutAction.people) {
-    context.push('/people');
-    return;
+  switch (actionOf(shortcut.action)) {
+    case ShortcutAction.people:
+      context.push('/people');
+      return;
+    case ShortcutAction.split:
+      showPeopleEntry(context, PeopleEntry.split);
+      return;
+    case ShortcutAction.circle:
+      showPeopleEntry(context, PeopleEntry.circle);
+      return;
+    case ShortcutAction.dial:
+      break;
   }
 
   final mode = amountModeOf(shortcut.amountMode);

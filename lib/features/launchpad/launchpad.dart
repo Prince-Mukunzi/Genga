@@ -53,7 +53,7 @@ void showLaunchpad(BuildContext context, WidgetRef ref, Rect anchor) {
   );
 }
 
-class _Launchpad extends ConsumerStatefulWidget {
+class _Launchpad extends StatelessWidget {
   final Rect anchor;
   final BuildContext host;
   final WidgetRef hostRef;
@@ -65,39 +65,24 @@ class _Launchpad extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<_Launchpad> createState() => _LaunchpadState();
-}
-
-class _LaunchpadState extends ConsumerState<_Launchpad> {
-  Shortcut? _editing;
-  bool _creating = false;
-
-  bool get _inEditor => _editing != null || _creating;
-
-  void _closeEditor() => setState(() {
-    _editing = null;
-    _creating = false;
-  });
-
-  void _run(Shortcut shortcut) {
-    HapticFeedback.selectionClick();
-    Navigator.of(context).pop();
-    runShortcut(widget.host, widget.hostRef, shortcut);
-  }
-
-  @override
   Widget build(BuildContext context) {
+    void run(Shortcut shortcut) {
+      HapticFeedback.selectionClick();
+      Navigator.of(context).pop();
+      runShortcut(host, hostRef, shortcut);
+    }
+
     final screen = MediaQuery.sizeOf(context);
-    final right = screen.width - widget.anchor.right;
-    final top = widget.anchor.bottom + 10;
+    final right = screen.width - anchor.right;
+    final top = anchor.bottom + 10;
     final maxHeight =
         screen.height - top - MediaQuery.viewInsetsOf(context).bottom - 24;
 
     return Stack(
       children: [
         Positioned(
-          left: widget.anchor.left,
-          top: widget.anchor.top,
+          left: anchor.left,
+          top: anchor.top,
           child: Pressable(
             onTap: () => Navigator.of(context).pop(),
             haptic: true,
@@ -135,21 +120,10 @@ class _LaunchpadState extends ConsumerState<_Launchpad> {
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.all(14),
-                  child: AnimatedSwitcher(
-                    duration: GengaSprings.quick,
-                    switchInCurve: GengaSprings.fadeIn,
-                    switchOutCurve: GengaSprings.fadeOut,
-                    child: _inEditor
-                        ? ShortcutEditor(
-                            key: ValueKey(_editing?.id ?? 'new'),
-                            shortcut: _editing,
-                            onDone: _closeEditor,
-                          )
-                        : _Grid(
-                            onRun: _run,
-                            onEdit: (s) => setState(() => _editing = s),
-                            onCreate: () => setState(() => _creating = true),
-                          ),
+                  child: _Grid(
+                    onRun: run,
+                    onEdit: (s) => showShortcutEditor(context, shortcut: s),
+                    onCreate: () => showShortcutEditor(context),
                   ),
                 ),
               ),

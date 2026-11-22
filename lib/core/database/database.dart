@@ -74,7 +74,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -146,6 +146,9 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(shortcuts);
         await m.createTable(billers);
         await _seedShortcuts();
+      }
+      if (from == 18) {
+        await _splitPeopleShortcut();
       }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
@@ -335,10 +338,53 @@ class AppDatabase extends _$AppDatabase {
     await batch((b) => b.insertAll(categories, _defaultCategories()));
   }
 
+  static ShortcutsCompanion _builtIn(String name, String icon, String action) =>
+      ShortcutsCompanion.insert(
+        name: name,
+        iconKey: icon,
+        action: Value(action),
+        amountMode: const Value('none'),
+      );
+
+  /// Version 18 shipped one People tile; it now opens the IOUs list, with
+  /// split and circle as tiles of their own right after it.
+  Future<void> _splitPeopleShortcut() async {
+    final people = await (select(
+      shortcuts,
+    )..where((s) => s.action.equals('people'))).getSingleOrNull();
+    if (people == null) return;
+    if (people.name == 'People') {
+      await (update(shortcuts)..where((s) => s.id.equals(people.id))).write(
+        const ShortcutsCompanion(name: Value('IOUs')),
+      );
+    }
+    await customStatement(
+      'UPDATE shortcuts SET sort_order = sort_order + 2 WHERE sort_order > ?',
+      [people.sortOrder],
+    );
+    await batch((b) {
+      b.insert(
+        shortcuts,
+        _builtIn(
+          'Split bill',
+          'invoice',
+          'split',
+        ).copyWith(sortOrder: Value(people.sortOrder + 1)),
+      );
+      b.insert(
+        shortcuts,
+        _builtIn(
+          'Savings circle',
+          'coins',
+          'circle',
+        ).copyWith(sortOrder: Value(people.sortOrder + 2)),
+      );
+    });
+  }
+
   Future<void> _seedShortcuts() async {
     final all = await select(categories).get();
-    int? idOf(String name) =>
-        all.where((c) => c.name == name).firstOrNull?.id;
+    int? idOf(String name) => all.where((c) => c.name == name).firstOrNull?.id;
     final data = idOf('Airtime & data');
     final utilities = idOf('Utilities');
 
@@ -361,12 +407,9 @@ class AppDatabase extends _$AppDatabase {
       dial('Calls', 'phone', '*154*1#', 'after', data),
       dial('Electricity', 'bolt', '*720*1*{meter}#', 'ask', utilities),
       dial('Balance', 'wallet', '*182*6*1#', 'none', null),
-      ShortcutsCompanion.insert(
-        name: 'People',
-        iconKey: 'user_group',
-        action: const Value('people'),
-        amountMode: const Value('none'),
-      ),
+      _builtIn('IOUs', 'user_group', 'people'),
+      _builtIn('Split bill', 'invoice', 'split'),
+      _builtIn('Savings circle', 'coins', 'circle'),
     ];
     await batch((b) {
       for (var i = 0; i < rows.length; i++) {
@@ -1188,8 +1231,7 @@ class AppDatabase extends _$AppDatabase {
   // Bills
   // ════════════════════════════════════════════════════════════
 
-  Stream<List<BillPayment>> watchBillPayments() =>
-      select(billPayments).watch();
+  Stream<List<BillPayment>> watchBillPayments() => select(billPayments).watch();
 
   Future<void> recordBillPayment({
     required TransactionEntry bill,
@@ -1233,7 +1275,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Deletes an IOU. An open loan also loses the transfer that moved its
   /// money, so the account balance goes back to what it was.
-/// Changes what an IOU is for or how much it is. An open loan's transfer
+  /// Changes what an IOU is for or how much it is. An open loan's transfer
   /// moves with it so the account balance stays true.
   Future<void> updateDebt(int id, {double? amount, String? note}) =>
       transaction(() async {
@@ -1359,53 +1401,49 @@ class AppDatabase extends _$AppDatabase {
 
   /// Marks [ids] settled. Loans that moved money through an account get the
   /// matching transfer back through [accountId].
-  Future<void> settleDebts(List<int> ids, {int? accountId}) =>
-      transaction(() async {
-        if (accountId != null) {
-          final rows = await (select(
-            debts,
-          )..where((d) => d.id.isIn(ids))).get();
-          for (final d in rows) {
-            final loan = await _loanTransfer(d);
-            if (loan == null) continue;
-            final loans = loan.$2;
-            final lent = d.direction == DebtDirection.theyOwe;
-            await insertTransaction(
-              TransactionsCompanion.insert(
-                amount: d.amount,
-                type: TransactionType.transfer,
-                accountId: lent ? loans : accountId,
-                toAccountId: Value(lent ? accountId : loans),
-                date: DateTime.now(),
-                note: Value(
-                  lent
-                      ? '${d.personName} paid back'
-                      : 'Paid back ${d.personName}',
-                ),
-                recipientName: Value(d.personName),
-                recipientPhone: Value(d.personPhone),
-              ),
-            );
-          }
-        }
-        await (update(debts)..where((d) => d.id.isIn(ids))).write(
-          DebtsCompanion(settledAt: Value(DateTime.now())),
+  Future<void> settleDebts(
+    List<int> ids, {
+    int? accountId,
+  }) => transaction(() async {
+    if (accountId != null) {
+      final rows = await (select(debts)..where((d) => d.id.isIn(ids))).get();
+      for (final d in rows) {
+        final loan = await _loanTransfer(d);
+        if (loan == null) continue;
+        final loans = loan.$2;
+        final lent = d.direction == DebtDirection.theyOwe;
+        await insertTransaction(
+          TransactionsCompanion.insert(
+            amount: d.amount,
+            type: TransactionType.transfer,
+            accountId: lent ? loans : accountId,
+            toAccountId: Value(lent ? accountId : loans),
+            date: DateTime.now(),
+            note: Value(
+              lent ? '${d.personName} paid back' : 'Paid back ${d.personName}',
+            ),
+            recipientName: Value(d.personName),
+            recipientPhone: Value(d.personPhone),
+          ),
         );
-      });
+      }
+    }
+    await (update(debts)..where((d) => d.id.isIn(ids))).write(
+      DebtsCompanion(settledAt: Value(DateTime.now())),
+    );
+  });
 
   // ════════════════════════════════════════════════════════════
   // Savings circles
   // ════════════════════════════════════════════════════════════
 
-  Stream<List<SavingsGroup>> watchSavingsGroups() =>
-      (select(savingsGroups)
-            ..orderBy([(g) => OrderingTerm.asc(g.createdAt)]))
-          .watch();
+  Stream<List<SavingsGroup>> watchSavingsGroups() => (select(
+    savingsGroups,
+  )..orderBy([(g) => OrderingTerm.asc(g.createdAt)])).watch();
 
-  Stream<List<SavingsGroupMember>> watchAllGroupMembers() =>
-      (select(savingsGroupMembers)
-            ..orderBy([(m) => OrderingTerm.asc(m.payoutOrder)]))
-          .watch();
+  Stream<List<SavingsGroupMember>> watchAllGroupMembers() => (select(
+    savingsGroupMembers,
+  )..orderBy([(m) => OrderingTerm.asc(m.payoutOrder)])).watch();
 
   Stream<List<SavingsGroupPayment>> watchAllGroupPayments() =>
       select(savingsGroupPayments).watch();
@@ -1458,12 +1496,10 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> swapPayoutOrder(SavingsGroupMember a, SavingsGroupMember b) =>
       transaction(() async {
-        await update(
-          savingsGroupMembers,
-        ).replace(a.copyWith(payoutOrder: b.payoutOrder));
-        await update(
-          savingsGroupMembers,
-        ).replace(b.copyWith(payoutOrder: a.payoutOrder));
+        await update(savingsGroupMembers)
+            .replace(a.copyWith(payoutOrder: b.payoutOrder));
+        await update(savingsGroupMembers)
+            .replace(b.copyWith(payoutOrder: a.payoutOrder));
       });
 
   Future<void> setContributionPaid({
@@ -1527,9 +1563,8 @@ class AppDatabase extends _$AppDatabase {
   Future<Account?> getAccount(int id) =>
       (select(accounts)..where((a) => a.id.equals(id))).getSingleOrNull();
 
-  Future<TransactionEntry?> getTransaction(int id) => (select(
-    transactions,
-  )..where((t) => t.id.equals(id))).getSingleOrNull();
+  Future<TransactionEntry?> getTransaction(int id) =>
+      (select(transactions)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<Category?> getCategory(int id) =>
       (select(categories)..where((c) => c.id.equals(id))).getSingleOrNull();
@@ -1575,9 +1610,7 @@ class AppDatabase extends _$AppDatabase {
         await (delete(
           transactions,
         )..where((t) => t.accountId.equals(existing.id))).go();
-        await (delete(
-          accounts,
-        )..where((a) => a.id.equals(existing.id))).go();
+        await (delete(accounts)..where((a) => a.id.equals(existing.id))).go();
       });
 
   Future<void> upsertTransactionFromRemote({
@@ -1588,9 +1621,7 @@ class AppDatabase extends _$AppDatabase {
       transactions,
     )..where((t) => t.remoteId.equals(remoteId))).getSingleOrNull();
     if (existing == null) {
-      await into(
-        transactions,
-      ).insert(data.copyWith(remoteId: Value(remoteId)));
+      await into(transactions).insert(data.copyWith(remoteId: Value(remoteId)));
     } else {
       await (update(
         transactions,
@@ -1598,9 +1629,8 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
-  Future<void> deleteTransactionFromRemote(String remoteId) => (delete(
-    transactions,
-  )..where((t) => t.remoteId.equals(remoteId))).go();
+  Future<void> deleteTransactionFromRemote(String remoteId) =>
+      (delete(transactions)..where((t) => t.remoteId.equals(remoteId))).go();
 
   /// Categories are local to each phone, so shared transactions carry the
   /// category by name and are matched (or created) on arrival.
@@ -1610,10 +1640,11 @@ class AppDatabase extends _$AppDatabase {
     required String iconKey,
     required int color,
   }) async {
-    final found = await (select(categories)
-          ..where((c) => c.name.equals(name) & c.type.equals(type))
-          ..limit(1))
-        .getSingleOrNull();
+    final found =
+        await (select(categories)
+              ..where((c) => c.name.equals(name) & c.type.equals(type))
+              ..limit(1))
+            .getSingleOrNull();
     if (found != null) return found.id;
     return into(categories).insert(
       CategoriesCompanion.insert(
@@ -1643,18 +1674,18 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<void> leaveFamilySpace(int spaceId) => transaction(() async {
-    final ids = await (select(accounts)
-          ..where((a) => a.spaceId.equals(spaceId)))
-        .map((a) => a.id)
-        .get();
+    final ids = await (select(
+      accounts,
+    )..where((a) => a.spaceId.equals(spaceId))).map((a) => a.id).get();
     await (delete(transactions)..where((t) => t.accountId.isIn(ids))).go();
     await (delete(accounts)..where((a) => a.spaceId.equals(spaceId))).go();
     await (delete(spaceMembers)..where((m) => m.spaceId.equals(spaceId))).go();
     await (delete(spaces)..where((s) => s.id.equals(spaceId))).go();
-    final personal = await (select(spaces)
-          ..where((s) => s.type.equals('personal'))
-          ..limit(1))
-        .getSingleOrNull();
+    final personal =
+        await (select(spaces)
+              ..where((s) => s.type.equals('personal'))
+              ..limit(1))
+            .getSingleOrNull();
     if (personal != null) await setActiveSpace(personal.id);
   });
 
@@ -1673,13 +1704,13 @@ class AppDatabase extends _$AppDatabase {
       )..where((s) => s.id.equals(entry.id.value))).write(entry);
       return;
     }
-    final last = await (select(shortcuts)
-          ..orderBy([(s) => OrderingTerm.desc(s.sortOrder)])
-          ..limit(1))
-        .getSingleOrNull();
-    await into(
-      shortcuts,
-    ).insert(entry.copyWith(sortOrder: Value((last?.sortOrder ?? -1) + 1)));
+    final last =
+        await (select(shortcuts)
+              ..orderBy([(s) => OrderingTerm.desc(s.sortOrder)])
+              ..limit(1))
+            .getSingleOrNull();
+    await into(shortcuts)
+        .insert(entry.copyWith(sortOrder: Value((last?.sortOrder ?? -1) + 1)));
   }
 
   Future<void> deleteShortcut(int id) =>

@@ -12,7 +12,7 @@ enum AmountMode { ask, fixed, after, none }
 
 enum PayFrom { momo, airtime }
 
-enum ShortcutAction { dial, people }
+enum ShortcutAction { dial, people, split, circle }
 
 AmountMode amountModeOf(String raw) =>
     AmountMode.values.asNameMap()[raw] ?? AmountMode.ask;

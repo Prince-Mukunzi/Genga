@@ -11,14 +11,14 @@ import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/core/ussd/shortcut_code.dart';
 import 'package:genga/features/transactions/widgets/category_picker.dart';
 import 'package:genga/shared/icons/app_icon.dart';
-import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/filter_chip.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
-import 'package:genga/shared/widgets/genga_icon_button.dart';
+import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_sheets.dart';
 import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/grouped_list.dart';
 import 'package:genga/shared/widgets/pressable.dart';
+import 'package:genga/shared/widgets/sheet_parts.dart';
 
 const _iconKeys = [
   'wifi',
@@ -28,20 +28,40 @@ const _iconKeys = [
   'droplet',
   'wallet',
   'user_group',
+  'invoice',
+  'coins',
   'tag',
 ];
 
-class ShortcutEditor extends ConsumerStatefulWidget {
+/// Creates a shortcut when [shortcut] is null, otherwise edits it.
+Future<void> showShortcutEditor(BuildContext context, {Shortcut? shortcut}) {
+  return showGengaBottomSheet<void>(
+    context: context,
+    maxHeightFraction: 0.92,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        child: _ShortcutEditor(
+          shortcut: shortcut,
+          onDone: () => Navigator.of(ctx).pop(),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ShortcutEditor extends ConsumerStatefulWidget {
   final Shortcut? shortcut;
   final VoidCallback onDone;
 
-  const ShortcutEditor({super.key, this.shortcut, required this.onDone});
+  const _ShortcutEditor({this.shortcut, required this.onDone});
 
   @override
-  ConsumerState<ShortcutEditor> createState() => _ShortcutEditorState();
+  ConsumerState<_ShortcutEditor> createState() => _ShortcutEditorState();
 }
 
-class _ShortcutEditorState extends ConsumerState<ShortcutEditor> {
+class _ShortcutEditorState extends ConsumerState<_ShortcutEditor> {
   late final TextEditingController _name;
   late final TextEditingController _code;
   late AmountMode _mode;
@@ -52,9 +72,9 @@ class _ShortcutEditorState extends ConsumerState<ShortcutEditor> {
   bool _showMore = false;
   String? _error;
 
-  bool get _isPeople =>
+  bool get _builtIn =>
       widget.shortcut != null &&
-      actionOf(widget.shortcut!.action) == ShortcutAction.people;
+      actionOf(widget.shortcut!.action) != ShortcutAction.dial;
 
   @override
   void initState() {
@@ -168,7 +188,7 @@ class _ShortcutEditorState extends ConsumerState<ShortcutEditor> {
 
   String? _validate() {
     if (_name.text.trim().isEmpty) return 'Give it a name.';
-    if (_isPeople) return null;
+    if (_builtIn) return null;
     if (!isValidTemplate(_code.text)) {
       return 'Codes start with *, end with #, and use digits and * only.';
     }
@@ -195,7 +215,7 @@ class _ShortcutEditorState extends ConsumerState<ShortcutEditor> {
             id: s == null ? const Value.absent() : Value(s.id),
             name: Value(_name.text.trim()),
             iconKey: Value(_iconKey),
-            code: Value(_isPeople ? '' : _code.text.replaceAll(' ', '')),
+            code: Value(_builtIn ? '' : _code.text.replaceAll(' ', '')),
             amountMode: Value(_mode.name),
             fixedAmount: Value(_mode == AmountMode.fixed ? _fixed : null),
             categoryId: Value(_categoryId),
@@ -230,26 +250,26 @@ class _ShortcutEditorState extends ConsumerState<ShortcutEditor> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            GengaIconButton(icon: AppIcons.back, onTap: widget.onDone),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                widget.shortcut == null ? 'New shortcut' : 'Edit shortcut',
-                style: GengaTypography.headline,
-              ),
-            ),
-          ],
+        SheetTitle(widget.shortcut == null ? 'New shortcut' : 'Edit shortcut'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: _fields(category, code, validCode),
         ),
-        const SizedBox(height: 14),
+      ],
+    );
+  }
+
+  Widget _fields(Category? category, String code, bool validCode) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         GengaTextField(
           controller: _name,
           placeholder: 'Name, like Weekly 1.5 GB',
           textCapitalization: TextCapitalization.sentences,
           onChanged: (_) => setState(() => _error = null),
         ),
-        if (!_isPeople) ...[
+        if (!_builtIn) ...[
           const SizedBox(height: 10),
           GengaTextField(
             controller: _code,
@@ -304,7 +324,7 @@ class _ShortcutEditorState extends ConsumerState<ShortcutEditor> {
           ),
         ],
         const SizedBox(height: 12),
-        if (_showMore || _isPeople)
+        if (_showMore || _builtIn)
           _IconChoice(
             selected: _iconKey,
             onSelect: (k) => setState(() => _iconKey = k),
