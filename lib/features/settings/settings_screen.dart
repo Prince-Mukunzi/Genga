@@ -20,6 +20,7 @@ import 'package:go_router/go_router.dart';
 import 'package:genga/core/family/family_models.dart';
 import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/features/family/space_screen.dart';
+import 'package:genga/features/settings/whats_new.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
@@ -213,7 +214,7 @@ class SettingsScreen extends ConsumerWidget {
                   icon: AppIcons.sparkles,
                   color: GengaColors.tintGray,
                   label: "What's new",
-                  onTap: () => _showWhatsNew(context),
+                  onTap: () => showWhatsNew(context),
                 ),
                 _IconRow(
                   icon: AppIcons.sent,
@@ -354,95 +355,6 @@ class SettingsScreen extends ConsumerWidget {
                 Navigator.of(ctx).pop();
                 showTipSheet(context);
               },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showWhatsNew(BuildContext context) {
-    const items = [
-      (
-        icon: AppIcons.wallet04,
-        title: 'A wallet you can hold',
-        body: 'Hold the wallet on Home and slide to flick through your cards.',
-      ),
-      (
-        icon: AppIcons.creditcardFill,
-        title: 'Cards in your colours',
-        body: 'Bank and mobile money cards, with a one-tap MoMo balance check.',
-      ),
-      (
-        icon: AppIcons.tagFill,
-        title: 'Rwanda-first categories',
-        body: 'Bike, Moto taxi, AI subscriptions and more, ready to go.',
-      ),
-      (
-        icon: AppIcons.chartBarFill,
-        title: 'Reports',
-        body: 'See your money by week, month or year.',
-      ),
-    ];
-
-    showGengaBottomSheet<void>(
-      context: context,
-      maxHeightFraction: 0.8,
-      builder: (ctx) => Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SheetTitle("What's new"),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Column(
-                children: [
-                  for (final item in items)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 1),
-                            child: AppIcon(
-                              item.icon,
-                              size: 22,
-                              color: GengaColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  item.title,
-                                  style: GengaTypography.headline,
-                                ),
-                                const SizedBox(height: 3),
-                                Text(
-                                  item.body,
-                                  style: GengaTypography.subhead.copyWith(
-                                    color: GengaColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: GengaButton(
-              label: 'Got it',
-              onTap: () => Navigator.of(ctx).pop(),
             ),
           ),
         ],
