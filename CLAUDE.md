@@ -82,6 +82,13 @@ If you add a new shared widget, add it to this table.
 - The Home screen leather wallet stays as is unless asked.
 - Before a big layout change, show 2-3 mockups and let the owner pick.
 
+## What's new
+
+Data lives in `lib/features/settings/whats_new.dart`. Update it whenever a user-facing feature ships, in the same commit.
+
+- **Shipped timeline** (`shippedFeatures`, shown under "View all"): every user-facing feature gets an entry, newest first, with the date it shipped. One plain-language line per feature, written for users, not commit-speak. Skip refactors, fixes and internal work.
+- **What's new sheet** (`whatsNewTips`): at most five bullets. Only hidden, time-saving features that people would not find on their own (gestures, shortcuts, automations, recoveries), each saying how to use it. Visible headline features do not go here; they belong only in the timeline. When adding a tip pushes past five, drop the least useful one.
+
 ## Verifying UI
 
 - Run it in the iOS simulator and look at the screen before claiming a UI change works.
