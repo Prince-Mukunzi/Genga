@@ -36,6 +36,7 @@ const double _kSlotTug = 2.5;
 const double _kPlaceGlide = 4;
 const double _kLiftScale = 0.04;
 const double _kClearTop = _kPocketTop - _kFaceHeight - 4;
+const double _kFallAway = 120;
 const double _kPocketTilt = 0.38;
 
 class WalletView extends ConsumerStatefulWidget {
@@ -126,6 +127,7 @@ class _WalletViewState extends ConsumerState<WalletView>
   bool _spread = false;
   int _landed = 0;
   ScrollPosition? _scroll;
+  int? _launching;
   double _scrollFrom = 0;
   double _scrollBy = 0;
 
@@ -511,6 +513,7 @@ class _WalletViewState extends ConsumerState<WalletView>
                 _switch,
                 _openCtrl,
                 _room,
+                ?ModalRoute.of(context)?.secondaryAnimation,
               ]),
               builder: (context, _) {
                 final o = _openCtrl.value;
@@ -622,14 +625,18 @@ class _WalletViewState extends ConsumerState<WalletView>
             balanceText: '',
             heroTag: depth == 0 ? accountHeroTag(account.id) : null,
           );
+    final covered = ModalRoute.of(context)?.secondaryAnimation?.value ?? 0;
+    final away = _launching != null && _launching != account.id
+        ? GengaSprings.gentle.transform(covered)
+        : 0.0;
     return Positioned(
       key: ValueKey(account.id),
       left: pose.inset + pose.shift,
       right: pose.inset - pose.shift,
-      top: pose.top,
+      top: pose.top + _kFallAway * away,
       height: _kFaceHeight,
       child: Opacity(
-        opacity: pose.opacity,
+        opacity: pose.opacity * (1 - away),
         child: Transform.rotate(
           angle: pose.turn,
           child: Transform.scale(
@@ -638,7 +645,10 @@ class _WalletViewState extends ConsumerState<WalletView>
               scale: 0.98,
               haptic: true,
               onTap: _spread
-                  ? () => widget.onOpen(account.id)
+                  ? () {
+                      setState(() => _launching = account.id);
+                      widget.onOpen(account.id);
+                    }
                   : depth == 0
                   ? _unfold
                   : () => widget.onSelect(account.id),

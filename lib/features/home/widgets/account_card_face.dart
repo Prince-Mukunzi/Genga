@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/colors.dart';
@@ -9,6 +11,8 @@ import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 
 String accountHeroTag(int accountId) => 'account-card-$accountId';
+
+const double _kFlightLift = 0.05;
 
 class AccountCardFace extends StatelessWidget {
   final Account account;
@@ -197,10 +201,18 @@ class AccountCardFace extends StatelessWidget {
     if (heroTag == null) return card;
     return Hero(
       tag: heroTag!,
+      // The card is lifted toward you mid-flight, then set down.
       flightShuttleBuilder: (context, animation, direction, from, to) =>
-          DefaultTextStyle(
-            style: const TextStyle(decoration: TextDecoration.none),
-            child: to.widget,
+          AnimatedBuilder(
+            animation: animation,
+            builder: (context, child) => Transform.scale(
+              scale: 1 + _kFlightLift * math.sin(math.pi * animation.value),
+              child: child,
+            ),
+            child: DefaultTextStyle(
+              style: const TextStyle(decoration: TextDecoration.none),
+              child: to.widget,
+            ),
           ),
       child: card,
     );

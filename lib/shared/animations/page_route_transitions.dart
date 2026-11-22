@@ -89,18 +89,19 @@ CustomTransitionPage<T> tabFade<T>({required Widget child, LocalKey? key}) {
   );
 }
 
-/// Fade only, so a Hero flight is the star of the transition.
+/// Fade only, so a Hero flight is the star of the transition. The page
+/// behind stays visible for the first half so it can clear the way.
 CustomTransitionPage<T> heroFade<T>({required Widget child, LocalKey? key}) {
   return CustomTransitionPage<T>(
     key: key,
     child: child,
-    transitionDuration: GengaSprings.emphasized,
-    reverseTransitionDuration: GengaSprings.medium,
+    transitionDuration: GengaSprings.slow,
+    reverseTransitionDuration: GengaSprings.emphasized,
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(
           opacity: CurvedAnimation(
             parent: animation,
-            curve: const Interval(0, 0.4, curve: GengaSprings.fadeIn),
+            curve: const Interval(0, 0.5, curve: GengaSprings.fadeIn),
             reverseCurve: const Interval(0.5, 1, curve: GengaSprings.fadeOut),
           ),
           child: child,

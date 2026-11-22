@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart';
 import 'package:genga/shared/widgets/genga_icon_button.dart';
 import 'package:genga/shared/widgets/figure_row.dart';
@@ -12,7 +14,7 @@ import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/features/settings/edit_account_screen.dart';
 import 'package:genga/features/transactions/widgets/transaction_detail_sheet.dart';
-import 'package:genga/shared/animations/entrance_animation.dart';
+import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/transaction_tile.dart';
@@ -62,35 +64,39 @@ class AccountDetailScreen extends ConsumerWidget {
             sliver: SliverToBoxAdapter(
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      GengaIconButton(
-                        size: 40,
-                        iconSize: 20,
-                        fill: GengaColors.surfaceElevated,
-                        icon: AppIcons.back,
-                        onTap: () => context.pop(),
-                      ),
-                      const Spacer(),
-                      Text(
-                        'Account',
-                        style: GengaTypography.headline.copyWith(
-                          color: GengaColors.textPrimary,
+                  _Reveal(
+                    at: 0.55,
+                    child: Row(
+                      children: [
+                        GengaIconButton(
+                          size: 40,
+                          iconSize: 20,
+                          fill: GengaColors.surfaceElevated,
+                          icon: AppIcons.back,
+                          onTap: () => context.pop(),
                         ),
-                      ),
-                      const Spacer(),
-                      GengaIconButton(
-                        size: 40,
-                        iconSize: 20,
-                        fill: GengaColors.surfaceElevated,
-                        icon: AppIcons.pencil,
-                        onTap: () => Navigator.of(context).push(
-                          CupertinoPageRoute<void>(
-                            builder: (_) => EditAccountScreen(account: account),
+                        const Spacer(),
+                        Text(
+                          'Account',
+                          style: GengaTypography.headline.copyWith(
+                            color: GengaColors.textPrimary,
                           ),
                         ),
-                      ),
-                    ],
+                        const Spacer(),
+                        GengaIconButton(
+                          size: 40,
+                          iconSize: 20,
+                          fill: GengaColors.surfaceElevated,
+                          icon: AppIcons.pencil,
+                          onTap: () => Navigator.of(context).push(
+                            CupertinoPageRoute<void>(
+                              builder: (_) =>
+                                  EditAccountScreen(account: account),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(
@@ -107,8 +113,8 @@ class AccountDetailScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 22),
-                  EntranceAnimation.stagger(
-                    index: 1,
+                  _Reveal(
+                    at: 0.6,
                     child: Row(
                       children: [
                         Figure(
@@ -128,12 +134,15 @@ class AccountDetailScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Transactions',
-                      style: GengaTypography.headline.copyWith(
-                        color: GengaColors.textPrimary,
+                  _Reveal(
+                    at: 0.64,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Transactions',
+                        style: GengaTypography.headline.copyWith(
+                          color: GengaColors.textPrimary,
+                        ),
                       ),
                     ),
                   ),
@@ -146,9 +155,12 @@ class AccountDetailScreen extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
-                child: EmptyActivity(
-                  title: 'No transactions yet',
-                  hint: 'Spending from this account will show up here',
+                child: _Reveal(
+                  at: 0.68,
+                  child: EmptyActivity(
+                    title: 'No transactions yet',
+                    hint: 'Spending from this account will show up here',
+                  ),
                 ),
               ),
             )
@@ -157,9 +169,8 @@ class AccountDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               sliver: SliverList.builder(
                 itemCount: list.length,
-                itemBuilder: (context, i) => EntranceAnimation.stagger(
-                  index: (i + 2).clamp(0, 10),
-                  slideOffset: 14,
+                itemBuilder: (context, i) => _Reveal(
+                  at: 0.68 + 0.04 * math.min(i, 6),
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: TransactionTile(
@@ -179,3 +190,40 @@ class AccountDetailScreen extends ConsumerWidget {
     );
   }
 }
+
+/// Holds content back until the card has flown into place, then lets it
+/// rise in. Driven by the route so it reverses on the way back.
+class _Reveal extends StatelessWidget {
+  final double at;
+  final Widget child;
+
+  const _Reveal({required this.at, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final route = ModalRoute.of(context)?.animation;
+    if (route == null) return child;
+    final shown = route.drive(
+      CurveTween(
+        curve: Interval(
+          at,
+          math.min(1, at + 0.3),
+          curve: GengaSprings.standard,
+        ),
+      ),
+    );
+    return FadeTransition(
+      opacity: shown,
+      child: AnimatedBuilder(
+        animation: shown,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(0, _kRevealRise * (1 - shown.value)),
+          child: child,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+const double _kRevealRise = 16;
