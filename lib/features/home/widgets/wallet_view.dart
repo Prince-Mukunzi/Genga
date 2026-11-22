@@ -118,6 +118,10 @@ class _WalletViewState extends ConsumerState<WalletView>
     value: 1,
   );
   late final AnimationController _openCtrl = AnimationController(vsync: this);
+  late final AnimationController _room = AnimationController(
+    vsync: this,
+    duration: GengaSprings.medium,
+  );
 
   bool _spread = false;
   int _landed = 0;
@@ -128,9 +132,8 @@ class _WalletViewState extends ConsumerState<WalletView>
   @override
   void initState() {
     super.initState();
-    _openCtrl
-      ..addListener(_tapOnLanding)
-      ..addListener(_followScroll);
+    _openCtrl.addListener(_tapOnLanding);
+    _room.addListener(_followScroll);
   }
 
   void _planScroll() {
@@ -157,7 +160,7 @@ class _WalletViewState extends ConsumerState<WalletView>
     final position = _scroll;
     if (position == null || !position.hasPixels || _scrollBy == 0) return;
     final target =
-        _scrollFrom + _scrollBy * GengaSprings.inOut.transform(_openCtrl.value);
+        _scrollFrom + _scrollBy * GengaSprings.gentle.transform(_room.value);
     // The wallet grows in the same frame, so the extent lags a frame behind.
     position.jumpTo(math.min(target, position.maxScrollExtent));
   }
@@ -257,6 +260,7 @@ class _WalletViewState extends ConsumerState<WalletView>
     }
     _switch.dispose();
     _openCtrl.dispose();
+    _room.dispose();
     super.dispose();
   }
 
@@ -275,13 +279,18 @@ class _WalletViewState extends ConsumerState<WalletView>
     setState(() => _spread = true);
     ref.read(immersiveProvider.notifier).state = true;
     if (GengaMotion.reduced(context)) {
+      _room.value = 1;
       _openCtrl.value = 1;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _followScroll());
       return;
     }
+    if (_scrollBy > 0) {
+      await _room.forward().orCancel.catchError((_) {});
+    } else {
+      _room.value = 1;
+    }
+    if (!mounted || !_spread) return;
     _openCtrl.duration = Duration(milliseconds: _unfoldMs);
     await _openCtrl.forward().orCancel.catchError((_) {});
-    WidgetsBinding.instance.addPostFrameCallback((_) => _followScroll());
   }
 
   Future<void> _restack() async {
@@ -290,9 +299,11 @@ class _WalletViewState extends ConsumerState<WalletView>
     ref.read(immersiveProvider.notifier).state = false;
     if (GengaMotion.reduced(context)) {
       _openCtrl.value = 0;
+      _room.value = 0;
     } else {
       _openCtrl.reverseDuration = Duration(milliseconds: _unfoldMs);
       await _openCtrl.reverse().orCancel.catchError((_) {});
+      await _room.reverse().orCancel.catchError((_) {});
     }
     _scroll = null;
     if (mounted) setState(() => _spread = false);
@@ -496,14 +507,19 @@ class _WalletViewState extends ConsumerState<WalletView>
             curve: GengaSprings.smooth,
             scale: _scrubbing ? 1.05 : 1,
             child: AnimatedBuilder(
-              animation: Listenable.merge([_switch, _openCtrl]),
+              animation: Listenable.merge([
+                _switch,
+                _openCtrl,
+                _room,
+              ]),
               builder: (context, _) {
                 final o = _openCtrl.value;
-                final extra = _openExtra * o;
+                final extra = _openExtra;
                 final cards = _cards(ordered);
                 final hint = GengaSprings.standard.transform(o);
                 return SizedBox(
-                  height: walletHeight + extra + _kHintHeight * hint,
+                  height:
+                      walletHeight + (extra + _kHintHeight) * _room.value,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
