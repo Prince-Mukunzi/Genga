@@ -69,18 +69,14 @@ class _AppShellState extends ConsumerState<AppShell>
               ),
             ),
             child: IgnorePointer(
-              ignoring: !_onTab,
+              ignoring: !_onTab || ref.watch(immersiveProvider),
               child: AnimatedSlide(
                 duration: GengaSprings.medium,
                 curve: _onTab ? GengaSprings.snappy : GengaSprings.exit,
                 offset: _onTab ? Offset.zero : const Offset(0, 1.8),
                 child: AnimatedOpacity(
                   duration: GengaSprings.quick,
-                  opacity: !_onTab
-                      ? 0
-                      : ref.watch(immersiveProvider)
-                      ? 0.15
-                      : 1,
+                  opacity: !_onTab || ref.watch(immersiveProvider) ? 0 : 1,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
