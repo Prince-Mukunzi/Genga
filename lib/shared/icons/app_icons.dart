@@ -176,6 +176,8 @@ abstract final class AppIcons {
   static const HugeIconData cpu = HugeIcons.strokeRoundedCpu;
   static const HugeIconData magicWand = HugeIcons.strokeRoundedMagicWand01;
   static const HugeIconData userGroup = HugeIcons.strokeRoundedUserGroup;
+  static const HugeIconData launchpad =
+      HugeIcons.strokeRoundedGeometricShapes01;
   static const HugeIconData contacts = HugeIcons.strokeRoundedContact01;
   static const HugeIconData note = HugeIcons.strokeRoundedStickyNote03;
   static const HugeIconData repeat = HugeIcons.strokeRoundedRepeat;

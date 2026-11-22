@@ -47,6 +47,10 @@ const List<WhatsNewTip> whatsNewTips = [
 final List<ShippedFeature> shippedFeatures = [
   (
     date: DateTime(2026, 11, 22),
+    title: 'Launchpad: buy bundles and power with your own shortcuts',
+  ),
+  (
+    date: DateTime(2026, 11, 22),
     title: 'Tap a card to lift it into its account',
   ),
   (

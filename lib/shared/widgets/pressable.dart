@@ -9,6 +9,7 @@ import 'package:genga/shared/animations/springs.dart';
 class Pressable extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final double scale;
   final bool haptic;
 
@@ -16,6 +17,7 @@ class Pressable extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.scale = 0.96,
     this.haptic = false,
   });
@@ -73,6 +75,13 @@ class _PressableState extends State<Pressable>
             }
           : null,
       onTapCancel: () => _animateScale(1.0),
+      onLongPress: widget.onLongPress == null
+          ? null
+          : () {
+              _animateScale(1.0);
+              HapticFeedback.mediumImpact();
+              widget.onLongPress!();
+            },
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {

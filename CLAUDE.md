@@ -37,6 +37,7 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Screen scaffold | `GengaScaffold` |
 | Entrance motion | `EntranceAnimation` |
 | Lend, borrow, split or start a circle (full screen) | `showPeopleEntry` (`features/people/people_entry_screen.dart`) |
+| Quick actions panel from a header button (USSD shortcuts) | `showLaunchpad` (`features/launchpad/launchpad.dart`); dial one with `runShortcut` |
 | Mode switch: active option as a labelled pill, rest as icons | `PillSwitcher` + `SwitcherOption` (`features/transactions/widgets/type_switcher.dart`) |
 
 If you add a new shared widget, add it to this table.

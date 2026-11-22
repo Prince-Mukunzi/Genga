@@ -152,3 +152,27 @@ class SavingsGroupPayments extends Table {
     {groupId, memberId, round},
   ];
 }
+
+/// A launchpad tile. [code] is a USSD template whose `{amount}`, `{meter}`,
+/// `{account}` and `{phone}` placeholders are filled in before dialing.
+class Shortcuts extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 40)();
+  TextColumn get iconKey => text()();
+  TextColumn get action => text().withDefault(const Constant('dial'))();
+  TextColumn get code => text().withDefault(const Constant(''))();
+  TextColumn get amountMode => text().withDefault(const Constant('ask'))();
+  RealColumn get fixedAmount => real().nullable()();
+  IntColumn get categoryId =>
+      integer().nullable().references(Categories, #id)();
+  TextColumn get payFrom => text().withDefault(const Constant('momo'))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+}
+
+/// Saved meter and utility account numbers, so a bill never needs retyping.
+class Billers extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => text()();
+  TextColumn get name => text().withLength(min: 1, max: 40)();
+  TextColumn get number => text()();
+}

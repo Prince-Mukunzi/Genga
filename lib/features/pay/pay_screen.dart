@@ -19,7 +19,7 @@ import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/shared/widgets/genga_toast.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/core/services/mtn_fee_service.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:genga/core/services/ussd_service.dart';
 
 import 'contact_picker.dart';
 
@@ -48,23 +48,13 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     super.dispose();
   }
 
-  String _cleanPhone(String phone) {
-    var cleaned = phone.replaceAll(RegExp(r'[\s\-\(\)]'), '');
-    if (cleaned.startsWith('+250')) {
-      cleaned = '0${cleaned.substring(4)}';
-    } else if (cleaned.startsWith('250') && cleaned.length == 12) {
-      cleaned = '0${cleaned.substring(3)}';
-    }
-    return cleaned;
-  }
-
   String _generateUssd() {
     final amount = _amountController.text.trim();
     if (amount.isEmpty) return '';
 
     if (_mode == _PayMode.send) {
       if (_recipient != null) {
-        final phone = _cleanPhone(_recipient!.phone);
+        final phone = localPhone(_recipient!.phone);
         if (_provider == _MomoProvider.mtn) {
           return '*182*1*1*$phone*$amount#';
         } else {
@@ -86,11 +76,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
     final ussd = _generateUssd();
     if (ussd.isEmpty) return;
 
-    final encoded = Uri.encodeComponent(ussd);
-    final uri = Uri.parse('tel:$encoded');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
+    await dialUssd(ussd);
   }
 
   Future<void> _recordAndDial() async {

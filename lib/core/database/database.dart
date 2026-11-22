@@ -47,6 +47,8 @@ class DeletedTransactionView {
     SavingsGroupMembers,
     SavingsGroupPayments,
     DeletedTransactions,
+    Shortcuts,
+    Billers,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -72,7 +74,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +83,7 @@ class AppDatabase extends _$AppDatabase {
       await _createIndexes();
       await _seedDefaultSpace();
       await _seedCategories();
+      await _seedShortcuts();
     },
     onUpgrade: (m, from, to) async {
       if (from < 6) {
@@ -138,6 +141,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 17) {
         await _addColumnIfMissing(m, transactions, transactions.currency);
         await _addColumnIfMissing(m, transactions, transactions.originalAmount);
+      }
+      if (from < 18) {
+        await m.createTable(shortcuts);
+        await m.createTable(billers);
+        await _seedShortcuts();
       }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
@@ -325,6 +333,46 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> _seedCategories() async {
     await batch((b) => b.insertAll(categories, _defaultCategories()));
+  }
+
+  Future<void> _seedShortcuts() async {
+    final all = await select(categories).get();
+    int? idOf(String name) =>
+        all.where((c) => c.name == name).firstOrNull?.id;
+    final data = idOf('Airtime & data');
+    final utilities = idOf('Utilities');
+
+    ShortcutsCompanion dial(
+      String name,
+      String icon,
+      String code,
+      String amountMode,
+      int? categoryId,
+    ) => ShortcutsCompanion.insert(
+      name: name,
+      iconKey: icon,
+      code: Value(code),
+      amountMode: Value(amountMode),
+      categoryId: Value(categoryId),
+    );
+
+    final rows = [
+      dial('Internet', 'wifi', '*154*2#', 'after', data),
+      dial('Calls', 'phone', '*154*1#', 'after', data),
+      dial('Electricity', 'bolt', '*720*1*{meter}#', 'ask', utilities),
+      dial('Balance', 'wallet', '*182*6*1#', 'none', null),
+      ShortcutsCompanion.insert(
+        name: 'People',
+        iconKey: 'user_group',
+        action: const Value('people'),
+        amountMode: const Value('none'),
+      ),
+    ];
+    await batch((b) {
+      for (var i = 0; i < rows.length; i++) {
+        b.insert(shortcuts, rows[i].copyWith(sortOrder: Value(i)));
+      }
+    });
   }
 
   Future<void> _consolidateCategories() async {
@@ -1609,6 +1657,47 @@ class AppDatabase extends _$AppDatabase {
         .getSingleOrNull();
     if (personal != null) await setActiveSpace(personal.id);
   });
+
+  // ════════════════════════════════════════════════════════════
+  // Launchpad
+  // ════════════════════════════════════════════════════════════
+
+  Stream<List<Shortcut>> watchShortcuts() => (select(
+    shortcuts,
+  )..orderBy([(s) => OrderingTerm.asc(s.sortOrder)])).watch();
+
+  Future<void> saveShortcut(ShortcutsCompanion entry) async {
+    if (entry.id.present) {
+      await (update(
+        shortcuts,
+      )..where((s) => s.id.equals(entry.id.value))).write(entry);
+      return;
+    }
+    final last = await (select(shortcuts)
+          ..orderBy([(s) => OrderingTerm.desc(s.sortOrder)])
+          ..limit(1))
+        .getSingleOrNull();
+    await into(
+      shortcuts,
+    ).insert(entry.copyWith(sortOrder: Value((last?.sortOrder ?? -1) + 1)));
+  }
+
+  Future<void> deleteShortcut(int id) =>
+      (delete(shortcuts)..where((s) => s.id.equals(id))).go();
+
+  Future<List<Biller>> billersOfKind(String kind) =>
+      (select(billers)..where((b) => b.kind.equals(kind))).get();
+
+  Future<Biller> addBiller({
+    required String kind,
+    required String name,
+    required String number,
+  }) => into(billers).insertReturning(
+    BillersCompanion.insert(kind: kind, name: name, number: number),
+  );
+
+  Future<void> deleteBiller(int id) =>
+      (delete(billers)..where((b) => b.id.equals(id))).go();
 }
 
 LazyDatabase _openConnection() {

@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/shared/animations/springs.dart';
-import 'package:genga/core/services/ussd_service.dart';
 import 'package:genga/core/providers/immersive_provider.dart';
 import 'package:genga/shared/constants/space_constants.dart';
 import 'package:genga/shared/widgets/genga_button.dart';
@@ -30,6 +29,8 @@ import 'package:genga/features/family/shared_home.dart';
 import 'package:genga/features/family/space_screen.dart';
 import 'package:genga/features/family/join_family_sheet.dart';
 import 'package:genga/features/settings/create_space_sheet.dart';
+
+import 'package:genga/features/launchpad/launchpad.dart';
 
 import 'widgets/wallet_view.dart';
 import 'widgets/recent_transactions_card.dart';
@@ -276,10 +277,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   AnimatedOpacity(
                     duration: GengaSprings.quick,
                     opacity: immersive ? 0.15 : 1,
-                    child: _TopBar(
-                      onSpaceTap: _showSpaceSwitcher,
-                      onCheckBalance: mtnBalanceDialer(list),
-                    ),
+                    child: _TopBar(onSpaceTap: _showSpaceSwitcher),
                   ),
                   const SizedBox(height: 28),
                   if (isFamily && scope == null)
@@ -332,9 +330,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 class _TopBar extends ConsumerWidget {
   final VoidCallback onSpaceTap;
-  final VoidCallback? onCheckBalance;
 
-  const _TopBar({required this.onSpaceTap, required this.onCheckBalance});
+  const _TopBar({required this.onSpaceTap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -407,23 +404,16 @@ class _TopBar extends ConsumerWidget {
           index: 0,
           slideOffset: 12,
           from: EntranceFrom.right,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _BarIcon(
-                icon: AppIcons.userGroup,
-                fill: accent.withValues(alpha: 0.15),
-                onTap: () => context.push('/people'),
-              ),
-              if (onCheckBalance != null) ...[
-                const SizedBox(width: 8),
-                _BarIcon(
-                  icon: AppIcons.callOutgoing,
-                  fill: accent.withValues(alpha: 0.15),
-                  onTap: onCheckBalance!,
-                ),
-              ],
-            ],
+          child: Builder(
+            builder: (buttonContext) => _BarIcon(
+              icon: AppIcons.launchpad,
+              fill: accent.withValues(alpha: 0.15),
+              onTap: () {
+                final box = buttonContext.findRenderObject()! as RenderBox;
+                final origin = box.localToGlobal(Offset.zero);
+                showLaunchpad(context, ref, origin & box.size);
+              },
+            ),
           ),
         ),
       ],
@@ -436,11 +426,7 @@ class _BarIcon extends StatelessWidget {
   final Color fill;
   final VoidCallback onTap;
 
-  const _BarIcon({
-    required this.icon,
-    required this.fill,
-    required this.onTap,
-  });
+  const _BarIcon({required this.icon, required this.fill, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
