@@ -65,7 +65,7 @@ class AccountDetailScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   _Reveal(
-                    at: 0.55,
+                    at: 0.45,
                     child: Row(
                       children: [
                         GengaIconButton(
@@ -114,7 +114,7 @@ class AccountDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 22),
                   _Reveal(
-                    at: 0.6,
+                    at: 0.5,
                     child: Row(
                       children: [
                         Figure(
@@ -135,7 +135,7 @@ class AccountDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 24),
                   _Reveal(
-                    at: 0.64,
+                    at: 0.54,
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
@@ -156,7 +156,7 @@ class AccountDetailScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
                 child: _Reveal(
-                  at: 0.68,
+                  at: 0.58,
                   child: EmptyActivity(
                     title: 'No transactions yet',
                     hint: 'Spending from this account will show up here',
@@ -170,7 +170,7 @@ class AccountDetailScreen extends ConsumerWidget {
               sliver: SliverList.builder(
                 itemCount: list.length,
                 itemBuilder: (context, i) => _Reveal(
-                  at: 0.68 + 0.04 * math.min(i, 6),
+                  at: 0.58 + 0.04 * math.min(i, 6),
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: TransactionTile(

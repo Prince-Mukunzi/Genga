@@ -95,8 +95,8 @@ CustomTransitionPage<T> heroFade<T>({required Widget child, LocalKey? key}) {
   return CustomTransitionPage<T>(
     key: key,
     child: child,
-    transitionDuration: GengaSprings.slow,
-    reverseTransitionDuration: GengaSprings.emphasized,
+    transitionDuration: GengaSprings.medium,
+    reverseTransitionDuration: GengaSprings.medium,
     transitionsBuilder: (context, animation, secondaryAnimation, child) =>
         FadeTransition(
           opacity: CurvedAnimation(
