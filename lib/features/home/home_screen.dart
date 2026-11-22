@@ -404,16 +404,10 @@ class _TopBar extends ConsumerWidget {
           index: 0,
           slideOffset: 12,
           from: EntranceFrom.right,
-          child: Builder(
-            builder: (buttonContext) => _BarIcon(
-              icon: AppIcons.launchpad,
-              fill: accent.withValues(alpha: 0.15),
-              onTap: () {
-                final box = buttonContext.findRenderObject()! as RenderBox;
-                final origin = box.localToGlobal(Offset.zero);
-                showLaunchpad(context, ref, origin & box.size);
-              },
-            ),
+          child: _BarIcon(
+            icon: AppIcons.launchpad,
+            fill: accent.withValues(alpha: 0.15),
+            onTap: () => showLaunchpad(context, ref),
           ),
         ),
       ],

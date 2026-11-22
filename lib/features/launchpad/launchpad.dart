@@ -7,9 +7,9 @@ import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/core/ussd/shortcut_code.dart';
-import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
+import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/shared/widgets/section_label.dart';
@@ -17,54 +17,32 @@ import 'package:genga/shared/widgets/section_label.dart';
 import 'run_shortcut.dart';
 import 'shortcut_editor.dart';
 
-const _panelMaxWidth = 340.0;
-const _buttonSize = 46.0;
+const _iconSize = 56.0;
+const _columns = 4;
 
-/// Opens the quick-actions panel out of the header button at [anchor].
-/// Shortcuts run on [context] and [ref] after the panel closes, so both
-/// must belong to the screen underneath.
-void showLaunchpad(BuildContext context, WidgetRef ref, Rect anchor) {
+/// Opens the quick-actions sheet. Shortcuts run on [context] and [ref]
+/// after the sheet closes, so both must belong to the screen underneath.
+void showLaunchpad(BuildContext context, WidgetRef ref) {
   HapticFeedback.lightImpact();
-  Navigator.of(context, rootNavigator: true).push(
-    PageRouteBuilder<void>(
-      opaque: false,
-      barrierDismissible: true,
-      barrierColor: GengaColors.scrim,
-      transitionDuration: GengaSprings.medium,
-      reverseTransitionDuration: GengaSprings.quick,
-      pageBuilder: (ctx, _, _) =>
-          _Launchpad(anchor: anchor, host: context, hostRef: ref),
-      transitionsBuilder: (ctx, animation, _, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: GengaSprings.snappy,
-          reverseCurve: GengaSprings.exit,
-        );
-        return FadeTransition(
-          opacity: animation,
-          child: GengaMotion.reduced(ctx)
-              ? child
-              : ScaleTransition(
-                  scale: Tween(begin: 0.85, end: 1.0).animate(curved),
-                  alignment: Alignment.topRight,
-                  child: child,
-                ),
-        );
-      },
+  showGengaBottomSheet<void>(
+    context: context,
+    maxHeightFraction: 0.9,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+      // A fixed height keeps the sheet still while results narrow.
+      child: SizedBox(
+        height: MediaQuery.sizeOf(ctx).height * 0.75,
+        child: _Launchpad(host: context, hostRef: ref),
+      ),
     ),
   );
 }
 
 class _Launchpad extends StatefulWidget {
-  final Rect anchor;
   final BuildContext host;
   final WidgetRef hostRef;
 
-  const _Launchpad({
-    required this.anchor,
-    required this.host,
-    required this.hostRef,
-  });
+  const _Launchpad({required this.host, required this.hostRef});
 
   @override
   State<_Launchpad> createState() => _LaunchpadState();
@@ -95,86 +73,36 @@ class _LaunchpadState extends State<_Launchpad> {
 
   @override
   Widget build(BuildContext context) {
-    final anchor = widget.anchor;
-    final screen = MediaQuery.sizeOf(context);
-    final width = (screen.width - 32).clamp(0.0, _panelMaxWidth);
-    final top = anchor.bottom + 10;
-    final maxHeight =
-        screen.height - top - MediaQuery.viewInsetsOf(context).bottom - 24;
-
-    return Stack(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Positioned(
-          left: anchor.left,
-          top: anchor.top,
-          child: Pressable(
-            onTap: _close,
-            haptic: true,
-            child: Container(
-              width: _buttonSize,
-              height: _buttonSize,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: GengaColors.offWhite,
-              ),
-              child: const Center(
-                child: AppIcon(
-                  AppIcons.xmark,
-                  size: 20,
-                  color: GengaColors.onOffWhite,
-                ),
-              ),
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          child: GengaTextField(
+            controller: _query,
+            placeholder: 'Type a code or search',
+            icon: AppIcons.search,
+            clearable: true,
+            textInputAction: TextInputAction.go,
+            onSubmitted: (text) {
+              final code = typedCode(text);
+              if (code != null) _dial(code);
+            },
           ),
         ),
-        Positioned(
-          right: screen.width - anchor.right,
-          top: top,
-          width: width,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxHeight),
-            child: Container(
-              decoration: BoxDecoration(
-                color: GengaColors.surfaceElevated,
-                borderRadius: BorderRadius.circular(GengaRadii.xxl),
-                border: Border.all(color: GengaColors.borderLight, width: 0.5),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(GengaRadii.xxl),
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      GengaTextField(
-                        controller: _query,
-                        placeholder: 'Type a code or search',
-                        icon: AppIcons.search,
-                        clearable: true,
-                        textInputAction: TextInputAction.go,
-                        onSubmitted: (text) {
-                          final code = typedCode(text);
-                          if (code != null) _dial(code);
-                        },
-                      ),
-                      ValueListenableBuilder(
-                        valueListenable: _query,
-                        builder: (context, value, _) => _Commands(
-                          query: value.text,
-                          onRun: _run,
-                          onDial: _dial,
-                          onEdit: (s) =>
-                              showShortcutEditor(context, shortcut: s),
-                          onCreate: (code) =>
-                              showShortcutEditor(context, code: code),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 24),
+            child: ValueListenableBuilder(
+              valueListenable: _query,
+              builder: (context, value, _) => _Commands(
+                query: value.text,
+                onRun: _run,
+                onDial: _dial,
+                onEdit: (s) => showShortcutEditor(context, shortcut: s),
+                onCreate: (code) => showShortcutEditor(context, code: code),
               ),
             ),
           ),
@@ -205,29 +133,11 @@ class _Commands extends ConsumerWidget {
     final recents = ref.watch(recentDialsProvider).valueOrNull ?? const [];
     final needle = query.trim().toLowerCase();
     final code = typedCode(query);
-    bool matches(String name) =>
-        code != null || needle.isEmpty || name.toLowerCase().contains(needle);
 
-    final recent = code == null
-        ? recents.where((r) => matches(r.title)).toList()
-        : const <RecentDial>[];
-    final dial = code == null
-        ? shortcuts
-              .where((s) => actionOf(s.action) == ShortcutAction.dial)
-              .where((s) => matches(s.name))
-              .toList()
-        : const <Shortcut>[];
-    final people = code == null
-        ? shortcuts
-              .where((s) => actionOf(s.action) != ShortcutAction.dial)
-              .where((s) => matches(s.name))
-              .toList()
-        : const <Shortcut>[];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (code != null) ...[
+    if (code != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           const SizedBox(height: 8),
           _Row(
             icon: AppIcon.key(
@@ -248,64 +158,85 @@ class _Commands extends ConsumerWidget {
             onTap: () => onCreate(code),
           ),
         ],
-        if (recent.isNotEmpty) ...[
-          const _Label('Recent'),
-          for (final r in recent)
-            _Row(
-              icon: _shortcutIcon(r.shortcut),
-              title: r.title,
-              trailing: _price(r.use.amount),
-              onTap: () => onRun(r.shortcut, replay: r.use),
-              onLongPress: () => onEdit(r.shortcut),
-            ),
-        ],
-        if (dial.isNotEmpty || needle.isEmpty) const _Label('Dial'),
-        for (final s in dial)
-          _Row(
-            icon: _shortcutIcon(s),
-            title: s.name,
-            trailing: amountModeOf(s.amountMode) == AmountMode.fixed
-                ? _price(s.fixedAmount)
-                : null,
-            onTap: () => onRun(s),
-            onLongPress: () => onEdit(s),
+      );
+    }
+
+    bool matches(String name) =>
+        needle.isEmpty || name.toLowerCase().contains(needle);
+    final recent = recents.where((r) => matches(r.title)).toList();
+    final dial = shortcuts
+        .where((s) => actionOf(s.action) == ShortcutAction.dial)
+        .where((s) => matches(s.name))
+        .toList();
+    final people = shortcuts
+        .where((s) => actionOf(s.action) != ShortcutAction.dial)
+        .where((s) => matches(s.name))
+        .toList();
+
+    if (recent.isEmpty && dial.isEmpty && people.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 32, 24, 8),
+        child: Text(
+          'No shortcut matches. Type a code starting with * to dial it.',
+          textAlign: TextAlign.center,
+          style: GengaTypography.footnote.copyWith(
+            color: GengaColors.textTertiary,
           ),
-        if (needle.isEmpty)
-          _Row(
-            icon: const AppIcon(
-              AppIcons.add,
-              size: 18,
-              color: GengaColors.textSecondary,
-            ),
-            title: 'New shortcut',
-            muted: true,
-            onTap: () => onCreate(null),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (recent.isNotEmpty)
+          _Section(
+            title: 'Recent',
+            children: [
+              for (final r in recent)
+                _Icon(
+                  iconKey: r.shortcut.iconKey,
+                  label: r.use.detail.isEmpty ? r.shortcut.name : r.use.detail,
+                  caption: _price(r.use.amount),
+                  onTap: () => onRun(r.shortcut, replay: r.use),
+                  onLongPress: () => onEdit(r.shortcut),
+                ),
+            ],
           ),
-        if (people.isNotEmpty) ...[
-          const _Label('People'),
-          for (final s in people)
-            _Row(
-              icon: _shortcutIcon(s),
-              title: s.name,
-              onTap: () => onRun(s),
-              onLongPress: () => onEdit(s),
-            ),
-        ],
-        if (code == null && recent.isEmpty && dial.isEmpty && people.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 18),
-            child: Text(
-              'No shortcut matches. Type a code starting with * to dial it.',
-              textAlign: TextAlign.center,
-              style: GengaTypography.footnote.copyWith(
-                color: GengaColors.textTertiary,
-              ),
-            ),
+        if (dial.isNotEmpty || needle.isEmpty)
+          _Section(
+            title: 'Dial',
+            children: [
+              for (final s in dial)
+                _Icon(
+                  iconKey: s.iconKey,
+                  label: s.name,
+                  caption: amountModeOf(s.amountMode) == AmountMode.fixed
+                      ? _price(s.fixedAmount)
+                      : null,
+                  onTap: () => onRun(s),
+                  onLongPress: () => onEdit(s),
+                ),
+              if (needle.isEmpty) _NewIcon(onTap: () => onCreate(null)),
+            ],
+          ),
+        if (people.isNotEmpty)
+          _Section(
+            title: 'People',
+            children: [
+              for (final s in people)
+                _Icon(
+                  iconKey: s.iconKey,
+                  label: s.name,
+                  onTap: () => onRun(s),
+                  onLongPress: () => onEdit(s),
+                ),
+            ],
           ),
         if (needle.isEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           Text(
-            'Hold a row to edit it',
+            'Hold an icon to edit it',
             textAlign: TextAlign.center,
             style: GengaTypography.caption2.copyWith(
               color: GengaColors.textTertiary,
@@ -316,40 +247,53 @@ class _Commands extends ConsumerWidget {
     );
   }
 
-  static Widget _shortcutIcon(Shortcut s) =>
-      AppIcon.key(s.iconKey, size: 18, color: GengaColors.textPrimary);
-
   static String? _price(double? amount) => amount == null
       ? null
       : NumberFormat.decimalPattern().format(amount.round());
 }
 
-class _Label extends StatelessWidget {
+class _Section extends StatelessWidget {
   final String title;
+  final List<Widget> children;
 
-  const _Label(this.title);
+  const _Section({required this.title, required this.children});
 
   @override
   Widget build(BuildContext context) {
-    return SectionLabel(title, padding: const EdgeInsets.fromLTRB(4, 16, 4, 4));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionLabel(title, padding: const EdgeInsets.fromLTRB(12, 20, 12, 10)),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final width = (constraints.maxWidth / _columns).floorToDouble();
+            return Wrap(
+              runSpacing: 16,
+              children: [
+                for (final child in children)
+                  SizedBox(width: width, child: child),
+              ],
+            );
+          },
+        ),
+      ],
+    );
   }
 }
 
-class _Row extends StatelessWidget {
-  final Widget icon;
-  final String title;
-  final String? trailing;
-  final bool muted;
+class _Icon extends StatelessWidget {
+  final String iconKey;
+  final String label;
+  final String? caption;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
+  final VoidCallback onLongPress;
 
-  const _Row({
-    required this.icon,
-    required this.title,
+  const _Icon({
+    required this.iconKey,
+    required this.label,
     required this.onTap,
-    this.trailing,
-    this.muted = false,
-    this.onLongPress,
+    required this.onLongPress,
+    this.caption,
   });
 
   @override
@@ -357,11 +301,104 @@ class _Row extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       onLongPress: onLongPress,
+      child: Column(
+        children: [
+          Container(
+            width: _iconSize,
+            height: _iconSize,
+            decoration: BoxDecoration(
+              color: GengaColors.fillSubtle,
+              borderRadius: BorderRadius.circular(GengaRadii.lg),
+            ),
+            child: Center(
+              child: AppIcon.key(
+                iconKey,
+                size: 24,
+                color: GengaColors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: GengaTypography.caption1.copyWith(
+                color: GengaColors.textPrimary,
+              ),
+            ),
+          ),
+          if (caption != null)
+            Text(
+              caption!,
+              style: GengaTypography.caption2.copyWith(
+                color: GengaColors.textTertiary,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NewIcon extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _NewIcon({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: _iconSize,
+            height: _iconSize,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(GengaRadii.lg),
+              border: Border.all(color: GengaColors.fillStrong),
+            ),
+            child: const Center(
+              child: AppIcon(
+                AppIcons.add,
+                size: 24,
+                color: GengaColors.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'New',
+            style: GengaTypography.caption1.copyWith(
+              color: GengaColors.textTertiary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  final Widget icon;
+  final String title;
+  final VoidCallback onTap;
+
+  const _Row({required this.icon, required this.title, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
       child: SizedBox(
-        height: 44,
+        height: 48,
         child: Row(
           children: [
-            const SizedBox(width: 4),
+            const SizedBox(width: 12),
             SizedBox(width: 24, child: Center(child: icon)),
             const SizedBox(width: 12),
             Expanded(
@@ -370,22 +407,10 @@ class _Row extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GengaTypography.body.copyWith(
-                  color: muted
-                      ? GengaColors.textSecondary
-                      : GengaColors.textPrimary,
+                  color: GengaColors.textPrimary,
                 ),
               ),
             ),
-            if (trailing != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 8, right: 4),
-                child: Text(
-                  trailing!,
-                  style: GengaTypography.footnote.copyWith(
-                    color: GengaColors.textTertiary,
-                  ),
-                ),
-              ),
           ],
         ),
       ),
