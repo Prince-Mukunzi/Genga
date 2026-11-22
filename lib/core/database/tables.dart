@@ -169,6 +169,17 @@ class Shortcuts extends Table {
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
 }
 
+/// Each launchpad dial, so a past buy can be repeated with its biller,
+/// contact and price already filled in.
+class ShortcutUses extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get shortcutId => integer().references(Shortcuts, #id)();
+  RealColumn get amount => real().nullable()();
+  TextColumn get detail => text().withDefault(const Constant(''))();
+  TextColumn get fieldValues => text().withDefault(const Constant('{}'))();
+  DateTimeColumn get usedAt => dateTime()();
+}
+
 /// Saved meter and utility account numbers, so a bill never needs retyping.
 class Billers extends Table {
   IntColumn get id => integer().autoIncrement()();

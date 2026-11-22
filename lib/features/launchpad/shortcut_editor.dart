@@ -34,7 +34,12 @@ const _iconKeys = [
 ];
 
 /// Creates a shortcut when [shortcut] is null, otherwise edits it.
-Future<void> showShortcutEditor(BuildContext context, {Shortcut? shortcut}) {
+/// [code] prefills a new shortcut's code.
+Future<void> showShortcutEditor(
+  BuildContext context, {
+  Shortcut? shortcut,
+  String? code,
+}) {
   return showGengaBottomSheet<void>(
     context: context,
     maxHeightFraction: 0.92,
@@ -44,6 +49,7 @@ Future<void> showShortcutEditor(BuildContext context, {Shortcut? shortcut}) {
         physics: const BouncingScrollPhysics(),
         child: _ShortcutEditor(
           shortcut: shortcut,
+          initialCode: code,
           onDone: () => Navigator.of(ctx).pop(),
         ),
       ),
@@ -53,9 +59,14 @@ Future<void> showShortcutEditor(BuildContext context, {Shortcut? shortcut}) {
 
 class _ShortcutEditor extends ConsumerStatefulWidget {
   final Shortcut? shortcut;
+  final String? initialCode;
   final VoidCallback onDone;
 
-  const _ShortcutEditor({this.shortcut, required this.onDone});
+  const _ShortcutEditor({
+    this.shortcut,
+    this.initialCode,
+    required this.onDone,
+  });
 
   @override
   ConsumerState<_ShortcutEditor> createState() => _ShortcutEditorState();
@@ -81,7 +92,7 @@ class _ShortcutEditorState extends ConsumerState<_ShortcutEditor> {
     super.initState();
     final s = widget.shortcut;
     _name = TextEditingController(text: s?.name ?? '');
-    _code = TextEditingController(text: s?.code ?? '*');
+    _code = TextEditingController(text: s?.code ?? widget.initialCode ?? '*');
     _mode = s == null ? AmountMode.ask : amountModeOf(s.amountMode);
     _payFrom = s == null ? PayFrom.momo : payFromOf(s.payFrom);
     _iconKey = s?.iconKey ?? 'tag';

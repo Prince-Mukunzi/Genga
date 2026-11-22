@@ -10,12 +10,14 @@ import 'package:genga/core/ussd/shortcut_code.dart';
 import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
+import 'package:genga/shared/widgets/genga_text_field.dart';
 import 'package:genga/shared/widgets/pressable.dart';
+import 'package:genga/shared/widgets/section_label.dart';
 
 import 'run_shortcut.dart';
 import 'shortcut_editor.dart';
 
-const _panelWidth = 300.0;
+const _panelMaxWidth = 340.0;
 const _buttonSize = 46.0;
 
 /// Opens the quick-actions panel out of the header button at [anchor].
@@ -23,7 +25,7 @@ const _buttonSize = 46.0;
 /// must belong to the screen underneath.
 void showLaunchpad(BuildContext context, WidgetRef ref, Rect anchor) {
   HapticFeedback.lightImpact();
-  Navigator.of(context).push(
+  Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
       opaque: false,
       barrierDismissible: true,
@@ -53,7 +55,7 @@ void showLaunchpad(BuildContext context, WidgetRef ref, Rect anchor) {
   );
 }
 
-class _Launchpad extends StatelessWidget {
+class _Launchpad extends StatefulWidget {
   final Rect anchor;
   final BuildContext host;
   final WidgetRef hostRef;
@@ -65,15 +67,37 @@ class _Launchpad extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    void run(Shortcut shortcut) {
-      HapticFeedback.selectionClick();
-      Navigator.of(context).pop();
-      runShortcut(host, hostRef, shortcut);
-    }
+  State<_Launchpad> createState() => _LaunchpadState();
+}
 
+class _LaunchpadState extends State<_Launchpad> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _close() => Navigator.of(context).pop();
+
+  void _run(Shortcut shortcut, {ShortcutUse? replay}) {
+    HapticFeedback.selectionClick();
+    _close();
+    runShortcut(widget.host, widget.hostRef, shortcut, replay: replay);
+  }
+
+  void _dial(String code) {
+    HapticFeedback.selectionClick();
+    _close();
+    dialTypedCode(widget.host, code);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final anchor = widget.anchor;
     final screen = MediaQuery.sizeOf(context);
-    final right = screen.width - anchor.right;
+    final width = (screen.width - 32).clamp(0.0, _panelMaxWidth);
     final top = anchor.bottom + 10;
     final maxHeight =
         screen.height - top - MediaQuery.viewInsetsOf(context).bottom - 24;
@@ -84,7 +108,7 @@ class _Launchpad extends StatelessWidget {
           left: anchor.left,
           top: anchor.top,
           child: Pressable(
-            onTap: () => Navigator.of(context).pop(),
+            onTap: _close,
             haptic: true,
             child: Container(
               width: _buttonSize,
@@ -104,9 +128,9 @@ class _Launchpad extends StatelessWidget {
           ),
         ),
         Positioned(
-          right: right,
+          right: screen.width - anchor.right,
           top: top,
-          width: _panelWidth,
+          width: width,
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: maxHeight),
             child: Container(
@@ -119,11 +143,36 @@ class _Launchpad extends StatelessWidget {
                 borderRadius: BorderRadius.circular(GengaRadii.xxl),
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.all(14),
-                  child: _Grid(
-                    onRun: run,
-                    onEdit: (s) => showShortcutEditor(context, shortcut: s),
-                    onCreate: () => showShortcutEditor(context),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      GengaTextField(
+                        controller: _query,
+                        placeholder: 'Type a code or search',
+                        icon: AppIcons.search,
+                        clearable: true,
+                        textInputAction: TextInputAction.go,
+                        onSubmitted: (text) {
+                          final code = typedCode(text);
+                          if (code != null) _dial(code);
+                        },
+                      ),
+                      ValueListenableBuilder(
+                        valueListenable: _query,
+                        builder: (context, value, _) => _Commands(
+                          query: value.text,
+                          onRun: _run,
+                          onDial: _dial,
+                          onEdit: (s) =>
+                              showShortcutEditor(context, shortcut: s),
+                          onCreate: (code) =>
+                              showShortcutEditor(context, code: code),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -135,13 +184,17 @@ class _Launchpad extends StatelessWidget {
   }
 }
 
-class _Grid extends ConsumerWidget {
-  final ValueChanged<Shortcut> onRun;
+class _Commands extends ConsumerWidget {
+  final String query;
+  final void Function(Shortcut, {ShortcutUse? replay}) onRun;
+  final ValueChanged<String> onDial;
   final ValueChanged<Shortcut> onEdit;
-  final VoidCallback onCreate;
+  final ValueChanged<String?> onCreate;
 
-  const _Grid({
+  const _Commands({
+    required this.query,
     required this.onRun,
+    required this.onDial,
     required this.onEdit,
     required this.onCreate,
   });
@@ -149,136 +202,192 @@ class _Grid extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shortcuts = ref.watch(shortcutsProvider).valueOrNull ?? const [];
-    // Floored so the border's half point never pushes the third tile down.
-    final tileWidth = ((_panelWidth - 30) / 3).floorToDouble();
+    final recents = ref.watch(recentDialsProvider).valueOrNull ?? const [];
+    final needle = query.trim().toLowerCase();
+    final code = typedCode(query);
+    bool matches(String name) =>
+        code != null || needle.isEmpty || name.toLowerCase().contains(needle);
+
+    final recent = code == null
+        ? recents.where((r) => matches(r.title)).toList()
+        : const <RecentDial>[];
+    final dial = code == null
+        ? shortcuts
+              .where((s) => actionOf(s.action) == ShortcutAction.dial)
+              .where((s) => matches(s.name))
+              .toList()
+        : const <Shortcut>[];
+    final people = code == null
+        ? shortcuts
+              .where((s) => actionOf(s.action) != ShortcutAction.dial)
+              .where((s) => matches(s.name))
+              .toList()
+        : const <Shortcut>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          runSpacing: 14,
-          children: [
-            for (final s in shortcuts)
-              SizedBox(
-                width: tileWidth,
-                child: _Tile(
-                  shortcut: s,
-                  onTap: () => onRun(s),
-                  onLongPress: () => onEdit(s),
-                ),
-              ),
-            SizedBox(
-              width: tileWidth,
-              child: _NewTile(onTap: onCreate),
-            ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'Hold a tile to edit it',
-          textAlign: TextAlign.center,
-          style: GengaTypography.caption2.copyWith(
-            color: GengaColors.textTertiary,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final Shortcut shortcut;
-  final VoidCallback onTap;
-  final VoidCallback onLongPress;
-
-  const _Tile({
-    required this.shortcut,
-    required this.onTap,
-    required this.onLongPress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final fixed = amountModeOf(shortcut.amountMode) == AmountMode.fixed
-        ? shortcut.fixedAmount
-        : null;
-
-    return Pressable(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Column(
-        children: [
-          Container(
-            width: _buttonSize,
-            height: _buttonSize,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: GengaColors.fillSubtle,
-            ),
-            child: Center(
-              child: AppIcon.key(
-                shortcut.iconKey,
-                size: 20,
-                color: GengaColors.textPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            shortcut.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GengaTypography.caption1.copyWith(
+        if (code != null) ...[
+          const SizedBox(height: 8),
+          _Row(
+            icon: AppIcon.key(
+              'phone',
+              size: 18,
               color: GengaColors.textPrimary,
             ),
+            title: 'Dial $code',
+            onTap: () => onDial(code),
           ),
-          if (fixed != null)
-            Text(
-              NumberFormat.decimalPattern().format(fixed.round()),
-              style: GengaTypography.caption2.copyWith(
+          _Row(
+            icon: const AppIcon(
+              AppIcons.add,
+              size: 18,
+              color: GengaColors.textPrimary,
+            ),
+            title: 'Save as shortcut',
+            onTap: () => onCreate(code),
+          ),
+        ],
+        if (recent.isNotEmpty) ...[
+          const _Label('Recent'),
+          for (final r in recent)
+            _Row(
+              icon: _shortcutIcon(r.shortcut),
+              title: r.title,
+              trailing: _price(r.use.amount),
+              onTap: () => onRun(r.shortcut, replay: r.use),
+              onLongPress: () => onEdit(r.shortcut),
+            ),
+        ],
+        if (dial.isNotEmpty || needle.isEmpty) const _Label('Dial'),
+        for (final s in dial)
+          _Row(
+            icon: _shortcutIcon(s),
+            title: s.name,
+            trailing: amountModeOf(s.amountMode) == AmountMode.fixed
+                ? _price(s.fixedAmount)
+                : null,
+            onTap: () => onRun(s),
+            onLongPress: () => onEdit(s),
+          ),
+        if (needle.isEmpty)
+          _Row(
+            icon: const AppIcon(
+              AppIcons.add,
+              size: 18,
+              color: GengaColors.textSecondary,
+            ),
+            title: 'New shortcut',
+            muted: true,
+            onTap: () => onCreate(null),
+          ),
+        if (people.isNotEmpty) ...[
+          const _Label('People'),
+          for (final s in people)
+            _Row(
+              icon: _shortcutIcon(s),
+              title: s.name,
+              onTap: () => onRun(s),
+              onLongPress: () => onEdit(s),
+            ),
+        ],
+        if (code == null && recent.isEmpty && dial.isEmpty && people.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Text(
+              'No shortcut matches. Type a code starting with * to dial it.',
+              textAlign: TextAlign.center,
+              style: GengaTypography.footnote.copyWith(
                 color: GengaColors.textTertiary,
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NewTile extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _NewTile({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: Column(
-        children: [
-          Container(
-            width: _buttonSize,
-            height: _buttonSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: GengaColors.fillStrong),
-            ),
-            child: const Center(
-              child: AppIcon(
-                AppIcons.add,
-                size: 20,
-                color: GengaColors.textSecondary,
-              ),
-            ),
           ),
-          const SizedBox(height: 6),
+        if (needle.isEmpty) ...[
+          const SizedBox(height: 12),
           Text(
-            'New',
-            style: GengaTypography.caption1.copyWith(
+            'Hold a row to edit it',
+            textAlign: TextAlign.center,
+            style: GengaTypography.caption2.copyWith(
               color: GengaColors.textTertiary,
             ),
           ),
         ],
+      ],
+    );
+  }
+
+  static Widget _shortcutIcon(Shortcut s) =>
+      AppIcon.key(s.iconKey, size: 18, color: GengaColors.textPrimary);
+
+  static String? _price(double? amount) => amount == null
+      ? null
+      : NumberFormat.decimalPattern().format(amount.round());
+}
+
+class _Label extends StatelessWidget {
+  final String title;
+
+  const _Label(this.title);
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionLabel(title, padding: const EdgeInsets.fromLTRB(4, 16, 4, 4));
+  }
+}
+
+class _Row extends StatelessWidget {
+  final Widget icon;
+  final String title;
+  final String? trailing;
+  final bool muted;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  const _Row({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.trailing,
+    this.muted = false,
+    this.onLongPress,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: SizedBox(
+        height: 44,
+        child: Row(
+          children: [
+            const SizedBox(width: 4),
+            SizedBox(width: 24, child: Center(child: icon)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GengaTypography.body.copyWith(
+                  color: muted
+                      ? GengaColors.textSecondary
+                      : GengaColors.textPrimary,
+                ),
+              ),
+            ),
+            if (trailing != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 8, right: 4),
+                child: Text(
+                  trailing!,
+                  style: GengaTypography.footnote.copyWith(
+                    color: GengaColors.textTertiary,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,12 +26,47 @@ final shortcutsProvider = StreamProvider<List<Shortcut>>(
   (ref) => ref.watch(databaseProvider).watchShortcuts(),
 );
 
+/// A past dial, with what was picked for it.
+class RecentDial {
+  final Shortcut shortcut;
+  final ShortcutUse use;
+
+  const RecentDial(this.shortcut, this.use);
+
+  String get title =>
+      use.detail.isEmpty ? shortcut.name : '${shortcut.name}, ${use.detail}';
+}
+
+/// The last few distinct dials, newest first. A repeat of the same shortcut,
+/// biller and price only shows once.
+final recentDialsProvider = StreamProvider<List<RecentDial>>((ref) {
+  final shortcuts = ref.watch(shortcutsProvider).valueOrNull ?? const [];
+  final byId = {for (final s in shortcuts) s.id: s};
+  return ref.watch(databaseProvider).watchRecentUses().map((uses) {
+    final seen = <String>{};
+    final recents = <RecentDial>[];
+    for (final use in uses) {
+      final shortcut = byId[use.shortcutId];
+      if (shortcut == null) continue;
+      if (!seen.add('${use.shortcutId}|${use.fieldValues}|${use.amount}')) {
+        continue;
+      }
+      recents.add(RecentDial(shortcut, use));
+      if (recents.length == 3) break;
+    }
+    return recents;
+  });
+});
+
 /// [context] must outlive the launchpad, so callers pass the home screen's.
+/// With [replay], the biller, contact and price from that dial are reused
+/// instead of asked for again.
 Future<void> runShortcut(
   BuildContext context,
   WidgetRef ref,
-  Shortcut shortcut,
-) async {
+  Shortcut shortcut, {
+  ShortcutUse? replay,
+}) async {
   switch (actionOf(shortcut.action)) {
     case ShortcutAction.people:
       context.push('/people');
@@ -48,31 +85,41 @@ Future<void> runShortcut(
   final fields = fieldsIn(shortcut.code);
   final values = <ShortcutField, String>{};
   final details = <String>[];
+  final replayed = replay == null ? null : _decodeValues(replay.fieldValues);
 
-  for (final field in fields) {
-    switch (field) {
-      case ShortcutField.meter || ShortcutField.account:
-        final biller = await showBillerPicker(context, ref, field);
-        if (biller == null || !context.mounted) return;
-        values[field] = biller.number;
-        details.add(biller.name);
-      case ShortcutField.phone:
-        final recipient = await showContactPicker(context);
-        if (recipient == null || !context.mounted) return;
-        values[field] = localPhone(recipient.phone);
-        details.add(recipient.name);
-      case ShortcutField.amount:
-        break;
+  if (replayed != null &&
+      fields.every(
+        (f) => f == ShortcutField.amount || replayed.containsKey(f),
+      )) {
+    values.addAll(replayed);
+    if (replay!.detail.isNotEmpty) details.add(replay.detail);
+  } else {
+    for (final field in fields) {
+      switch (field) {
+        case ShortcutField.meter || ShortcutField.account:
+          final biller = await showBillerPicker(context, ref, field);
+          if (biller == null || !context.mounted) return;
+          values[field] = biller.number;
+          details.add(biller.name);
+        case ShortcutField.phone:
+          final recipient = await showContactPicker(context);
+          if (recipient == null || !context.mounted) return;
+          values[field] = localPhone(recipient.phone);
+          details.add(recipient.name);
+        case ShortcutField.amount:
+          break;
+      }
     }
   }
 
   double? amount = switch (mode) {
     AmountMode.fixed => shortcut.fixedAmount,
+    AmountMode.ask => replay?.amount,
     _ => null,
   };
   final needsAmountFirst =
-      mode == AmountMode.ask ||
-      (fields.contains(ShortcutField.amount) && amount == null);
+      amount == null &&
+      (mode == AmountMode.ask || fields.contains(ShortcutField.amount));
   if (needsAmountFirst) {
     amount = await showGengaAmountPrompt(
       context,
@@ -100,16 +147,68 @@ Future<void> runShortcut(
   if (records && amount != null) {
     await _record(ref, shortcut, amount, note);
   }
+  final db = ref.read(databaseProvider);
+  final useId = mode == AmountMode.none
+      ? null
+      : await db.logShortcutUse(
+          ShortcutUsesCompanion.insert(
+            shortcutId: shortcut.id,
+            amount: Value(amount),
+            detail: Value(details.join(', ')),
+            fieldValues: Value(_encodeValues(values)),
+            usedAt: DateTime.now(),
+          ),
+        );
   await dialUssd(code);
 
-  if (records && mode == AmountMode.after && context.mounted) {
+  if (useId != null && mode == AmountMode.after && context.mounted) {
     final paid = await showGengaAmountPrompt(
       context,
       title: 'What did ${shortcut.name.toLowerCase()} cost?',
-      message: 'Genga logs it once you have bought the pack.',
+      message: records
+          ? 'Genga logs it once you have bought the pack.'
+          : 'Saved so you can buy it again in one tap.',
+      initial: replay?.amount,
     );
-    if (paid != null && paid > 0) await _record(ref, shortcut, paid, note);
+    if (paid == null || paid <= 0) return;
+    await db.setShortcutUseAmount(useId, paid);
+    if (records) await _record(ref, shortcut, paid, note);
   }
+}
+
+/// Dials a code typed straight into the launchpad. Nothing is recorded,
+/// since Genga can't know what it buys.
+Future<void> dialTypedCode(BuildContext context, String code) async {
+  final filled = fillCode(code, const {});
+  if (filled == null) {
+    showGengaToast(context, 'That is not a USSD code.', icon: AppIcons.xmark);
+    return;
+  }
+  await dialUssd(filled);
+}
+
+/// Turns what was typed into a dialable code, or null if it isn't one.
+String? typedCode(String text) {
+  final trimmed = text.replaceAll(' ', '');
+  if (!trimmed.startsWith('*')) return null;
+  final closed = trimmed.endsWith('#') ? trimmed : '$trimmed#';
+  return fillCode(closed, const {}) == null || closed.length < 3
+      ? null
+      : closed;
+}
+
+String _encodeValues(Map<ShortcutField, String> values) => jsonEncode({
+  for (final e in values.entries)
+    if (e.key != ShortcutField.amount) e.key.name: e.value,
+});
+
+Map<ShortcutField, String> _decodeValues(String json) {
+  final decoded = jsonDecode(json);
+  if (decoded is! Map) return const {};
+  return {
+    for (final f in ShortcutField.values)
+      if (decoded[f.name] case final String v) f: v,
+  };
 }
 
 Future<void> _record(

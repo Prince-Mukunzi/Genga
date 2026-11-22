@@ -7072,6 +7072,407 @@ class BillersCompanion extends UpdateCompanion<Biller> {
   }
 }
 
+class $ShortcutUsesTable extends ShortcutUses
+    with TableInfo<$ShortcutUsesTable, ShortcutUse> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ShortcutUsesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _shortcutIdMeta = const VerificationMeta(
+    'shortcutId',
+  );
+  @override
+  late final GeneratedColumn<int> shortcutId = GeneratedColumn<int>(
+    'shortcut_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES shortcuts (id)',
+    ),
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _detailMeta = const VerificationMeta('detail');
+  @override
+  late final GeneratedColumn<String> detail = GeneratedColumn<String>(
+    'detail',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _fieldValuesMeta = const VerificationMeta(
+    'fieldValues',
+  );
+  @override
+  late final GeneratedColumn<String> fieldValues = GeneratedColumn<String>(
+    'field_values',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _usedAtMeta = const VerificationMeta('usedAt');
+  @override
+  late final GeneratedColumn<DateTime> usedAt = GeneratedColumn<DateTime>(
+    'used_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    shortcutId,
+    amount,
+    detail,
+    fieldValues,
+    usedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'shortcut_uses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ShortcutUse> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('shortcut_id')) {
+      context.handle(
+        _shortcutIdMeta,
+        shortcutId.isAcceptableOrUnknown(data['shortcut_id']!, _shortcutIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_shortcutIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('detail')) {
+      context.handle(
+        _detailMeta,
+        detail.isAcceptableOrUnknown(data['detail']!, _detailMeta),
+      );
+    }
+    if (data.containsKey('field_values')) {
+      context.handle(
+        _fieldValuesMeta,
+        fieldValues.isAcceptableOrUnknown(
+          data['field_values']!,
+          _fieldValuesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('used_at')) {
+      context.handle(
+        _usedAtMeta,
+        usedAt.isAcceptableOrUnknown(data['used_at']!, _usedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_usedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ShortcutUse map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ShortcutUse(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      shortcutId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shortcut_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      ),
+      detail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}detail'],
+      )!,
+      fieldValues: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field_values'],
+      )!,
+      usedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}used_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ShortcutUsesTable createAlias(String alias) {
+    return $ShortcutUsesTable(attachedDatabase, alias);
+  }
+}
+
+class ShortcutUse extends DataClass implements Insertable<ShortcutUse> {
+  final int id;
+  final int shortcutId;
+  final double? amount;
+  final String detail;
+  final String fieldValues;
+  final DateTime usedAt;
+  const ShortcutUse({
+    required this.id,
+    required this.shortcutId,
+    this.amount,
+    required this.detail,
+    required this.fieldValues,
+    required this.usedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['shortcut_id'] = Variable<int>(shortcutId);
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<double>(amount);
+    }
+    map['detail'] = Variable<String>(detail);
+    map['field_values'] = Variable<String>(fieldValues);
+    map['used_at'] = Variable<DateTime>(usedAt);
+    return map;
+  }
+
+  ShortcutUsesCompanion toCompanion(bool nullToAbsent) {
+    return ShortcutUsesCompanion(
+      id: Value(id),
+      shortcutId: Value(shortcutId),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      detail: Value(detail),
+      fieldValues: Value(fieldValues),
+      usedAt: Value(usedAt),
+    );
+  }
+
+  factory ShortcutUse.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ShortcutUse(
+      id: serializer.fromJson<int>(json['id']),
+      shortcutId: serializer.fromJson<int>(json['shortcutId']),
+      amount: serializer.fromJson<double?>(json['amount']),
+      detail: serializer.fromJson<String>(json['detail']),
+      fieldValues: serializer.fromJson<String>(json['fieldValues']),
+      usedAt: serializer.fromJson<DateTime>(json['usedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'shortcutId': serializer.toJson<int>(shortcutId),
+      'amount': serializer.toJson<double?>(amount),
+      'detail': serializer.toJson<String>(detail),
+      'fieldValues': serializer.toJson<String>(fieldValues),
+      'usedAt': serializer.toJson<DateTime>(usedAt),
+    };
+  }
+
+  ShortcutUse copyWith({
+    int? id,
+    int? shortcutId,
+    Value<double?> amount = const Value.absent(),
+    String? detail,
+    String? fieldValues,
+    DateTime? usedAt,
+  }) => ShortcutUse(
+    id: id ?? this.id,
+    shortcutId: shortcutId ?? this.shortcutId,
+    amount: amount.present ? amount.value : this.amount,
+    detail: detail ?? this.detail,
+    fieldValues: fieldValues ?? this.fieldValues,
+    usedAt: usedAt ?? this.usedAt,
+  );
+  ShortcutUse copyWithCompanion(ShortcutUsesCompanion data) {
+    return ShortcutUse(
+      id: data.id.present ? data.id.value : this.id,
+      shortcutId: data.shortcutId.present
+          ? data.shortcutId.value
+          : this.shortcutId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      detail: data.detail.present ? data.detail.value : this.detail,
+      fieldValues: data.fieldValues.present
+          ? data.fieldValues.value
+          : this.fieldValues,
+      usedAt: data.usedAt.present ? data.usedAt.value : this.usedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShortcutUse(')
+          ..write('id: $id, ')
+          ..write('shortcutId: $shortcutId, ')
+          ..write('amount: $amount, ')
+          ..write('detail: $detail, ')
+          ..write('fieldValues: $fieldValues, ')
+          ..write('usedAt: $usedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, shortcutId, amount, detail, fieldValues, usedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ShortcutUse &&
+          other.id == this.id &&
+          other.shortcutId == this.shortcutId &&
+          other.amount == this.amount &&
+          other.detail == this.detail &&
+          other.fieldValues == this.fieldValues &&
+          other.usedAt == this.usedAt);
+}
+
+class ShortcutUsesCompanion extends UpdateCompanion<ShortcutUse> {
+  final Value<int> id;
+  final Value<int> shortcutId;
+  final Value<double?> amount;
+  final Value<String> detail;
+  final Value<String> fieldValues;
+  final Value<DateTime> usedAt;
+  const ShortcutUsesCompanion({
+    this.id = const Value.absent(),
+    this.shortcutId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.detail = const Value.absent(),
+    this.fieldValues = const Value.absent(),
+    this.usedAt = const Value.absent(),
+  });
+  ShortcutUsesCompanion.insert({
+    this.id = const Value.absent(),
+    required int shortcutId,
+    this.amount = const Value.absent(),
+    this.detail = const Value.absent(),
+    this.fieldValues = const Value.absent(),
+    required DateTime usedAt,
+  }) : shortcutId = Value(shortcutId),
+       usedAt = Value(usedAt);
+  static Insertable<ShortcutUse> custom({
+    Expression<int>? id,
+    Expression<int>? shortcutId,
+    Expression<double>? amount,
+    Expression<String>? detail,
+    Expression<String>? fieldValues,
+    Expression<DateTime>? usedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (shortcutId != null) 'shortcut_id': shortcutId,
+      if (amount != null) 'amount': amount,
+      if (detail != null) 'detail': detail,
+      if (fieldValues != null) 'field_values': fieldValues,
+      if (usedAt != null) 'used_at': usedAt,
+    });
+  }
+
+  ShortcutUsesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? shortcutId,
+    Value<double?>? amount,
+    Value<String>? detail,
+    Value<String>? fieldValues,
+    Value<DateTime>? usedAt,
+  }) {
+    return ShortcutUsesCompanion(
+      id: id ?? this.id,
+      shortcutId: shortcutId ?? this.shortcutId,
+      amount: amount ?? this.amount,
+      detail: detail ?? this.detail,
+      fieldValues: fieldValues ?? this.fieldValues,
+      usedAt: usedAt ?? this.usedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (shortcutId.present) {
+      map['shortcut_id'] = Variable<int>(shortcutId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (detail.present) {
+      map['detail'] = Variable<String>(detail.value);
+    }
+    if (fieldValues.present) {
+      map['field_values'] = Variable<String>(fieldValues.value);
+    }
+    if (usedAt.present) {
+      map['used_at'] = Variable<DateTime>(usedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ShortcutUsesCompanion(')
+          ..write('id: $id, ')
+          ..write('shortcutId: $shortcutId, ')
+          ..write('amount: $amount, ')
+          ..write('detail: $detail, ')
+          ..write('fieldValues: $fieldValues, ')
+          ..write('usedAt: $usedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7093,6 +7494,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $DeletedTransactionsTable(this);
   late final $ShortcutsTable shortcuts = $ShortcutsTable(this);
   late final $BillersTable billers = $BillersTable(this);
+  late final $ShortcutUsesTable shortcutUses = $ShortcutUsesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7112,6 +7514,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     deletedTransactions,
     shortcuts,
     billers,
+    shortcutUses,
   ];
 }
 
@@ -11510,6 +11913,24 @@ final class $$ShortcutsTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$ShortcutUsesTable, List<ShortcutUse>>
+  _shortcutUsesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.shortcutUses,
+    aliasName: 'shortcuts__id__shortcut_uses__shortcut_id',
+  );
+
+  $$ShortcutUsesTableProcessedTableManager get shortcutUsesRefs {
+    final manager = $$ShortcutUsesTableTableManager(
+      $_db,
+      $_db.shortcutUses,
+    ).filter((f) => f.shortcutId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_shortcutUsesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ShortcutsTableFilterComposer
@@ -11587,6 +12008,31 @@ class $$ShortcutsTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> shortcutUsesRefs(
+    Expression<bool> Function($$ShortcutUsesTableFilterComposer f) f,
+  ) {
+    final $$ShortcutUsesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shortcutUses,
+      getReferencedColumn: (t) => t.shortcutId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShortcutUsesTableFilterComposer(
+            $db: $db,
+            $table: $db.shortcutUses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -11730,6 +12176,31 @@ class $$ShortcutsTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> shortcutUsesRefs<T extends Object>(
+    Expression<T> Function($$ShortcutUsesTableAnnotationComposer a) f,
+  ) {
+    final $$ShortcutUsesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.shortcutUses,
+      getReferencedColumn: (t) => t.shortcutId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShortcutUsesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shortcutUses,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ShortcutsTableTableManager
@@ -11745,7 +12216,7 @@ class $$ShortcutsTableTableManager
           $$ShortcutsTableUpdateCompanionBuilder,
           (Shortcut, $$ShortcutsTableReferences),
           Shortcut,
-          PrefetchHooks Function({bool categoryId})
+          PrefetchHooks Function({bool categoryId, bool shortcutUsesRefs})
         > {
   $$ShortcutsTableTableManager(_$AppDatabase db, $ShortcutsTable table)
     : super(
@@ -11814,45 +12285,70 @@ class $$ShortcutsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({categoryId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoryId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoryId,
-                        referencedTable: $$ShortcutsTableReferences
-                            ._categoryIdTable(db),
-                        referencedColumn: $$ShortcutsTableReferences
-                            ._categoryIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({categoryId = false, shortcutUsesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (shortcutUsesRefs) db.shortcutUses,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable: $$ShortcutsTableReferences
+                                ._categoryIdTable(db),
+                            referencedColumn: $$ShortcutsTableReferences
+                                ._categoryIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (shortcutUsesRefs)
+                        await $_getPrefetchedData<
+                          Shortcut,
+                          $ShortcutsTable,
+                          ShortcutUse
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ShortcutsTableReferences
+                              ._shortcutUsesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ShortcutsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).shortcutUsesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.shortcutId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -11869,7 +12365,7 @@ typedef $$ShortcutsTableProcessedTableManager =
       $$ShortcutsTableUpdateCompanionBuilder,
       (Shortcut, $$ShortcutsTableReferences),
       Shortcut,
-      PrefetchHooks Function({bool categoryId})
+      PrefetchHooks Function({bool categoryId, bool shortcutUsesRefs})
     >;
 typedef $$BillersTableCreateCompanionBuilder = BillersCompanion Function({
   Value<int> id,
@@ -12047,6 +12543,336 @@ typedef $$BillersTableProcessedTableManager =
       Biller,
       PrefetchHooks Function()
     >;
+typedef $$ShortcutUsesTableCreateCompanionBuilder =
+    ShortcutUsesCompanion Function({
+      Value<int> id,
+      required int shortcutId,
+      Value<double?> amount,
+      Value<String> detail,
+      Value<String> fieldValues,
+      required DateTime usedAt,
+    });
+typedef $$ShortcutUsesTableUpdateCompanionBuilder =
+    ShortcutUsesCompanion Function({
+      Value<int> id,
+      Value<int> shortcutId,
+      Value<double?> amount,
+      Value<String> detail,
+      Value<String> fieldValues,
+      Value<DateTime> usedAt,
+    });
+
+final class $$ShortcutUsesTableReferences
+    extends BaseReferences<_$AppDatabase, $ShortcutUsesTable, ShortcutUse> {
+  $$ShortcutUsesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ShortcutsTable _shortcutIdTable(_$AppDatabase db) =>
+      db.shortcuts.createAlias('shortcut_uses__shortcut_id__shortcuts__id');
+
+  $$ShortcutsTableProcessedTableManager get shortcutId {
+    final $_column = $_itemColumn<int>('shortcut_id')!;
+
+    final manager = $$ShortcutsTableTableManager(
+      $_db,
+      $_db.shortcuts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_shortcutIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ShortcutUsesTableFilterComposer
+    extends Composer<_$AppDatabase, $ShortcutUsesTable> {
+  $$ShortcutUsesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fieldValues => $composableBuilder(
+    column: $table.fieldValues,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ShortcutsTableFilterComposer get shortcutId {
+    final $$ShortcutsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shortcutId,
+      referencedTable: $db.shortcuts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShortcutsTableFilterComposer(
+            $db: $db,
+            $table: $db.shortcuts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShortcutUsesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ShortcutUsesTable> {
+  $$ShortcutUsesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fieldValues => $composableBuilder(
+    column: $table.fieldValues,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get usedAt => $composableBuilder(
+    column: $table.usedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ShortcutsTableOrderingComposer get shortcutId {
+    final $$ShortcutsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shortcutId,
+      referencedTable: $db.shortcuts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShortcutsTableOrderingComposer(
+            $db: $db,
+            $table: $db.shortcuts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShortcutUsesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ShortcutUsesTable> {
+  $$ShortcutUsesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get detail =>
+      $composableBuilder(column: $table.detail, builder: (column) => column);
+
+  GeneratedColumn<String> get fieldValues => $composableBuilder(
+    column: $table.fieldValues,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get usedAt =>
+      $composableBuilder(column: $table.usedAt, builder: (column) => column);
+
+  $$ShortcutsTableAnnotationComposer get shortcutId {
+    final $$ShortcutsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.shortcutId,
+      referencedTable: $db.shortcuts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ShortcutsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.shortcuts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ShortcutUsesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ShortcutUsesTable,
+          ShortcutUse,
+          $$ShortcutUsesTableFilterComposer,
+          $$ShortcutUsesTableOrderingComposer,
+          $$ShortcutUsesTableAnnotationComposer,
+          $$ShortcutUsesTableCreateCompanionBuilder,
+          $$ShortcutUsesTableUpdateCompanionBuilder,
+          (ShortcutUse, $$ShortcutUsesTableReferences),
+          ShortcutUse,
+          PrefetchHooks Function({bool shortcutId})
+        > {
+  $$ShortcutUsesTableTableManager(_$AppDatabase db, $ShortcutUsesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ShortcutUsesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ShortcutUsesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ShortcutUsesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> shortcutId = const Value.absent(),
+                Value<double?> amount = const Value.absent(),
+                Value<String> detail = const Value.absent(),
+                Value<String> fieldValues = const Value.absent(),
+                Value<DateTime> usedAt = const Value.absent(),
+              }) => ShortcutUsesCompanion(
+                id: id,
+                shortcutId: shortcutId,
+                amount: amount,
+                detail: detail,
+                fieldValues: fieldValues,
+                usedAt: usedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int shortcutId,
+                Value<double?> amount = const Value.absent(),
+                Value<String> detail = const Value.absent(),
+                Value<String> fieldValues = const Value.absent(),
+                required DateTime usedAt,
+              }) => ShortcutUsesCompanion.insert(
+                id: id,
+                shortcutId: shortcutId,
+                amount: amount,
+                detail: detail,
+                fieldValues: fieldValues,
+                usedAt: usedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ShortcutUsesTable, ShortcutUse>(table),
+                  $$ShortcutUsesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({shortcutId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (shortcutId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.shortcutId,
+                        referencedTable: $$ShortcutUsesTableReferences
+                            ._shortcutIdTable(db),
+                        referencedColumn: $$ShortcutUsesTableReferences
+                            ._shortcutIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ShortcutUsesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ShortcutUsesTable,
+      ShortcutUse,
+      $$ShortcutUsesTableFilterComposer,
+      $$ShortcutUsesTableOrderingComposer,
+      $$ShortcutUsesTableAnnotationComposer,
+      $$ShortcutUsesTableCreateCompanionBuilder,
+      $$ShortcutUsesTableUpdateCompanionBuilder,
+      (ShortcutUse, $$ShortcutUsesTableReferences),
+      ShortcutUse,
+      PrefetchHooks Function({bool shortcutId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12079,4 +12905,6 @@ class $AppDatabaseManager {
       $$ShortcutsTableTableManager(_db, _db.shortcuts);
   $$BillersTableTableManager get billers =>
       $$BillersTableTableManager(_db, _db.billers);
+  $$ShortcutUsesTableTableManager get shortcutUses =>
+      $$ShortcutUsesTableTableManager(_db, _db.shortcutUses);
 }

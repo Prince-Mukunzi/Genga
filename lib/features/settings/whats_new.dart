@@ -32,10 +32,9 @@ const List<WhatsNewTip> whatsNewTips = [
     body: 'Turn on Auto-capture MoMo or Equity in Settings to log payments from their SMS.',
   ),
   (
-    icon: AppIcons.tag,
-    title: 'Tap a tag to fill a note',
-    body:
-        'Save your usual notes as tags in Settings and add them with one tap.',
+    icon: AppIcons.launchpad,
+    title: 'Dial any code',
+    body: 'Type a code like *182# into the launchpad search to dial it or save it as a shortcut.',
   ),
   (
     icon: AppIcons.arrow2Circlepath,
@@ -45,6 +44,10 @@ const List<WhatsNewTip> whatsNewTips = [
 ];
 
 final List<ShippedFeature> shippedFeatures = [
+  (
+    date: DateTime(2026, 11, 22),
+    title: 'Launchpad is a searchable list that remembers what you bought',
+  ),
   (
     date: DateTime(2026, 11, 22),
     title: 'Launchpad: buy bundles and power with your own shortcuts',

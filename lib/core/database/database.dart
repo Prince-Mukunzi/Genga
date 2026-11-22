@@ -49,6 +49,7 @@ class DeletedTransactionView {
     DeletedTransactions,
     Shortcuts,
     Billers,
+    ShortcutUses,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -74,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -150,6 +151,9 @@ class AppDatabase extends _$AppDatabase {
       if (from == 18) {
         await _splitPeopleShortcut();
       }
+      if (from < 20) {
+        await m.createTable(shortcutUses);
+      }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
       await _createIndexes();
@@ -167,6 +171,7 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_debts_settled ON debts (settled_at)',
       'CREATE INDEX IF NOT EXISTS idx_group_members_group ON savings_group_members (group_id)',
       'CREATE INDEX IF NOT EXISTS idx_group_payments_group ON savings_group_payments (group_id)',
+      'CREATE INDEX IF NOT EXISTS idx_shortcut_uses_used_at ON shortcut_uses (used_at)',
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_spaces_remote ON spaces (remote_id)',
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_remote ON accounts (remote_id)',
       'CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_remote ON transactions (remote_id)',
@@ -1713,8 +1718,24 @@ class AppDatabase extends _$AppDatabase {
         .insert(entry.copyWith(sortOrder: Value((last?.sortOrder ?? -1) + 1)));
   }
 
-  Future<void> deleteShortcut(int id) =>
-      (delete(shortcuts)..where((s) => s.id.equals(id))).go();
+  Future<void> deleteShortcut(int id) => transaction(() async {
+    await (delete(shortcutUses)..where((u) => u.shortcutId.equals(id))).go();
+    await (delete(shortcuts)..where((s) => s.id.equals(id))).go();
+  });
+
+  Stream<List<ShortcutUse>> watchRecentUses({int limit = 30}) =>
+      (select(shortcutUses)
+            ..orderBy([(u) => OrderingTerm.desc(u.usedAt)])
+            ..limit(limit))
+          .watch();
+
+  Future<int> logShortcutUse(ShortcutUsesCompanion entry) =>
+      into(shortcutUses).insert(entry);
+
+  Future<void> setShortcutUseAmount(int id, double amount) =>
+      (update(shortcutUses)..where((u) => u.id.equals(id))).write(
+        ShortcutUsesCompanion(amount: Value(amount)),
+      );
 
   Future<List<Biller>> billersOfKind(String kind) =>
       (select(billers)..where((b) => b.kind.equals(kind))).get();
