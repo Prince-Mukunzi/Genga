@@ -121,11 +121,45 @@ class _WalletViewState extends ConsumerState<WalletView>
 
   bool _spread = false;
   int _landed = 0;
+  ScrollPosition? _scroll;
+  double _scrollFrom = 0;
+  double _scrollBy = 0;
 
   @override
   void initState() {
     super.initState();
-    _openCtrl.addListener(_tapOnLanding);
+    _openCtrl
+      ..addListener(_tapOnLanding)
+      ..addListener(_followScroll);
+  }
+
+  void _planScroll() {
+    final scrollable = Scrollable.maybeOf(context);
+    final box = context.findRenderObject();
+    if (scrollable == null || box is! RenderBox) return;
+    final position = scrollable.position;
+    final top = box
+        .localToGlobal(
+          Offset.zero,
+          ancestor: scrollable.context.findRenderObject(),
+        )
+        .dy;
+    final insets = MediaQuery.paddingOf(context);
+    final bottom = top + walletHeight + _openExtra + _kHintHeight;
+    final overflow = bottom - (position.viewportDimension - insets.bottom);
+    _scroll = position;
+    _scrollFrom = position.pixels;
+    final room = top + _kPocketTop - insets.top - _kOpenGap;
+    _scrollBy = math.max(0, math.min(overflow, room));
+  }
+
+  void _followScroll() {
+    final position = _scroll;
+    if (position == null || !position.hasPixels || _scrollBy == 0) return;
+    final target =
+        _scrollFrom + _scrollBy * GengaSprings.inOut.transform(_openCtrl.value);
+    // The wallet grows in the same frame, so the extent lags a frame behind.
+    position.jumpTo(math.min(target, position.maxScrollExtent));
   }
 
   void _tapOnLanding() {
@@ -237,14 +271,17 @@ class _WalletViewState extends ConsumerState<WalletView>
   Future<void> _unfold() async {
     if (_spread || _scrubbing || widget.accounts.isEmpty) return;
     HapticFeedback.lightImpact();
+    _planScroll();
     setState(() => _spread = true);
     ref.read(immersiveProvider.notifier).state = true;
     if (GengaMotion.reduced(context)) {
       _openCtrl.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _followScroll());
       return;
     }
     _openCtrl.duration = Duration(milliseconds: _unfoldMs);
     await _openCtrl.forward().orCancel.catchError((_) {});
+    WidgetsBinding.instance.addPostFrameCallback((_) => _followScroll());
   }
 
   Future<void> _restack() async {
@@ -257,6 +294,7 @@ class _WalletViewState extends ConsumerState<WalletView>
       _openCtrl.reverseDuration = Duration(milliseconds: _unfoldMs);
       await _openCtrl.reverse().orCancel.catchError((_) {});
     }
+    _scroll = null;
     if (mounted) setState(() => _spread = false);
   }
 
