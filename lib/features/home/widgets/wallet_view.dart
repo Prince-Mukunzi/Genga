@@ -1,7 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/cupertino.dart';
 import 'package:genga/app/theme/colors.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,9 +21,22 @@ import 'account_card_face.dart';
 
 const double walletHeight = 262;
 const double _kPocketTop = 108;
-const double _kCardHeight = 132;
+const double _kFaceHeight = 168;
 const double _kCardTop = 30;
 const int _kMaxBehind = 3;
+const double _kOpenStep = _kFaceHeight + 12;
+const double _kOpenGap = 14;
+const double _kHintHeight = 56;
+const int _kUnfoldMs = 560;
+const int _kUnfoldGapMs = 180;
+const double _kPullEnd = 0.3;
+const double _kPlaceStart = 0.82;
+const double _kSlotGrip = 3;
+const double _kSlotTug = 2.5;
+const double _kPlaceGlide = 4;
+const double _kLiftScale = 0.04;
+const double _kClearTop = _kPocketTop - _kFaceHeight - 4;
+const double _kPocketTilt = 0.38;
 
 class WalletView extends ConsumerStatefulWidget {
   final List<Account> accounts;
@@ -59,6 +74,8 @@ class _CardPose {
   final double scale;
   final double turn;
   final double opacity;
+  final double shift;
+  final double lift;
 
   const _CardPose({
     required this.top,
@@ -66,6 +83,8 @@ class _CardPose {
     this.scale = 1,
     this.turn = 0,
     required this.opacity,
+    this.shift = 0,
+    this.lift = 0,
   });
 
   factory _CardPose.atDepth(int depth) {
@@ -83,6 +102,8 @@ class _CardPose {
     scale: ui.lerpDouble(a.scale, b.scale, t)!,
     turn: ui.lerpDouble(a.turn, b.turn, t)!,
     opacity: ui.lerpDouble(a.opacity, b.opacity, t)!.clamp(0, 1),
+    shift: ui.lerpDouble(a.shift, b.shift, t)!,
+    lift: ui.lerpDouble(a.lift, b.lift, t)!,
   );
 }
 
@@ -96,13 +117,29 @@ class _WalletViewState extends ConsumerState<WalletView>
     vsync: this,
     value: 1,
   );
-  late final AnimationController _openCtrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 380),
-    reverseDuration: const Duration(milliseconds: 460),
-  );
+  late final AnimationController _openCtrl = AnimationController(vsync: this);
 
-  bool _opening = false;
+  bool _spread = false;
+  int _landed = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _openCtrl.addListener(_tapOnLanding);
+  }
+
+  void _tapOnLanding() {
+    final o = _openCtrl.value;
+    var landed = 0;
+    for (var depth = 0; depth < widget.accounts.length; depth++) {
+      if (_unfoldProgress(depth, o) >= 1) landed++;
+    }
+    if (landed > _landed && _openCtrl.status == AnimationStatus.forward) {
+      HapticFeedback.lightImpact();
+    }
+    _landed = landed;
+  }
+
   bool _scrubbing = false;
   int _scrubBase = 0;
   int _scrubLast = 0;
@@ -142,7 +179,7 @@ class _WalletViewState extends ConsumerState<WalletView>
   }
 
   void _step(int delta) {
-    if (widget.accounts.length < 2 || _opening) return;
+    if (widget.accounts.length < 2 || _spread) return;
     final ordered = _ordered;
     final next = delta > 0 ? ordered[1] : ordered.last;
     HapticFeedback.selectionClick();
@@ -150,7 +187,7 @@ class _WalletViewState extends ConsumerState<WalletView>
   }
 
   void _scrubStart() {
-    if (widget.accounts.length < 2 || _opening) return;
+    if (widget.accounts.length < 2 || _spread) return;
     HapticFeedback.mediumImpact();
     _scrubBase = widget.accounts
         .indexWhere((a) => a.id == widget.selectedId)
@@ -179,7 +216,7 @@ class _WalletViewState extends ConsumerState<WalletView>
 
   @override
   void dispose() {
-    if (_scrubbing) {
+    if (_scrubbing || _spread) {
       Future.microtask(
         () => ref.read(immersiveProvider.notifier).state = false,
       );
@@ -189,20 +226,38 @@ class _WalletViewState extends ConsumerState<WalletView>
     super.dispose();
   }
 
-  Future<void> _open(int id) async {
-    if (_opening) return;
+  int get _unfoldMs =>
+      _kUnfoldMs + _kUnfoldGapMs * math.max(0, widget.accounts.length - 1);
+
+  double get _openExtra {
+    final n = widget.accounts.length;
+    return _kOpenGap + _kFaceHeight + math.max(0, n - 1) * _kOpenStep;
+  }
+
+  Future<void> _unfold() async {
+    if (_spread || _scrubbing || widget.accounts.isEmpty) return;
     HapticFeedback.lightImpact();
-    setState(() => _opening = true);
+    setState(() => _spread = true);
+    ref.read(immersiveProvider.notifier).state = true;
     if (GengaMotion.reduced(context)) {
       _openCtrl.value = 1;
-    } else {
-      await _openCtrl.forward(from: 0).orCancel.catchError((_) {});
+      return;
     }
-    if (!mounted) return;
-    await widget.onOpen(id);
-    if (!mounted) return;
-    setState(() => _opening = false);
-    await _openCtrl.reverse().orCancel.catchError((_) {});
+    _openCtrl.duration = Duration(milliseconds: _unfoldMs);
+    await _openCtrl.forward().orCancel.catchError((_) {});
+  }
+
+  Future<void> _restack() async {
+    if (!_spread) return;
+    HapticFeedback.selectionClick();
+    ref.read(immersiveProvider.notifier).state = false;
+    if (GengaMotion.reduced(context)) {
+      _openCtrl.value = 0;
+    } else {
+      _openCtrl.reverseDuration = Duration(milliseconds: _unfoldMs);
+      await _openCtrl.reverse().orCancel.catchError((_) {});
+    }
+    if (mounted) setState(() => _spread = false);
   }
 
   _CardPose _switchPose(int id, int depth, double t) {
@@ -270,29 +325,78 @@ class _WalletViewState extends ConsumerState<WalletView>
     return _CardPose.lerp(from, target, GengaSprings.smooth.transform(t));
   }
 
+  double _unfoldProgress(int depth, double o) {
+    final order = widget.accounts.length - 1 - depth;
+    final start = order * _kUnfoldGapMs / _unfoldMs;
+    final end = (order * _kUnfoldGapMs + _kUnfoldMs) / _unfoldMs;
+    return ((o - start) / (end - start)).clamp(0.0, 1.0);
+  }
+
+  double _slotTug(int depth, double o) {
+    var tug = 0.0;
+    for (var behind = depth + 1; behind < widget.accounts.length; behind++) {
+      final t = _unfoldProgress(behind, o);
+      if (t > 0 && t < _kPullEnd) {
+        tug += _kSlotTug * math.sin(math.pi * t / _kPullEnd);
+      }
+    }
+    return tug;
+  }
+
   _CardPose _withOpen(_CardPose pose, int depth, double o) {
     if (o == 0) return pose;
-    if (depth == 0) {
-      final lift = GengaSprings.overshoot.transform(o);
+    final t = _unfoldProgress(depth, o);
+    if (t == 0) {
       return _CardPose(
-        top: pose.top - 26 * lift,
+        top: pose.top - _slotTug(depth, o),
         inset: pose.inset,
-        scale: pose.scale + 0.03 * lift,
-        turn: pose.turn,
         opacity: pose.opacity,
       );
     }
-    final sink = GengaSprings.accelerate.transform(o);
+
+    final landing = walletHeight + _kOpenGap + depth * _kOpenStep;
+
+    if (t < _kPullEnd) {
+      // The leather grips the card for a moment before it slides free.
+      const grip = 0.35;
+      final u = t / _kPullEnd;
+      final top = u < grip
+          ? pose.top - _kSlotGrip * GengaSprings.standard.transform(u / grip)
+          : ui.lerpDouble(
+              pose.top - _kSlotGrip,
+              _kClearTop,
+              GengaSprings.standard.transform((u - grip) / (1 - grip)),
+            )!;
+      return _CardPose(
+        top: top,
+        inset: pose.inset,
+        opacity: ui.lerpDouble(pose.opacity, 1, u)!,
+      );
+    }
+
+    if (t < _kPlaceStart) {
+      final v = (t - _kPullEnd) / (_kPlaceStart - _kPullEnd);
+      final m = GengaSprings.inOut.transform(v);
+      return _CardPose(
+        top: ui.lerpDouble(_kClearTop, landing - _kPlaceGlide, m)!,
+        inset: ui.lerpDouble(pose.inset, 14, m)!,
+        opacity: 1,
+        lift: math.min(1, v * 4),
+      );
+    }
+
+    final w = GengaSprings.standard.transform(
+      (t - _kPlaceStart) / (1 - _kPlaceStart),
+    );
     return _CardPose(
-      top: pose.top + 90 * sink,
-      inset: pose.inset,
-      scale: pose.scale,
-      turn: pose.turn,
-      opacity: pose.opacity * (1 - sink),
+      top: ui.lerpDouble(landing - _kPlaceGlide, landing, w)!,
+      inset: 14,
+      opacity: 1,
+      lift: 1 - w,
     );
   }
 
-  List<Widget> _cards(List<Account> ordered) {
+  ({List<Widget> behind, List<Widget> over}) _cards(List<Account> ordered) {
     final t = _switch.value;
     final o = _openCtrl.value;
     final handoff = _plainSwitch ? 0.5 : _kHandoff;
@@ -313,22 +417,27 @@ class _WalletViewState extends ConsumerState<WalletView>
     final indices = List.generate(ordered.length, (i) => i)
       ..sort((a, b) => paintDepth(b).compareTo(paintDepth(a)));
 
-    return [
-      for (final depth in indices)
-        _peekCard(ordered[depth], depth, poses[ordered[depth].id]!),
-    ];
+    Widget card(int depth) => _peekCard(
+      ordered[depth],
+      depth,
+      poses[ordered[depth].id]!,
+      _kPocketTop,
+    );
+
+    bool out(int depth) => o > 0 && _unfoldProgress(depth, o) >= _kPullEnd;
+
+    return (
+      behind: [for (final d in indices) if (!out(d)) card(d)],
+      over: [for (final d in indices) if (out(d)) card(d)],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final ordered = _ordered;
     final front = ordered.firstOrNull;
-    final balance = front == null
-        ? 0.0
-        : ref.watch(accountBalanceProvider(front.id)) * widget.rate;
-    final spent = front == null
-        ? 0.0
-        : ref.watch(accountSpentThisMonthProvider(front.id)) * widget.rate;
+    final balance = ref.watch(totalBalanceProvider) * widget.rate;
+    final spent = ref.watch(totalSpentThisMonthProvider) * widget.rate;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -348,44 +457,60 @@ class _WalletViewState extends ConsumerState<WalletView>
             duration: GengaSprings.medium,
             curve: GengaSprings.smooth,
             scale: _scrubbing ? 1.05 : 1,
-            child: SizedBox(
-              height: walletHeight,
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_switch, _openCtrl]),
-                builder: (context, _) {
-                  final drop = GengaSprings.accelerate.transform(
-                    _openCtrl.value,
-                  );
-                  return Stack(
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_switch, _openCtrl]),
+              builder: (context, _) {
+                final o = _openCtrl.value;
+                final extra = _openExtra * o;
+                final cards = _cards(ordered);
+                final hint = GengaSprings.standard.transform(o);
+                return SizedBox(
+                  height: walletHeight + extra + _kHintHeight * hint,
+                  child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      ..._cards(ordered),
+                      ...cards.behind,
                       Positioned(
                         left: 0,
                         right: 0,
                         top: _kPocketTop,
-                        bottom: 0,
-                        child: Transform.translate(
-                          offset: Offset(0, 70 * drop),
-                          child: Opacity(
-                            opacity: 1 - drop,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: front == null
-                                  ? null
-                                  : () => _open(front.id),
-                              child: CustomPaint(
-                                painter: const _PocketPainter(),
-                                child: _pocketContent(front, balance, spent),
+                        height: walletHeight - _kPocketTop,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: front == null
+                              ? null
+                              : (_spread ? _restack : _unfold),
+                          child: Transform(
+                            alignment: Alignment.bottomCenter,
+                            transform: Matrix4.identity()
+                              ..setEntry(3, 2, 0.0014)
+                              ..rotateX(
+                                _kPocketTilt *
+                                    GengaSprings.standard.transform(o),
                               ),
+                            child: CustomPaint(
+                              painter: const _PocketPainter(),
+                              child: _pocketContent(front, balance, spent),
                             ),
                           ),
                         ),
                       ),
+                      ...cards.over,
+                      if (o > 0)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: walletHeight + extra,
+                          height: _kHintHeight,
+                          child: Opacity(
+                            opacity: hint.clamp(0.0, 1.0),
+                            child: _RestackHint(onTap: _restack),
+                          ),
+                        ),
                     ],
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -413,53 +538,81 @@ class _WalletViewState extends ConsumerState<WalletView>
       child: front == null
           ? const SizedBox.shrink()
           : _PocketContent(
-              key: ValueKey(front.id),
-              account: front,
+              key: const ValueKey('total'),
+              label: widget.accounts.length == 1 ? front.name : 'All accounts',
               balanceText: widget.hidden
                   ? '••••'
                   : AmountText.withSymbol(balance, widget.currency),
               spentText: widget.hidden ? '••' : AmountText.plain(spent),
               hidden: widget.hidden,
               onToggleHidden: widget.onToggleHidden,
-              onOpen: () => _open(front.id),
+              onOpen: _spread ? _restack : _unfold,
               people: widget.people,
               onPeople: widget.onPeople,
             ),
     );
   }
 
-  Widget _peekCard(Account account, int depth, _CardPose pose) {
+  Widget _peekCard(Account account, int depth, _CardPose pose, double slotTop) {
+    final face = _spread
+        ? _BalanceCard(
+            account: account,
+            hidden: widget.hidden,
+            currency: widget.currency,
+            rate: widget.rate,
+            heroTag: accountHeroTag(account.id),
+          )
+        : AccountCardFace(
+            account: account,
+            large: true,
+            balanceText: '',
+            heroTag: depth == 0 ? accountHeroTag(account.id) : null,
+          );
     return Positioned(
       key: ValueKey(account.id),
-      left: pose.inset,
-      right: pose.inset,
+      left: pose.inset + pose.shift,
+      right: pose.inset - pose.shift,
       top: pose.top,
-      height: _kCardHeight,
+      height: _kFaceHeight,
       child: Opacity(
         opacity: pose.opacity,
         child: Transform.rotate(
           angle: pose.turn,
           child: Transform.scale(
-            scale: pose.scale,
+            scale: pose.scale * (1 + _kLiftScale * pose.lift),
             child: Pressable(
               scale: 0.98,
               haptic: true,
-              onTap: depth == 0
-                  ? () => _open(account.id)
+              onTap: _spread
+                  ? () => widget.onOpen(account.id)
+                  : depth == 0
+                  ? _unfold
                   : () => widget.onSelect(account.id),
-              child: OverflowBox(
-                alignment: Alignment.topCenter,
-                minHeight: 168,
-                maxHeight: 168,
-                child: SizedBox(
-                  height: 168,
-                  child: AccountCardFace(
-                    account: account,
-                    large: true,
-                    balanceText: '',
-                    heroTag: depth == 0 ? accountHeroTag(account.id) : null,
-                  ),
-                ),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (pose.lift > 0)
+                    Positioned.fill(
+                      child: Opacity(
+                        opacity: pose.lift,
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.all(
+                              Radius.circular(GengaRadii.xxl),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: GengaColors.shadow,
+                                blurRadius: 24,
+                                offset: Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  Positioned.fill(child: face),
+                ],
               ),
             ),
           ),
@@ -469,8 +622,72 @@ class _WalletViewState extends ConsumerState<WalletView>
   }
 }
 
-class _PocketContent extends StatelessWidget {
+class _BalanceCard extends ConsumerWidget {
   final Account account;
+  final bool hidden;
+  final String currency;
+  final double rate;
+  final String? heroTag;
+
+  const _BalanceCard({
+    required this.account,
+    required this.hidden,
+    required this.currency,
+    required this.rate,
+    required this.heroTag,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final balance = ref.watch(accountBalanceProvider(account.id)) * rate;
+    final spent = ref.watch(accountSpentThisMonthProvider(account.id)) * rate;
+    return AccountCardFace(
+      account: account,
+      large: true,
+      heroTag: heroTag,
+      balanceText: hidden ? '••••' : AmountText.withSymbol(balance, currency),
+      spentText: hidden ? '••' : AmountText.plain(spent),
+    );
+  }
+}
+
+class _RestackHint extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _RestackHint({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Pressable(
+        scale: 0.94,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppIcon(
+                AppIcons.chevronUp,
+                size: 20,
+                color: GengaColors.mutedOffWhite,
+              ),
+              Text(
+                'Restack into wallet',
+                style: GengaTypography.footnote.copyWith(
+                  color: GengaColors.mutedOffWhite,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PocketContent extends StatelessWidget {
+  final String label;
   final String balanceText;
   final String spentText;
   final bool hidden;
@@ -481,7 +698,7 @@ class _PocketContent extends StatelessWidget {
 
   const _PocketContent({
     super.key,
-    required this.account,
+    required this.label,
     required this.balanceText,
     required this.spentText,
     required this.hidden,
@@ -508,7 +725,7 @@ class _PocketContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    account.name,
+                    label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: GengaTypography.cardLabel.copyWith(color: muted),
