@@ -9,8 +9,10 @@ import { useEffect, useState } from "react"
 import { AppSidebar, PAGE_IDS, type PageId, pageLabel } from "@/components/admin/app-sidebar"
 import { DevicesSection } from "@/components/admin/devices-section"
 import { AccountsSection } from "@/components/admin/accounts-section"
+import { BalancesSection } from "@/components/admin/balances-section"
 import { ActivitySection } from "@/components/admin/insight-sections"
 import { FeaturesSection } from "@/components/admin/features-section"
+import { NamedSpaces } from "@/components/admin/named-spaces"
 import { SocialSection } from "@/components/admin/social-section"
 import { MoneySection } from "@/components/admin/money-section"
 import { PhoneFacts } from "@/components/admin/phones-section"
@@ -62,11 +64,17 @@ function PageBody({ page, o, i, go }: { page: PageId; o: Overview; i: Insights; 
         <>
           <ActivitySection o={o} />
           <MoneySection i={i} />
+          <BalancesSection />
           <AccountsSection o={o} />
         </>
       )
     case "spaces":
-      return <SocialSection o={o} />
+      return (
+        <>
+          <SocialSection o={o} />
+          <NamedSpaces />
+        </>
+      )
     case "features":
       return <FeaturesSection o={o} i={i} />
     case "devices":

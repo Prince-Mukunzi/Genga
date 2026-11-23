@@ -14,11 +14,13 @@ import {
   UsageBar,
 } from "@/components/admin/device-parts"
 import { Pagination } from "@/components/admin/pagination"
+import { PersonSheet } from "@/components/admin/person-sheet"
 import { Segmented } from "@/components/motion/segmented"
 import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDevices } from "@/hooks/use-devices"
+import { useNames } from "@/hooks/use-names"
 import { type DeviceFilter, PAGE_SIZE } from "@/lib/queries"
 import { type Device, brandName, spaceKindOf, statusOf, timeAgo } from "@/lib/usage"
 
@@ -57,20 +59,32 @@ function exportCsv(devices: Device[]) {
   URL.revokeObjectURL(url)
 }
 
-function Row({ device, max, index }: { device: Device; max: number; index: number }) {
+type ItemProps = { device: Device; max: number; index: number; name: string | undefined; onOpen: (d: Device) => void }
+
+const openOnKey = (e: React.KeyboardEvent, open: () => void) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault()
+    open()
+  }
+}
+
+function Row({ device, max, index, name, onOpen }: ItemProps) {
   return (
     <motion.div
       role="row"
+      tabIndex={0}
+      onClick={() => onOpen(device)}
+      onKeyDown={(e) => openOnKey(e, () => onOpen(device))}
       layout
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
       transition={{ ...springs.layout, delay: Math.min(index, 12) * 0.025 }}
-      className={`${ROW} border-t border-border px-5 py-3 transition-colors hover:bg-genga-elevated/40`}
+      className={`${ROW} cursor-pointer border-t border-border px-5 py-3 transition-colors outline-none hover:bg-genga-elevated/40 focus-visible:bg-genga-elevated/40`}
     >
       <span role="cell" className="flex min-w-0 items-center gap-3">
         <DeviceAvatar device={device} />
-        <DeviceName device={device} />
+        <DeviceName device={device} name={name} />
       </span>
       <span role="cell"><SpaceBadge device={device} /></span>
       <span role="cell" className="truncate text-sm">{brandName(device.mainBrand)}</span>
@@ -84,10 +98,14 @@ function Row({ device, max, index }: { device: Device; max: number; index: numbe
   )
 }
 
-function Card({ device, max, index }: { device: Device; max: number; index: number }) {
+function Card({ device, max, index, name, onOpen }: ItemProps) {
   return (
     <motion.div
       layout
+      tabIndex={0}
+      onClick={() => onOpen(device)}
+      onKeyDown={(e) => openOnKey(e, () => onOpen(device))}
+      className="cursor-pointer outline-none"
       initial={{ opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.12 } }}
@@ -96,8 +114,10 @@ function Card({ device, max, index }: { device: Device; max: number; index: numb
       <Spotlight className="rounded-[22px] border border-border bg-card p-5">
         <div className="flex items-start gap-3">
           <DeviceAvatar device={device} size={48} />
-          <span className="min-w-0 flex-1 pt-1"><DeviceName device={device} /></span>
-          <DeviceMenu device={device} />
+          <span className="min-w-0 flex-1 pt-1"><DeviceName device={device} name={name} /></span>
+          <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+            <DeviceMenu device={device} />
+          </span>
         </div>
         <div className="mt-4 flex items-center gap-3">
           <SpaceBadge device={device} />
@@ -129,6 +149,8 @@ export function DevicesSection() {
   const [view, setView] = useState<View>("table")
   const [search, setSearch] = useState("")
   const { devices, page, pages, total: matching, loading, error, goTo } = useDevices(filter, search)
+  const names = useNames(devices.map((d) => d.id))
+  const [open, setOpen] = useState<Device | null>(null)
   const first = (page - 1) * PAGE_SIZE
   const max = Math.max(1, ...devices.map((d) => d.transactions30d))
 
@@ -182,7 +204,7 @@ export function DevicesSection() {
               </div>
               <AnimatePresence mode="popLayout">
                 {devices.map((d, i) => (
-                  <Row key={d.id} device={d} max={max} index={i} />
+                  <Row key={d.id} device={d} max={max} index={i} name={names[d.id]} onOpen={setOpen} />
                 ))}
               </AnimatePresence>
             </div>
@@ -191,7 +213,7 @@ export function DevicesSection() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <AnimatePresence mode="popLayout">
               {devices.map((d, i) => (
-                <Card key={d.id} device={d} max={max} index={i} />
+                <Card key={d.id} device={d} max={max} index={i} name={names[d.id]} onOpen={setOpen} />
               ))}
             </AnimatePresence>
           </div>
@@ -222,6 +244,7 @@ export function DevicesSection() {
           />
         </div>
       )}
+      <PersonSheet device={open} onClose={() => setOpen(null)} />
     </section>
   )
 }

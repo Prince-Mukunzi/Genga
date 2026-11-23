@@ -39,10 +39,14 @@ export function DeviceAvatar({ device, size = 36 }: { device: Device; size?: num
   )
 }
 
-export function DeviceName({ device }: { device: Device }) {
+export function DeviceName({ device, name }: { device: Device; name?: string | undefined }) {
   return (
     <motion.span layoutId={`${device.id}-name`} transition={springs.layout} className="flex min-w-0 flex-col">
-      <span className="truncate font-mono text-sm tracking-tight">{shortId(device.id)}</span>
+      {name ? (
+        <span className="truncate text-sm">{name}</span>
+      ) : (
+        <span className="truncate font-mono text-sm tracking-tight">{shortId(device.id)}</span>
+      )}
       <span className="truncate text-xs text-muted-foreground">
         {device.platform === "ios" ? "iOS" : "Android"} · v{device.appVersion}
       </span>

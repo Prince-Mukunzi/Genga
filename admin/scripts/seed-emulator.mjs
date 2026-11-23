@@ -131,6 +131,64 @@ function v2(d, ageDays, engaged, idleDays) {
   }
 }
 
+const PEOPLE = ["Aline", "Eric", "Grace", "Jean", "Claudine", "Patrick", "Diane", "Olivier", "Sandrine", "Kevin", "Yvette", "Emmanuel", "Divine", "Fabrice", "Ange", "Moses"]
+const BRAND_NAMES = { mtn_momo: "MoMo", airtel_money: "Airtel Money", bk: "BK account", equity: "Equity", im: "I&M", access: "Access", ncba: "NCBA", cash: "Cash", credit_card: "Visa card", other: "Other" }
+const FAMILY_SPACES = ["Home", "Family", "Mama's rent", "Our house"]
+const TEAM_SPACES = ["Office lunch", "Shop float", "Studio", "Church committee"]
+const GROUPS = ["Ikimina cya Kicukiro", "Office tontine", "Abavandimwe", "Friday savers"]
+const some = (list, k) => [...list].sort(() => Math.random() - 0.5).slice(0, k)
+
+function detail(d) {
+  const me = PEOPLE[rand(0, PEOPLE.length - 1)]
+  const brands = Object.entries(d.brands).flatMap(([b, n]) => Array.from({ length: n }, () => b))
+  const accounts = brands.slice(0, 8).map((b, k) => ({
+    name: BRAND_NAMES[b] ?? "Account",
+    brand: b,
+    currency: "RWF",
+    primary: k === 0,
+    space: me,
+    balance: Math.round((b === "credit_card" ? -rand(0, 200) : rand(0, b === "cash" ? 60 : 900)) * 1000),
+  }))
+  const shared = [
+    ...some(FAMILY_SPACES, d.spacesFamily).map((name) => ({ name, type: "family" })),
+    ...some(TEAM_SPACES, d.spacesTeam).map((name) => ({ name, type: "organization" })),
+  ]
+  const spaces = [{ name: me, type: "personal" }, ...shared].map((s) => {
+    const members = s.type === "personal" ? [me] : [me, ...some(PEOPLE.filter((p) => p !== me), rand(1, 5))]
+    return {
+      name: s.name,
+      type: s.type,
+      createdAt: new Date(d.firstSeen.getTime() + rand(0, 20) * DAY),
+      members: members.map((name, k) => ({ name, role: k === 0 ? "admin" : "member" })),
+      transactions30d: rand(0, 60),
+      spent30d: rand(0, 400) * 1000,
+      income30d: rand(0, 500) * 1000,
+    }
+  })
+  return {
+    v: 1,
+    lastSeen: d.lastSeen,
+    userName: me,
+    totalBalance: accounts.reduce((sum, a) => sum + a.balance, 0),
+    accounts,
+    spaces,
+    savingsGroups: some(GROUPS, d.savingsGroups).map((name) => ({
+      name,
+      contribution: rand(1, 20) * 5000,
+      frequency: chance(0.6) ? "monthly" : "weekly",
+      payments: rand(0, 24),
+      members: [me, ...some(PEOPLE.filter((p) => p !== me), rand(3, 9))].map((name, k) => ({ name, me: k === 0 })),
+    })),
+    debts: Array.from({ length: d.debtsLent + d.debtsBorrowed + rand(0, 3) }, (_, k) => ({
+      person: PEOPLE[rand(0, PEOPLE.length - 1)],
+      amount: rand(1, 100) * 1000,
+      direction: k < d.debtsLent ? "lent" : "borrowed",
+      date: new Date(Date.now() - rand(0, 90) * DAY),
+      settled: k >= d.debtsLent + d.debtsBorrowed,
+    })),
+  }
+}
+
 async function commit(writes) {
   const res = await fetch(`${HOST}/v1/${BASE}:commit`, {
     method: "POST",
@@ -146,7 +204,11 @@ const write = (path, data) => ({ update: { name: `${BASE}/${path}`, fields: fiel
 await commit([write("config/admins", { emails: [adminEmail] })])
 
 const devices = Array.from({ length: deviceCount }, device)
-const all = devices.map((d) => write(`usage/${uid()}`, d))
+const all = devices.flatMap((d) => {
+  const id = uid()
+  const usage = write(`usage/${id}`, d)
+  return d.v === 2 && d.accounts > 0 && chance(0.85) ? [usage, write(`detail/${id}`, detail(d))] : [usage]
+})
 for (let i = 0; i < all.length; i += 200) await commit(all.slice(i, i + 200))
 
 // A dashboard history with a few missed days, as if the admin skipped them.

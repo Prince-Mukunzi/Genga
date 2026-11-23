@@ -7,9 +7,11 @@ import { useEffect, useState } from "react"
 
 import { DeviceAvatar, DeviceName } from "@/components/admin/device-parts"
 import { SectionHeader } from "@/components/admin/insight-sections"
+import { PersonSheet } from "@/components/admin/person-sheet"
 import { Reveal } from "@/components/motion/reveal"
 import { springs } from "@/components/motion/springs"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useNames } from "@/hooks/use-names"
 import { fetchNewest } from "@/lib/queries"
 import { type Device, brandName, timeAgo } from "@/lib/usage"
 
@@ -31,10 +33,12 @@ function useNewest(count: number) {
 
 export function NewestDevices({ onSeeAll }: { onSeeAll: () => void }) {
   const { devices, error } = useNewest(5)
+  const names = useNames(devices?.map((d) => d.id) ?? [])
+  const [open, setOpen] = useState<Device | null>(null)
 
   return (
     <Reveal>
-      <SectionHeader title="Newest devices" hint="The last five phones to install Genga.">
+      <SectionHeader title="Newest devices" hint="The last five phones to install Genga. Click one to see their accounts.">
         <motion.button
           whileTap={{ scale: 0.95 }}
           transition={springs.press}
@@ -56,14 +60,17 @@ export function NewestDevices({ onSeeAll }: { onSeeAll: () => void }) {
           : devices.map((d, k) => (
               <motion.li
                 key={d.id}
+                tabIndex={0}
+                onClick={() => setOpen(d)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpen(d))}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...springs.snappy, delay: k * 0.05 }}
-                className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] items-center gap-4 px-5 py-3.5 text-sm sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr_1fr]"
+                className="grid cursor-pointer grid-cols-[minmax(0,1.4fr)_1fr_1fr] items-center gap-4 px-5 py-3.5 text-sm outline-none transition-colors first:rounded-t-[22px] last:rounded-b-[22px] hover:bg-genga-elevated/40 focus-visible:bg-genga-elevated/40 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr_1fr]"
               >
                 <span className="flex min-w-0 items-center gap-3">
                   <DeviceAvatar device={d} />
-                  <DeviceName device={d} />
+                  <DeviceName device={d} name={names[d.id]} />
                 </span>
                 <span className="text-muted-foreground">Joined {timeAgo(d.firstSeen).toLowerCase()}</span>
                 <span className="hidden truncate sm:block">{d.accounts > 0 ? brandName(d.mainBrand) : "No account yet"}</span>
@@ -73,6 +80,7 @@ export function NewestDevices({ onSeeAll }: { onSeeAll: () => void }) {
               </motion.li>
             ))}
       </ul>
+      <PersonSheet device={open} onClose={() => setOpen(null)} />
     </Reveal>
   )
 }
