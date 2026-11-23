@@ -8,6 +8,8 @@ import { Fragment, type ReactNode, useEffect, useRef } from "react"
 import { springs } from "@/components/motion/springs"
 import type { ChatMessage, Pending } from "@/hooks/use-agent"
 import { TOOLS, type ToolCall, isToolName } from "@/lib/agent/catalog"
+import { useNames } from "@/hooks/use-names"
+import { shortId } from "@/lib/usage"
 import { cn } from "@/lib/utils"
 
 const INLINE = /\[([^\]]+)\]\((#[^)\s]+)\)|\*\*([^*]+)\*\*|`([^`]+)`/g
@@ -80,6 +82,8 @@ function Step({ call, result, running }: { call: ToolCall; result: string | unde
 function Confirm({ pending }: { pending: Pending }) {
   const tool = TOOLS[pending.name]
   const danger = pending.name === "delete_phone_data"
+  const id = typeof pending.args.id === "string" ? pending.args.id : null
+  const names = useNames(id ? [id] : [])
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
@@ -91,7 +95,7 @@ function Confirm({ pending }: { pending: Pending }) {
         <p className="text-sm font-medium">{tool.label}?</p>
         {Object.entries(pending.args).map(([k, v]) => (
           <p key={k} className="text-xs text-muted-foreground">
-            <span className="text-foreground/70">{k}</span> {String(v)}
+            <span className="text-foreground/70">{k === "id" ? "for" : k}</span> {k === "id" && id ? (names[id] ?? shortId(id)) : String(v)}
           </p>
         ))}
         {danger && <p className="text-xs text-genga-red">This can&apos;t be undone.</p>}
