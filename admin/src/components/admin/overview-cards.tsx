@@ -1,5 +1,7 @@
 "use client"
 
+import { AndroidIcon, Apple01Icon } from "@hugeicons/core-free-icons"
+import { HugeiconsIcon } from "@hugeicons/react"
 import { motion } from "motion/react"
 import { useState } from "react"
 
@@ -149,43 +151,45 @@ export function SpaceBubbles({ o }: { o: Overview }) {
   )
 }
 
-export function NewUsersTile({ o }: { o: Overview }) {
-  const max = Math.max(...o.newByWeek, 1)
-  const delta = o.newLastMonth > 0 ? Math.round(((o.newThisMonth - o.newLastMonth) / o.newLastMonth) * 100) : null
+export function PlatformTile({ o }: { o: Overview }) {
+  const android = Math.max(o.devices - o.ios, 0)
+  const sides = [
+    { key: "ios", label: "iOS", icon: Apple01Icon, value: o.ios, color: "var(--genga-brand)" },
+    { key: "android", label: "Android", icon: AndroidIcon, value: android, color: "var(--genga-brand-2)" },
+  ]
 
   return (
     <Tile className="flex flex-col">
-      <div className="flex items-start justify-between">
-        <Label>New this month</Label>
-        {delta !== null && (
-          <motion.span
-            initial={{ scale: 0, rotate: -12 }}
-            animate={{ scale: 1, rotate: 0 }}
-            transition={{ ...springs.bouncy, delay: 0.9 }}
-            className={cn(
-              "rounded-full px-2 py-0.5 text-xs",
-              delta >= 0 ? "bg-genga-brand/12 text-genga-brand" : "bg-genga-red/12 text-genga-red",
-            )}
-          >
-            {delta >= 0 ? "+" : ""}
-            {delta}% vs last
-          </motion.span>
-        )}
+      <Label>iOS vs Android</Label>
+      <div className="mt-auto grid grid-cols-2 gap-4 pt-5">
+        {sides.map((s, i) => (
+          <div key={s.key} className={cn(i === 1 && "text-right")}>
+            <span className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", i === 1 && "justify-end")}>
+              <HugeiconsIcon icon={s.icon} size={14} strokeWidth={1.8} />
+              {s.label}
+            </span>
+            <span className="mt-1 block">
+              <RollingNumber value={pct(s.value, o.devices)} delay={0.3 + i * 0.1} className="text-3xl font-medium tracking-tight" />
+              <span className="text-lg text-muted-foreground">%</span>
+            </span>
+          </div>
+        ))}
       </div>
-      <div className="mt-auto flex items-end justify-between gap-4 pt-6">
-        <RollingNumber value={o.newThisMonth} className="text-4xl font-medium tracking-tight" />
-        <div className="flex h-12 items-end gap-1" aria-label="New devices per week, last 8 weeks">
-          {o.newByWeek.map((v, i) => (
-            <motion.span
-              key={i}
-              className={cn("w-2 origin-bottom rounded-full", i === o.newByWeek.length - 1 ? "bg-genga-brand" : "bg-genga-faint")}
-              style={{ height: `${Math.max(8, (v / max) * 100)}%` }}
-              initial={{ scaleY: 0 }}
-              animate={{ scaleY: 1 }}
-              transition={{ ...springs.bouncy, delay: 0.5 + i * 0.05 }}
-            />
-          ))}
-        </div>
+      <div className="mt-3 flex h-2 gap-[3px]">
+        {sides.map((s, i) => (
+          <motion.span
+            key={s.key}
+            className="h-full rounded-full"
+            style={{ backgroundColor: s.color, flexBasis: 0 }}
+            initial={{ flexGrow: 1 }}
+            animate={{ flexGrow: Math.max(s.value, 0.0001) }}
+            transition={{ ...springs.roll, delay: 0.5 + i * 0.05 }}
+          />
+        ))}
+      </div>
+      <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular">
+        <span>{o.ios.toLocaleString("en-US")} devices</span>
+        <span>{android.toLocaleString("en-US")} devices</span>
       </div>
     </Tile>
   )

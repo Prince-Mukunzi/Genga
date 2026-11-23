@@ -26,11 +26,6 @@ const DAY = 86_400_000
 
 const ago = (days: number) => Timestamp.fromMillis(Date.now() - days * DAY)
 
-function startOfMonth(offset = 0): Timestamp {
-  const now = new Date()
-  return Timestamp.fromDate(new Date(now.getFullYear(), now.getMonth() + offset, 1))
-}
-
 async function aggregate<T extends AggregateSpec>(spec: T, ...constraints: QueryConstraint[]) {
   const snap = await getAggregateFromServer(query(usage, ...constraints), spec)
   return snap.data()
@@ -52,9 +47,6 @@ export type Overview = {
   activeToday: number
   active7: number
   active30: number
-  newThisMonth: number
-  newLastMonth: number
-  newByWeek: number[]
   lastOpened: number[]
   momoCapture: number
   transactions: number
@@ -96,7 +88,6 @@ const n = (v: number | null) => v ?? 0
 // every device (the count, each brand) get a request of their own.
 export async function fetchOverview(): Promise<Overview> {
   const brandIds = BRANDS.map((b) => b.id)
-  const weeks = Array.from({ length: 8 }, (_, i) => 7 - i)
   // Index 0 is "opened in the last 24 hours", index 29 is "29 to 30 days ago".
   const lastOpenedP = Promise.all(
     Array.from({ length: 30 }, (_, day) =>
@@ -104,7 +95,7 @@ export async function fetchOverview(): Promise<Overview> {
     ),
   )
 
-  const [a, b, c, d, brandSums, brandMain, counts, newByWeek, adoption] = await Promise.all([
+  const [a, b, c, d, brandSums, brandMain, counts, adoption] = await Promise.all([
     aggregate({
       transactions: sum("transactions"),
       transactions30d: sum("transactions30d"),
@@ -138,15 +129,8 @@ export async function fetchOverview(): Promise<Overview> {
       countWhere(where("lastSeen", ">=", ago(1))),
       countWhere(where("lastSeen", ">=", ago(7))),
       countWhere(where("lastSeen", ">=", ago(30))),
-      countWhere(where("firstSeen", ">=", startOfMonth())),
-      countWhere(where("firstSeen", ">=", startOfMonth(-1)), where("firstSeen", "<", startOfMonth())),
       countWhere(where("momoCapture", "==", true)),
     ]),
-    Promise.all(
-      weeks.map((w) =>
-        countWhere(where("firstSeen", ">=", ago((w + 1) * 7)), where("firstSeen", "<", ago(w * 7))),
-      ),
-    ),
     Promise.all([
       countWhere(where("budgets", ">", 0)),
       countWhere(where("customCategories", ">", 0)),
@@ -160,7 +144,7 @@ export async function fetchOverview(): Promise<Overview> {
 
   const brandAccounts = Object.fromEntries(brandIds.map((id, i) => [id, n(brandSums[i]?.total ?? null)])) as Record<BrandId, number>
   const brandMainMap = Object.fromEntries(brandIds.map((id, i) => [id, brandMain[i] ?? 0])) as Record<BrandId, number>
-  const [devices, ios, activeToday, active7, active30, newThisMonth, newLastMonth, momoCapture] = counts
+  const [devices, ios, activeToday, active7, active30, momoCapture] = counts
 
   return {
     devices: devices ?? 0,
@@ -168,9 +152,6 @@ export async function fetchOverview(): Promise<Overview> {
     activeToday: activeToday ?? 0,
     active7: active7 ?? 0,
     active30: active30 ?? 0,
-    newThisMonth: newThisMonth ?? 0,
-    newLastMonth: newLastMonth ?? 0,
-    newByWeek,
     lastOpened: await lastOpenedP,
     momoCapture: momoCapture ?? 0,
     transactions: n(a.transactions),

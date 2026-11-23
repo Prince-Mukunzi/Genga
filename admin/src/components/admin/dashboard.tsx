@@ -12,7 +12,7 @@ import { AccountsSection } from "@/components/admin/accounts-section"
 import { ActivitySection, FeaturesSection } from "@/components/admin/insight-sections"
 import { SocialSection } from "@/components/admin/social-section"
 import { MilestoneSection } from "@/components/admin/milestone-section"
-import { HeroActive, MomoTile, NewUsersTile, SpaceBubbles } from "@/components/admin/overview-cards"
+import { HeroActive, MomoTile, PlatformTile, SpaceBubbles } from "@/components/admin/overview-cards"
 import { Reveal } from "@/components/motion/reveal"
 import { springs } from "@/components/motion/springs"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -173,7 +173,7 @@ export function Dashboard({
                 <div className="grid gap-3 lg:grid-cols-[1.7fr_1fr_1fr] lg:grid-rows-2">
                   <HeroActive o={o} />
                   <SpaceBubbles o={o} />
-                  <NewUsersTile o={o} />
+                  <PlatformTile o={o} />
                   <MomoTile o={o} />
                 </div>
               </Reveal>
