@@ -35,7 +35,9 @@ Future<bool> familyWrite(
     await run();
     return true;
   } catch (e) {
-    if (context.mounted) showGengaToast(context, familyErrorMessage(e));
+    if (context.mounted) {
+      showGengaToast(context, familyErrorMessage(e), tone: ToastTone.error);
+    }
     return false;
   }
 }

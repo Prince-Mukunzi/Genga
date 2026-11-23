@@ -1,20 +1,29 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/cupertino.dart';
-import 'package:genga/app/theme/radii.dart';
-import 'package:genga/shared/icons/app_icon.dart';
-import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/app/theme/colors.dart';
+import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/shared/animations/springs.dart';
+import 'package:genga/shared/icons/app_icon.dart';
+import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 
+enum ToastTone { success, info, error }
+
+/// Shows a black pill under the Dynamic Island. Without a [tone], a toast
+/// with an icon reads as success and one without as info.
 void showGengaToast(
   BuildContext context,
   String message, {
   HugeIconData? icon,
-}) => _show(context, message, icon: icon);
+  ToastTone? tone,
+}) => _show(
+  context,
+  message,
+  icon: icon ?? (tone == ToastTone.error ? AppIcons.xmark : null),
+  tone: tone ?? (icon == null ? ToastTone.info : ToastTone.success),
+);
 
 /// A toast with an Undo action, shown after anything destructive. It stays
 /// up longer than a plain toast so there is time to reach it.
@@ -22,177 +31,174 @@ void showGengaUndoToast(
   BuildContext context,
   String message, {
   required VoidCallback onUndo,
-}) => _show(context, message, icon: AppIcons.checkmarkCircle, onUndo: onUndo);
+  HugeIconData icon = AppIcons.arrow2Circlepath,
+}) => _show(context, message, icon: icon, tone: ToastTone.info, onUndo: onUndo);
+
+OverlayEntry? _current;
 
 void _show(
   BuildContext context,
   String message, {
+  required ToastTone tone,
   HugeIconData? icon,
   VoidCallback? onUndo,
 }) {
-  final overlay = Overlay.of(context, rootOverlay: true);
+  // Callers that just popped a sheet pass the navigator's own context, which
+  // sits above its overlay, so Overlay.of would find nothing.
+  final overlay = Navigator.of(context, rootNavigator: true).overlay;
+  if (overlay == null) return;
+  _current?.remove();
   late final OverlayEntry entry;
-
   entry = OverlayEntry(
-    builder: (ctx) => _ToastOverlay(
+    builder: (_) => _Toast(
       message: message,
       icon: icon,
+      tone: tone,
       onUndo: onUndo,
-      onDismiss: () => entry.remove(),
+      onDismissed: () {
+        if (_current == entry) _current = null;
+        if (entry.mounted) entry.remove();
+      },
     ),
   );
-
+  _current = entry;
   overlay.insert(entry);
 }
 
-class _ToastOverlay extends StatefulWidget {
+class _Toast extends StatefulWidget {
   final String message;
   final HugeIconData? icon;
+  final ToastTone tone;
   final VoidCallback? onUndo;
-  final VoidCallback onDismiss;
+  final VoidCallback onDismissed;
 
-  const _ToastOverlay({
+  const _Toast({
     required this.message,
-    this.icon,
-    this.onUndo,
-    required this.onDismiss,
+    required this.icon,
+    required this.tone,
+    required this.onUndo,
+    required this.onDismissed,
   });
 
   @override
-  State<_ToastOverlay> createState() => _ToastOverlayState();
+  State<_Toast> createState() => _ToastState();
 }
 
-class _ToastOverlayState extends State<_ToastOverlay>
-    with TickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _opacity;
-  late final Animation<Offset> _slide;
-  late final Animation<double> _scale;
-
-  // Icon pulse
-  late final AnimationController _iconController;
-  late final Animation<double> _iconScale;
+class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: GengaSprings.medium,
+    reverseDuration: GengaSprings.quick,
+  );
+  late final Animation<double> _scale = Tween<double>(begin: 0.9, end: 1)
+      .animate(
+        CurvedAnimation(
+          parent: _controller,
+          curve: GengaSprings.snappy,
+          reverseCurve: GengaSprings.exit,
+        ),
+      );
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: GengaSprings.fadeIn,
+    reverseCurve: GengaSprings.fadeOut,
+  );
+  Timer? _timer;
+  double _drag = 0;
+  bool _leaving = false;
 
   @override
   void initState() {
     super.initState();
-
-    // Main toast entrance
-    _controller = AnimationController(
-      vsync: this,
-      duration: GengaSprings.emphasized,
-    );
-
-    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.0, 0.5, curve: GengaSprings.fadeIn),
-      ),
-    );
-
-    _slide = Tween<Offset>(
-      begin: const Offset(0, -0.6),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: GengaSprings.snappy));
-
-    _scale = Tween<double>(
-      begin: 0.85,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: GengaSprings.snappy));
-
-    // Icon pulse — subtle scale bump after toast arrives
-    _iconController = AnimationController(
-      vsync: this,
-      duration: GengaSprings.emphasized,
-    );
-    _iconScale =
-        TweenSequence<double>([
-          TweenSequenceItem(tween: Tween(begin: 0.0, end: 1.3), weight: 50),
-          TweenSequenceItem(tween: Tween(begin: 1.3, end: 1.0), weight: 50),
-        ]).animate(
-          CurvedAnimation(parent: _iconController, curve: GengaSprings.gentle),
-        );
-
-    _controller.forward().then((_) {
-      if (mounted) _iconController.forward();
-    });
-
-    Timer(Duration(seconds: widget.onUndo == null ? 2 : 5), _dismiss);
+    _timer = Timer(Duration(seconds: widget.onUndo == null ? 2 : 5), _dismiss);
   }
 
-  bool _leaving = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controller.isDismissed && !_leaving) {
+      if (GengaMotion.reduced(context)) {
+        _controller.value = 1;
+      } else {
+        _controller.forward();
+      }
+    }
+  }
 
   void _dismiss() {
     if (!mounted || _leaving) return;
     _leaving = true;
+    _timer?.cancel();
+    if (GengaMotion.reduced(context)) {
+      widget.onDismissed();
+      return;
+    }
     _controller.reverse().then((_) {
-      if (mounted) widget.onDismiss();
+      if (mounted) widget.onDismissed();
     });
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    if (_drag < -16 || details.velocity.pixelsPerSecond.dy < -300) {
+      _dismiss();
+    } else {
+      setState(() => _drag = 0);
+    }
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _controller.dispose();
-    _iconController.dispose();
     super.dispose();
   }
 
+  Color get _iconColor => switch (widget.tone) {
+    ToastTone.success => GengaColors.income,
+    ToastTone.info => GengaColors.textTertiary,
+    ToastTone.error => GengaColors.expense,
+  };
+
   @override
   Widget build(BuildContext context) {
-    final topPadding = MediaQuery.paddingOf(context).top;
+    final top = MediaQuery.paddingOf(context).top;
+    final width = MediaQuery.sizeOf(context).width * 0.86;
+    final icon = widget.icon;
+    final onUndo = widget.onUndo;
+
     return Positioned(
-      top: topPadding + 8,
-      left: 24,
-      right: 24,
-      child: SlideTransition(
-        position: _slide,
-        child: ScaleTransition(
-          scale: _scale,
-          child: FadeTransition(
-            opacity: _opacity,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(GengaRadii.md),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+      top: top + 6,
+      left: 0,
+      right: 0,
+      child: Center(
+        child: GestureDetector(
+          onVerticalDragUpdate: (d) =>
+              setState(() => _drag = (_drag + d.delta.dy).clamp(-60, 8)),
+          onVerticalDragEnd: _onDragEnd,
+          child: Transform.translate(
+            offset: Offset(0, _drag),
+            child: FadeTransition(
+              opacity: _fade,
+              child: ScaleTransition(
+                scale: _scale,
+                alignment: Alignment.topCenter,
                 child: Container(
+                  width: width,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: 14,
+                    vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: GengaColors.surfaceElevated.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(GengaRadii.md),
-                    border: Border.all(
-                      color: GengaColors.borderLight,
-                      width: 0.5,
-                    ),
+                    color: GengaColors.black,
+                    borderRadius: BorderRadius.circular(GengaRadii.xl),
                   ),
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (widget.icon != null) ...[
-                        AnimatedBuilder(
-                          animation: _iconController,
-                          builder: (context, child) {
-                            return Transform.scale(
-                              scale: _iconController.isAnimating
-                                  ? _iconScale.value
-                                  : 1.0,
-                              child: child,
-                            );
-                          },
-                          child: AppIcon(
-                            widget.icon!,
-                            size: 18,
-                            color: GengaColors.income,
-                          ),
-                        ),
+                      if (icon != null) ...[
+                        AppIcon(icon, size: 18, color: _iconColor),
                         const SizedBox(width: 10),
                       ],
-                      Flexible(
-                        fit: widget.onUndo == null
-                            ? FlexFit.loose
-                            : FlexFit.tight,
+                      Expanded(
                         child: Text(
                           widget.message,
                           style: GengaTypography.subhead.copyWith(
@@ -201,19 +207,16 @@ class _ToastOverlayState extends State<_ToastOverlay>
                           ),
                         ),
                       ),
-                      if (widget.onUndo != null) ...[
+                      if (onUndo != null) ...[
                         const SizedBox(width: 12),
                         Pressable(
                           haptic: true,
                           onTap: () {
-                            widget.onUndo!();
+                            onUndo();
                             _dismiss();
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 4,
-                            ),
+                            padding: const EdgeInsets.all(4),
                             child: Text(
                               'Undo',
                               style: GengaTypography.subhead.copyWith(

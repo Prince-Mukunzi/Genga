@@ -58,7 +58,13 @@ Future<void> _choose(
     await setAppIcon(variant);
     ref.invalidate(appIconProvider);
   } on PlatformException {
-    if (context.mounted) showGengaToast(context, "Couldn't change the icon");
+    if (context.mounted) {
+      showGengaToast(
+        context,
+        "Couldn't change the icon",
+        tone: ToastTone.error,
+      );
+    }
   }
 }
 

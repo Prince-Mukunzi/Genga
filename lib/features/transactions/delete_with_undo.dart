@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/services/widget_data_service.dart';
+import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/genga_toast.dart';
 
 /// Deletes straight away and offers Undo, instead of asking first. The row
@@ -21,6 +22,7 @@ Future<void> deleteTransactionWithUndo(
   showGengaUndoToast(
     context,
     'Transaction deleted',
+    icon: AppIcons.trash,
     onUndo: () async {
       await db.restoreTransaction(id);
       widgets.updateWidgetData();

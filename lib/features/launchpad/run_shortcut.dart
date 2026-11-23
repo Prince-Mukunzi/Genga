@@ -139,6 +139,7 @@ Future<void> runShortcut(
       context,
       'That code has a typo. Hold the tile to fix it.',
       icon: AppIcons.xmark,
+      tone: ToastTone.error,
     );
     return;
   }
@@ -239,6 +240,7 @@ void _cantDial(BuildContext context) => showGengaToast(
   context,
   "This phone didn't open the dialer, so nothing was logged.",
   icon: AppIcons.xmark,
+  tone: ToastTone.error,
 );
 
 Account? _momoAccount(WidgetRef ref) {
@@ -253,7 +255,12 @@ Account? _momoAccount(WidgetRef ref) {
 Future<void> dialTypedCode(BuildContext context, String code) async {
   final filled = fillCode(code, const {});
   if (filled == null) {
-    showGengaToast(context, 'That is not a USSD code.', icon: AppIcons.xmark);
+    showGengaToast(
+      context,
+      'That is not a USSD code.',
+      icon: AppIcons.xmark,
+      tone: ToastTone.error,
+    );
     return;
   }
   if (!await dialUssd(filled) && context.mounted) _cantDial(context);

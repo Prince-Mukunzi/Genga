@@ -49,6 +49,10 @@ final List<ShippedFeature> shippedFeatures = [
     title: 'Mark a payment as money lent or borrowed, so it leaves your spending',
   ),
   (
+    date: DateTime(2026, 11, 23),
+    title: 'Notifications drop from the top as a small pill you can swipe away',
+  ),
+  (
     date: DateTime(2026, 11, 22),
     title: 'Launchpad opens as a sheet that remembers what you bought',
   ),

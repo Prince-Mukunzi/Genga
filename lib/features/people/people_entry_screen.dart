@@ -311,7 +311,11 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
     }
     if (_total <= 0 || _saving) return;
     if (_overBudget) {
-      showGengaToast(context, 'Shares are more than the bill');
+      showGengaToast(
+        context,
+        'Shares are more than the bill',
+        tone: ToastTone.error,
+      );
       return;
     }
     setState(() => _saving = true);
