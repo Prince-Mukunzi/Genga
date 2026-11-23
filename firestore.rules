@@ -49,15 +49,45 @@ service cloud.firestore {
           'spaces', 'spacesPersonal', 'spacesFamily', 'spacesTeam',
           'spaceMembers', 'customCategories', 'budgets',
           'debtsLent', 'debtsBorrowed', 'savingsGroups', 'savingsMembers',
-          'momoCapture', 'appIcon'
+          'momoCapture', 'appIcon',
+          'activeDays30', 'retainedWeek2', 'retainedMonth2', 'sources30d',
+          'firstTransaction', 'volumeBand', 'budgetsOver', 'debtsSettled',
+          'savingsPayments30d', 'launchpad30d', 'widget', 'notifications',
+          'osMajor', 'language'
         ])
-        && d.v == 1
+        && d.v in [1, 2]
         && d.platform in ['ios', 'android']
         && d.lastSeen == request.time
         && d.transactions is int
         && d.accounts is int
         && d.brands is map
-        && d.momoCapture is bool;
+        && d.momoCapture is bool
+        && (d.v == 1 || validUsageV2(d));
+    }
+
+    function validUsageV2(d) {
+      let retention = ['yes', 'no', 'pending', 'unknown'];
+      return d.activeDays30 is int && d.activeDays30 >= 0 && d.activeDays30 <= 30
+        && d.retainedWeek2 in retention
+        && d.retainedMonth2 in retention
+        && d.sources30d is map
+        && d.sources30d.keys().hasOnly(['manual', 'capture', 'recurring', 'dial'])
+        && d.firstTransaction in ['same_day', 'first_week', 'later', 'never']
+        && d.volumeBand in ['none', 'under_50k', '50k_250k', '250k_1m', 'over_1m']
+        && d.budgetsOver is int
+        && d.debtsSettled is int
+        && d.savingsPayments30d is int
+        && d.launchpad30d is int
+        && d.widget is bool
+        && d.notifications is bool
+        && d.osMajor is int
+        && d.language is string && d.language.size() <= 8;
+    }
+
+    // Daily totals written by an admin when the dashboard loads, so trends
+    // survive the per-device documents being overwritten.
+    match /stats/{day} {
+      allow read, write: if isAppAdmin();
     }
 
     match /config/admins {

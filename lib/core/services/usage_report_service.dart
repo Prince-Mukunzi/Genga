@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,18 +11,25 @@ import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/core/services/app_icon_service.dart';
+import 'package:genga/core/services/notification_service.dart';
 import 'package:genga/core/services/sms_source.dart';
 import 'package:genga/shared/brands/account_brand.dart';
+import 'package:home_widget/home_widget.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _kLastReport = 'usage_last_report_day';
+const _kOpenDays = 'usage_open_days';
+const _kTrackedSince = 'usage_tracked_since';
+const _kWeek2 = 'usage_retained_week2';
+const _kMonth2 = 'usage_retained_month2';
 
 final usageReportServiceProvider = Provider<UsageReportService>((ref) {
   return UsageReportService(
     db: ref.read(databaseProvider),
     backend: ref.read(familyBackendProvider),
     analytics: ref.read(analyticsServiceProvider),
+    notifications: ref.read(notificationServiceProvider),
   );
 });
 
@@ -33,21 +41,25 @@ class UsageReportService {
     required this.db,
     required this.backend,
     required this.analytics,
+    required this.notifications,
   });
 
   final AppDatabase db;
   final FamilyBackend backend;
   final AnalyticsService analytics;
+  final NotificationService notifications;
 
   static const _timeout = Duration(seconds: 15);
 
   bool _running = false;
 
   Future<void> reportIfDue() async {
-    if (_running || !analytics.isEnabled) return;
+    if (_running) return;
     _running = true;
     try {
       final prefs = await SharedPreferences.getInstance();
+      await _recordOpen(prefs);
+      if (!analytics.isEnabled) return;
       final today = _dayKey(DateTime.now());
       if (prefs.getString(_kLastReport) == today) return;
 
@@ -81,6 +93,182 @@ class UsageReportService {
   }
 
   String _dayKey(DateTime d) => '${d.year}-${d.month}-${d.day}';
+
+  static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static String _iso(DateTime d) => _day(d).toIso8601String().substring(0, 10);
+
+  /// Remembers which days the app was opened, on the phone only, so the
+  /// report can say how many of the last 30 days were active and whether
+  /// the user came back in their second week and second month.
+  Future<void> _recordOpen(SharedPreferences prefs) async {
+    final today = _iso(DateTime.now());
+    final cutoff = DateTime.now().subtract(const Duration(days: 75));
+    final days = (prefs.getStringList(_kOpenDays) ?? [])
+        .where((d) => DateTime.parse(d).isAfter(cutoff))
+        .toSet()
+      ..add(today);
+    await prefs.setStringList(_kOpenDays, days.toList()..sort());
+    if (prefs.getString(_kTrackedSince) == null) {
+      await prefs.setString(_kTrackedSince, today);
+    }
+  }
+
+  /// `yes` once the user opened the app between day [from] and day [to]
+  /// after installing, `no` once that window passed without it, `pending`
+  /// before then, and `unknown` when tracking began after the window.
+  static String _retained(
+    SharedPreferences prefs,
+    String key, {
+    required DateTime? installed,
+    required List<DateTime> opens,
+    required int from,
+    required int to,
+  }) {
+    final cached = prefs.getString(key);
+    if (cached == 'yes' || cached == 'no') return cached!;
+    if (installed == null) return 'unknown';
+    final since = DateTime.tryParse(prefs.getString(_kTrackedSince) ?? '');
+    if (since == null || since.difference(_day(installed)).inDays > 1) {
+      return 'unknown';
+    }
+    final came = opens.any((d) {
+      final age = d.difference(_day(installed)).inDays;
+      return age >= from && age <= to;
+    });
+    final age = _day(DateTime.now()).difference(_day(installed)).inDays;
+    final result = came ? 'yes' : (age > to ? 'no' : 'pending');
+    if (result != 'pending') prefs.setString(key, result);
+    return result;
+  }
+
+  static String _volumeBand(double rwf) {
+    if (rwf <= 0) return 'none';
+    if (rwf < 50000) return 'under_50k';
+    if (rwf < 250000) return '50k_250k';
+    if (rwf < 1000000) return '250k_1m';
+    return 'over_1m';
+  }
+
+  static String _firstTransaction(int? installedAt, int? firstAt) {
+    if (firstAt == null) return 'never';
+    if (installedAt == null) return 'later';
+    final days = (firstAt - installedAt) ~/ 86400;
+    if (days <= 0) return 'same_day';
+    if (days <= 7) return 'first_week';
+    return 'later';
+  }
+
+  Future<int> _osMajor() async {
+    final info = DeviceInfoPlugin();
+    final version = Platform.isIOS
+        ? (await info.iosInfo).systemVersion
+        : Platform.isAndroid
+        ? (await info.androidInfo).version.release
+        : '';
+    return int.tryParse(version.split('.').first) ?? 0;
+  }
+
+  Future<bool> _hasWidget() async {
+    try {
+      return (await HomeWidget.getInstalledWidgets()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _notificationsOn() async {
+    try {
+      return await notifications.isPermitted();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> _habits(SharedPreferences prefs) async {
+    final now = DateTime.now();
+    final since =
+        now.subtract(const Duration(days: 30)).millisecondsSinceEpoch ~/ 1000;
+    final month = DateTime(now.year, now.month).millisecondsSinceEpoch ~/ 1000;
+
+    final row = await db.customSelect(
+      '''
+      SELECT
+        (SELECT COUNT(*) FROM transactions WHERE created_at >= ?1 AND source = 'manual') AS src_manual,
+        (SELECT COUNT(*) FROM transactions WHERE created_at >= ?1 AND source = 'capture') AS src_capture,
+        (SELECT COUNT(*) FROM transactions WHERE created_at >= ?1 AND source = 'recurring') AS src_recurring,
+        (SELECT COUNT(*) FROM transactions WHERE created_at >= ?1 AND source = 'dial') AS src_dial,
+        (SELECT COALESCE(SUM(t.amount), 0.0) FROM transactions t
+           LEFT JOIN categories c ON c.id = t.category_id
+           WHERE t.date >= ?1 AND t.type IN (0, 1)
+             AND (c.type IS NULL OR c.type != ?3)) AS volume,
+        (SELECT MIN(created_at) FROM transactions) AS first_tx,
+        (SELECT MIN(created_at) FROM spaces) AS installed_at,
+        (SELECT COUNT(*) FROM categories c
+           WHERE c.budget_limit > 0
+             AND (SELECT COALESCE(SUM(t.amount), 0) FROM transactions t
+                  WHERE t.category_id = c.id AND t.type = 0 AND t.date >= ?2)
+                 > c.budget_limit) AS budgets_over,
+        (SELECT COUNT(*) FROM debts WHERE settled_at IS NOT NULL) AS debts_settled,
+        (SELECT COUNT(*) FROM savings_group_payments WHERE paid_at >= ?1) AS savings_payments,
+        (SELECT COUNT(*) FROM shortcut_uses WHERE used_at >= ?1) AS launchpad_uses
+      ''',
+      variables: [
+        Variable.withInt(since),
+        Variable.withInt(month),
+        Variable.withString(balanceSyncType),
+      ],
+    ).getSingle();
+
+    int n(String key) => row.read<int>(key);
+    final installedAt = row.readNullable<int>('installed_at');
+    final installed = installedAt == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(installedAt * 1000);
+    final opens = (prefs.getStringList(_kOpenDays) ?? [])
+        .map(DateTime.parse)
+        .toList();
+    final monthAgo = _day(now).subtract(const Duration(days: 29));
+
+    return {
+      'activeDays30': opens.where((d) => !d.isBefore(monthAgo)).length,
+      'retainedWeek2': _retained(
+        prefs,
+        _kWeek2,
+        installed: installed,
+        opens: opens,
+        from: 7,
+        to: 13,
+      ),
+      'retainedMonth2': _retained(
+        prefs,
+        _kMonth2,
+        installed: installed,
+        opens: opens,
+        from: 30,
+        to: 59,
+      ),
+      'sources30d': {
+        'manual': n('src_manual'),
+        'capture': n('src_capture'),
+        'recurring': n('src_recurring'),
+        'dial': n('src_dial'),
+      },
+      'firstTransaction': _firstTransaction(
+        installedAt,
+        row.readNullable<int>('first_tx'),
+      ),
+      'volumeBand': _volumeBand(row.read<double>('volume')),
+      'budgetsOver': n('budgets_over'),
+      'debtsSettled': n('debts_settled'),
+      'savingsPayments30d': n('savings_payments'),
+      'launchpad30d': n('launchpad_uses'),
+      'widget': await _hasWidget(),
+      'notifications': await _notificationsOn(),
+      'osMajor': await _osMajor(),
+      'language': PlatformDispatcher.instance.locale.languageCode,
+    };
+  }
 
   Future<Map<String, dynamic>> _snapshot() async {
     final since = DateTime.now()
@@ -135,7 +323,8 @@ class UsageReportService {
     final team = n('spaces_team');
 
     return {
-      'v': 1,
+      'v': 2,
+      ...await _habits(prefs),
       'platform': Platform.isIOS ? 'ios' : 'android',
       'appVersion': info.version,
       'lastSeen': FieldValue.serverTimestamp(),
