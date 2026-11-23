@@ -124,3 +124,5 @@ export const agentRequest = z.object({
 export const agentReply = z.object({
   message: z.object({ content: z.string().nullable(), tool_calls: z.array(toolCall).optional() }),
 })
+
+export const titleRequest = z.object({ question: z.string().min(1).max(600), answer: z.string().max(600) })

@@ -8,10 +8,16 @@ import { type ToolContext, runTool } from "@/lib/agent/run-tool"
 import { auth } from "@/lib/firebase"
 
 const chatMessage = z.intersection(apiMessage, z.object({ display: z.string().optional() }))
-const chatSchema = z.object({ id: z.string(), title: z.string(), updatedAt: z.number(), messages: z.array(chatMessage) })
+const chatSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  named: z.boolean().default(false),
+  updatedAt: z.number(),
+  messages: z.array(chatMessage),
+})
 
 export type ChatMessage = z.infer<typeof chatMessage>
-export type Chat = z.infer<typeof chatSchema>
+export type Chat = z.output<typeof chatSchema>
 export type Mention = { label: string; token: string }
 export type Pending = { call: ToolCall; name: ToolName; args: Record<string, unknown>; resolve: (ok: boolean) => void }
 
@@ -52,21 +58,30 @@ function forApi(messages: ChatMessage[]): ApiMessage[] {
   })
 }
 
-async function ask(messages: ApiMessage[], force: ToolName | null, signal: AbortSignal) {
+async function post(path: string, body: object, signal?: AbortSignal): Promise<unknown> {
   const token = await auth.currentUser?.getIdToken()
   if (!token) throw new Error("Signed out.")
-  const res = await fetch("/api/agent", {
+  const res = await fetch(path, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify(force ? { messages, force } : { messages }),
-    signal,
+    body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
   })
   const json: unknown = await res.json().catch(() => null)
   if (!res.ok) {
     const error = z.object({ error: z.string() }).safeParse(json)
     throw new Error(error.success ? error.data.error : `Agent failed (${res.status}).`)
   }
-  return agentReply.parse(json).message
+  return json
+}
+
+async function ask(messages: ApiMessage[], force: ToolName | null, signal: AbortSignal) {
+  return agentReply.parse(await post("/api/agent", force ? { messages, force } : { messages }, signal)).message
+}
+
+async function nameChat(question: string, answer: string): Promise<string> {
+  const json = await post("/api/agent/title", { question: question.slice(0, 600), answer: answer.slice(0, 600) })
+  return z.object({ title: z.string() }).parse(json).title
 }
 
 function parseArgs(raw: string): Record<string, unknown> {
@@ -92,11 +107,43 @@ export function useAgent(ctx: ToolContext) {
       const prev = all.find((c) => c.id === id)
       const first = messages.find((m) => m.role === "user")
       const title = prev?.title ?? (first?.display ?? (first?.role === "user" ? first.content : "")).slice(0, 48)
-      const next = [{ id, title, updatedAt: Date.now(), messages }, ...all.filter((c) => c.id !== id)]
+      const next = [{ id, title, named: prev?.named ?? false, updatedAt: Date.now(), messages }, ...all.filter((c) => c.id !== id)]
       saveChats(next)
       return next
     })
   }, [])
+
+  const rename = useCallback((id: string, title: string) => {
+    setChats((all) => {
+      const next = all.map((c) => (c.id === id ? { ...c, title, named: true } : c))
+      saveChats(next)
+      return next
+    })
+  }, [])
+
+  // One small extra request per chat, after its first real answer.
+  const nameIfNeeded = useCallback(
+    async (id: string, log: ChatMessage[]) => {
+      const question = log.find((m) => m.role === "user")
+      const answer = log.find((m) => m.role === "assistant" && m.content)
+      if (question?.role !== "user" || answer?.role !== "assistant" || !answer.content) return
+      try {
+        rename(id, await nameChat(question.display ?? question.content, answer.content))
+      } catch {}
+    },
+    [rename],
+  )
+
+  // Chats from before naming existed get a name too, one at a time.
+  const backfilled = useRef(false)
+  useEffect(() => {
+    if (backfilled.current) return
+    backfilled.current = true
+    const unnamed = chats.filter((c) => !c.named).slice(0, 10)
+    void (async () => {
+      for (const c of unnamed) await nameIfNeeded(c.id, c.messages)
+    })()
+  }, [chats, nameIfNeeded])
 
   const execute = useCallback(async (call: ToolCall, signal: AbortSignal): Promise<string | null> => {
     const name = call.function.name
@@ -162,6 +209,7 @@ export function useAgent(ctx: ToolContext) {
             break
           }
         }
+        if (!chats.find((c) => c.id === id)?.named) void nameIfNeeded(id, log)
       } catch (e) {
         if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Something went wrong.")
       } finally {
@@ -169,7 +217,7 @@ export function useAgent(ctx: ToolContext) {
         setBusy(false)
       }
     },
-    [activeId, busy, chats, commit, execute],
+    [activeId, busy, chats, commit, execute, nameIfNeeded],
   )
 
   const stop = useCallback(() => abort.current?.abort(), [])
