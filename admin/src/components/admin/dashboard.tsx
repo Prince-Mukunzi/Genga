@@ -1,6 +1,6 @@
 "use client"
 
-import { RefreshIcon } from "@hugeicons/core-free-icons"
+import { ArrowExpand01Icon, ArrowShrink01Icon, RefreshIcon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import type { User } from "firebase/auth"
 import { AnimatePresence, MotionConfig, motion, useAnimationControls } from "motion/react"
@@ -18,6 +18,7 @@ import { springs } from "@/components/motion/springs"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import type { Overview } from "@/lib/queries"
 import { timeAgo } from "@/lib/usage"
+import { cn } from "@/lib/utils"
 
 const IDS = NAV.flatMap((g) => g.items.map((i) => i.id))
 
@@ -56,6 +57,29 @@ function useNow(intervalMs: number) {
   return now
 }
 
+const WIDE_KEY = "genga-admin-wide"
+
+function useWideLayout(): [boolean, () => void] {
+  const [wide, setWide] = useState(() => {
+    try {
+      return localStorage.getItem(WIDE_KEY) === "1"
+    } catch {
+      return false
+    }
+  })
+  const toggle = () =>
+    setWide((w) => {
+      try {
+        localStorage.setItem(WIDE_KEY, w ? "0" : "1")
+      } catch {}
+      return !w
+    })
+  return [wide, toggle]
+}
+
+const CHIP =
+  "flex h-9 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+
 export function Dashboard({
   user,
   overview: o,
@@ -72,9 +96,14 @@ export function Dashboard({
   const [active, go] = useScrollSpy()
   const now = useNow(30_000)
   const spin = useAnimationControls()
+  const [wide, toggleWide] = useWideLayout()
+  const gutter = wide ? "px-4 lg:px-6" : "px-6 lg:px-10"
 
   function refresh() {
-    void spin.start({ rotate: [0, 360], transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } })
+    void spin.start({
+      rotate: [0, 360],
+      transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
+    })
     onRefresh()
   }
 
@@ -83,9 +112,9 @@ export function Dashboard({
       <SidebarProvider>
         <AppSidebar active={active} onNavigate={go} user={user} onSignOut={onSignOut} />
         <SidebarInset className="min-w-0 bg-background">
-          <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-background/80 px-6 py-4 backdrop-blur-md lg:px-10">
+          <header className={`sticky top-0 z-20 flex items-center justify-between gap-3 bg-background/80 py-4 backdrop-blur-md ${gutter}`}>
             <div className="flex items-center gap-2">
-              <SidebarTrigger className="md:hidden" />
+              <SidebarTrigger className="size-9 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground" />
               <div className="flex h-9 items-center gap-2 overflow-hidden rounded-full border border-border bg-card px-4 text-sm">
                 <span className="text-muted-foreground">Admin</span>
                 <span className="text-muted-foreground/50">/</span>
@@ -102,18 +131,26 @@ export function Dashboard({
                 </AnimatePresence>
               </div>
             </div>
-            <button
-              onClick={refresh}
-              className="flex h-9 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <motion.span animate={spin}>
-                <HugeiconsIcon icon={RefreshIcon} size={16} />
-              </motion.span>
-              Synced {timeAgo(refreshedAt, now).toLowerCase()}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={toggleWide}
+                aria-pressed={wide}
+                aria-label={wide ? "Narrow layout" : "Wide layout"}
+                title={wide ? "Narrow layout" : "Wide layout"}
+                className={cn(CHIP, "w-9 shrink-0 justify-center px-0")}
+              >
+                <HugeiconsIcon icon={wide ? ArrowShrink01Icon : ArrowExpand01Icon} size={16} />
+              </button>
+              <button onClick={refresh} className={CHIP}>
+                <motion.span animate={spin}>
+                  <HugeiconsIcon icon={RefreshIcon} size={16} />
+                </motion.span>
+                Synced {timeAgo(refreshedAt, now).toLowerCase()}
+              </button>
+            </div>
           </header>
 
-          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-16 px-6 pb-24 lg:px-10">
+          <div className={`mx-auto flex w-full flex-col gap-16 pb-24 ${gutter} ${wide ? "max-w-none" : "max-w-[1280px]"}`}>
             <section id="users" className="scroll-mt-24">
               <Reveal>
                 <h1 className="mt-4 text-5xl font-medium tracking-[-0.03em]">Users</h1>
@@ -126,7 +163,11 @@ export function Dashboard({
                 <div className="mb-4 flex items-baseline gap-3">
                   <h2 className="text-lg font-medium">Overview</h2>
                   <span className="text-sm text-muted-foreground">
-                    {new Date().toLocaleDateString("en-US", { month: "short", year: "numeric" })} vs last month
+                    {new Date().toLocaleDateString("en-US", {
+                      month: "short",
+                      year: "numeric",
+                    })}{" "}
+                    vs last month
                   </span>
                 </div>
                 <div className="grid gap-3 lg:grid-cols-[1.7fr_1fr_1fr] lg:grid-rows-2">

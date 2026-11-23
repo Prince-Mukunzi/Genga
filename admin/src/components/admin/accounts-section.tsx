@@ -1,9 +1,10 @@
 "use client"
 
-import { AnimatePresence, motion } from "motion/react"
+import { motion } from "motion/react"
 import { useState } from "react"
 
 import { SectionHeader } from "@/components/admin/insight-sections"
+import { MixStrip } from "@/components/admin/mix-strip"
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Segmented } from "@/components/motion/segmented"
@@ -35,7 +36,6 @@ export function AccountsSection({ o }: { o: Overview }) {
     const members = brands.filter((b) => b.kind === g.kind && b.value > 0).sort((a, b) => b.value - a.value)
     return { ...g, members, value: members.reduce((s, b) => s + b.value, 0) }
   })
-  const focused = brands.find((b) => b.id === hover)
 
   return (
     <Reveal>
@@ -54,40 +54,12 @@ export function AccountsSection({ o }: { o: Overview }) {
       </SectionHeader>
 
       <Spotlight className="rounded-[22px] border border-border bg-card p-6">
-        <div className="mb-3 flex h-5 items-center justify-between text-sm text-muted-foreground">
-          <span>{metric === "accounts" ? "Every account people added" : "The account people use most"}</span>
-          <AnimatePresence mode="popLayout" initial={false}>
-            {focused && (
-              <motion.span
-                key={focused.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={springs.snappy}
-                className="tabular text-foreground"
-              >
-                {focused.name} · {focused.value.toLocaleString("en-US")} · {fmt(share(focused.value, total))}
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <div className="flex h-11 gap-[3px] overflow-hidden rounded-xl" onPointerLeave={() => setHover(null)}>
-          {groups.flatMap((g) =>
-            g.members.map((b, i) => (
-              <motion.span
-                key={b.id}
-                onPointerEnter={() => setHover(b.id)}
-                className="h-full min-w-[3px] cursor-default first:rounded-l-xl last:rounded-r-xl"
-                style={{ backgroundColor: b.color, flexBasis: 0 }}
-                initial={{ flexGrow: 0.0001 }}
-                whileInView={{ flexGrow: b.value, opacity: hover === null || hover === b.id ? 1 : 0.3 }}
-                viewport={{ once: false }}
-                transition={{ ...springs.roll, delay: hover === null ? 0.1 + i * 0.05 : 0 }}
-              />
-            )),
-          )}
-        </div>
+        <MixStrip
+          label={metric === "accounts" ? "Every account people added" : "The account people use most"}
+          segments={groups.flatMap((g) => g.members.map((b) => ({ id: b.id, label: b.name, value: b.value, color: b.color })))}
+          hover={hover}
+          onHover={(id) => setHover(id as BrandId | null)}
+        />
 
         <div className="mt-8 grid gap-8 md:grid-cols-3">
           {groups.map((g, gi) => (

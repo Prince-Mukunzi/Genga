@@ -1,6 +1,9 @@
 "use client"
 
 import { motion } from "motion/react"
+import { useState } from "react"
+
+import { MixStrip, type MixSegment } from "@/components/admin/mix-strip"
 
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber, compact } from "@/components/motion/rolling-number"
@@ -35,10 +38,11 @@ function Stat({ label, value, hint, delay = 0 }: { label: string; value: number;
 
 export function ActivitySection({ o }: { o: Overview }) {
   const total = o.expenses + o.incomes + o.transfers
-  const parts = [
-    { key: "Expenses", value: o.expenses, className: "bg-genga-red" },
-    { key: "Income", value: o.incomes, className: "bg-genga-green" },
-    { key: "Transfers", value: o.transfers, className: "bg-genga-blue" },
+  const [hover, setHover] = useState<string | null>(null)
+  const parts: MixSegment[] = [
+    { id: "expenses", label: "Expenses", value: o.expenses, color: "var(--genga-red)" },
+    { id: "income", label: "Income", value: o.incomes, color: "var(--genga-green)" },
+    { id: "transfers", label: "Transfers", value: o.transfers, color: "var(--genga-blue)" },
   ]
 
   return (
@@ -50,26 +54,18 @@ export function ActivitySection({ o }: { o: Overview }) {
         <Stat label="Per active device" value={o.active30 > 0 ? o.transactions30d / o.active30 : 0} hint="Last 30 days" delay={0.2} />
         <Stat label="Recurring" value={o.recurring} hint="Bills and salaries" delay={0.3} />
       </div>
-      <Spotlight className="mt-3 rounded-[22px] border border-border bg-card p-5">
-        <p className="mb-4 text-sm text-muted-foreground">Transaction mix</p>
-        <div className="flex h-3 gap-[3px] overflow-hidden rounded-full">
-          {parts.map((p, i) => (
-            <motion.span
-              key={p.key}
-              className={cn("h-full rounded-full", p.className)}
-              initial={{ flexGrow: 0.0001 }}
-              whileInView={{ flexGrow: Math.max(p.value, 0.0001) }}
-              viewport={{ once: true }}
-              transition={{ ...springs.roll, delay: 0.2 + i * 0.12 }}
-              style={{ flexBasis: 0 }}
-            />
-          ))}
-        </div>
+      <Spotlight className="mt-3 rounded-[22px] border border-border bg-card p-6">
+        <MixStrip label="Transaction mix" segments={parts} hover={hover} onHover={setHover} />
         <div className="mt-4 flex flex-wrap gap-6 text-sm">
           {parts.map((p) => (
-            <span key={p.key} className="flex items-center gap-2">
-              <span className={cn("size-2 rounded-full", p.className)} />
-              {p.key}
+            <span
+              key={p.id}
+              onPointerEnter={() => setHover(p.id)}
+              onPointerLeave={() => setHover(null)}
+              className={cn("flex items-center gap-2 transition-opacity", hover !== null && hover !== p.id && "opacity-40")}
+            >
+              <span className="size-2.5 rounded-full" style={{ backgroundColor: p.color }} />
+              {p.label}
               <span className="tabular text-muted-foreground">{pct(p.value, total)}%</span>
             </span>
           ))}

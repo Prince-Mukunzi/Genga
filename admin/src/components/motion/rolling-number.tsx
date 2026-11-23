@@ -35,22 +35,22 @@ export function RollingNumber({
         const digit = DIGITS.indexOf(char)
         if (digit === -1) {
           return (
-            <span key={`s${fromRight}`} aria-hidden className="h-[1em] leading-[1]">
+            <span key={`s${fromRight}`} aria-hidden className="-my-[0.1em] h-[1.2em] leading-[1.2]">
               {char}
             </span>
           )
         }
         return (
-          <span key={`d${fromRight}`} aria-hidden className="relative inline-block h-[1em] overflow-hidden leading-[1]">
+          <span key={`d${fromRight}`} aria-hidden className="relative -my-[0.1em] inline-block h-[1.2em] overflow-hidden leading-[1.2]">
             <span className="invisible">0</span>
             <motion.span
-              className="absolute inset-x-0 top-0 flex flex-col leading-[1]"
+              className="absolute inset-x-0 top-0 flex flex-col leading-[1.2]"
               initial={{ y: "0%" }}
               animate={{ y: `${-digit * 10}%` }}
               transition={{ ...springs.roll, delay: delay + i * 0.06 }}
             >
               {DIGITS.map((d) => (
-                <span key={d} className="block h-[1em] leading-[1]">
+                <span key={d} className="block h-[1.2em] leading-[1.2]">
                   {d}
                 </span>
               ))}

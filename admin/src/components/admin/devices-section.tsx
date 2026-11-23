@@ -14,12 +14,13 @@ import {
   UsageBar,
 } from "@/components/admin/device-parts"
 import { SectionHeader } from "@/components/admin/insight-sections"
+import { Pagination } from "@/components/admin/pagination"
 import { Segmented } from "@/components/motion/segmented"
 import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDevices } from "@/hooks/use-devices"
-import type { DeviceFilter } from "@/lib/queries"
+import { type DeviceFilter, PAGE_SIZE } from "@/lib/queries"
 import { type Device, brandName, spaceKindOf, statusOf, timeAgo } from "@/lib/usage"
 
 type View = "table" | "cards"
@@ -128,7 +129,8 @@ export function DevicesSection({ total }: { total: number }) {
   const [filter, setFilter] = useState<DeviceFilter>("all")
   const [view, setView] = useState<View>("table")
   const [search, setSearch] = useState("")
-  const { devices, loading, done, error, loadMore } = useDevices(filter, search)
+  const { devices, page, pages, total: matching, loading, error, goTo } = useDevices(filter, search)
+  const first = (page - 1) * PAGE_SIZE
   const max = Math.max(1, ...devices.map((d) => d.transactions30d))
 
   return (
@@ -171,7 +173,7 @@ export function DevicesSection({ total }: { total: number }) {
 
       <LayoutGroup>
         {view === "table" ? (
-          <div role="table" className="overflow-x-auto rounded-[22px] border border-border bg-card">
+          <div role="table" className={`overflow-x-auto rounded-[22px] border border-border bg-card transition-opacity ${loading ? "opacity-50" : ""}`}>
             <div className="min-w-[760px]">
               <div role="row" className={`${ROW} px-5 py-3 text-xs text-muted-foreground`}>
                 <span>Device</span>
@@ -199,7 +201,7 @@ export function DevicesSection({ total }: { total: number }) {
         )}
       </LayoutGroup>
 
-      {loading && (
+      {loading && devices.length === 0 && (
         <div className="mt-3 flex flex-col gap-2">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-14 rounded-2xl bg-card" />
@@ -211,19 +213,21 @@ export function DevicesSection({ total }: { total: number }) {
           {search ? "No device ID starts with that." : "No devices in this group yet."}
         </p>
       )}
-      {!loading && !done && devices.length > 0 && (
-        <div className="mt-4 flex justify-center">
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            transition={springs.press}
-            onClick={loadMore}
-            className="h-10 rounded-full border border-border bg-card px-5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Show more devices
-          </motion.button>
+      {devices.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="tabular text-sm text-muted-foreground">
+            {first + 1}–{first + devices.length} of {matching.toLocaleString("en-US")}
+          </p>
+          <Pagination
+            page={page}
+            pages={pages}
+            onChange={(p) => {
+              void goTo(p)
+              document.getElementById("devices")?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }}
+          />
         </div>
       )}
-      {done && devices.length > 0 && <p className="py-6 text-center text-xs text-muted-foreground">That&apos;s every device.</p>}
     </section>
   )
 }

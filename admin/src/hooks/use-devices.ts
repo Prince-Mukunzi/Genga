@@ -3,52 +3,55 @@
 import type { QueryDocumentSnapshot } from "firebase/firestore"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { type DeviceFilter, fetchDevices } from "@/lib/queries"
+import { type DeviceFilter, PAGE_SIZE, countDevices, fetchDevicePage } from "@/lib/queries"
 import type { Device } from "@/lib/usage"
 
 type State = {
+  page: number
   devices: Device[]
+  total: number
   loading: boolean
-  done: boolean
   error: string | null
 }
 
+const failure = (e: unknown) => (e instanceof Error ? e.message : "Couldn't load devices.")
+
 export function useDevices(filter: DeviceFilter, search: string) {
-  const [state, setState] = useState<State>({ devices: [], loading: true, done: false, error: null })
-  const cursor = useRef<QueryDocumentSnapshot | null>(null)
+  const [state, setState] = useState<State>({ page: 1, devices: [], total: 0, loading: true, error: null })
+  const lastOfPage = useRef(new Map<number, QueryDocumentSnapshot>())
   const request = useRef(0)
 
-  const loadPage = useCallback(
-    async (reset: boolean) => {
+  const load = useCallback(
+    async (page: number) => {
       const id = ++request.current
-      if (reset) cursor.current = null
-      setState((s) => ({ ...s, loading: true, error: null, ...(reset ? { devices: [], done: false } : {}) }))
+      setState((s) => ({ ...s, page, loading: true, error: null }))
+
+      let from = page - 1
+      while (from > 0 && !lastOfPage.current.has(from)) from--
       try {
-        const page = await fetchDevices(filter, search, reset ? null : cursor.current)
+        const result = await fetchDevicePage(filter, search, lastOfPage.current.get(from) ?? null, page - 1 - from)
         if (id !== request.current) return
-        cursor.current = page.cursor
-        setState((s) => ({
-          devices: reset ? page.devices : [...s.devices, ...page.devices],
-          loading: false,
-          done: page.cursor === null,
-          error: null,
-        }))
+        if (result.last) lastOfPage.current.set(page, result.last)
+        setState((s) => ({ ...s, devices: result.devices, loading: false }))
       } catch (e) {
-        if (id !== request.current) return
-        setState((s) => ({ ...s, loading: false, error: e instanceof Error ? e.message : "Couldn't load devices." }))
+        if (id === request.current) setState((s) => ({ ...s, loading: false, error: failure(e) }))
       }
     },
     [filter, search],
   )
 
   useEffect(() => {
-    const t = setTimeout(() => void loadPage(true), search ? 250 : 0)
+    const t = setTimeout(() => {
+      lastOfPage.current.clear()
+      void load(1)
+      countDevices(filter, search).then(
+        (total) => setState((s) => ({ ...s, total })),
+        (e: unknown) => setState((s) => ({ ...s, error: failure(e) })),
+      )
+    }, search ? 250 : 0)
     return () => clearTimeout(t)
-  }, [loadPage, search])
+  }, [load, filter, search])
 
-  const loadMore = useCallback(() => {
-    if (!state.loading && !state.done) void loadPage(false)
-  }, [loadPage, state.loading, state.done])
-
-  return { ...state, loadMore }
+  const pages = Math.max(1, Math.ceil(state.total / PAGE_SIZE))
+  return { ...state, pages, goTo: load }
 }

@@ -208,10 +208,10 @@ export type DeviceFilter = "all" | "active" | "new" | "dormant"
 
 export type DevicePage = {
   devices: Device[]
-  cursor: QueryDocumentSnapshot | null
+  last: QueryDocumentSnapshot | null
 }
 
-const PAGE = 24
+export const PAGE_SIZE = 24
 
 function filterConstraints(filter: DeviceFilter): QueryConstraint[] {
   switch (filter) {
@@ -231,20 +231,31 @@ function parse(doc: QueryDocumentSnapshot): Device | null {
   return result.success ? { id: doc.id, ...result.data } : null
 }
 
-export async function fetchDevices(
+function deviceConstraints(filter: DeviceFilter, search: string): QueryConstraint[] {
+  const term = search.trim()
+  return term
+    ? [orderBy(documentId()), where(documentId(), ">=", term), where(documentId(), "<", `${term}\uf8ff`)]
+    : filterConstraints(filter)
+}
+
+export async function countDevices(filter: DeviceFilter, search: string): Promise<number> {
+  const snap = await getCountFromServer(query(usage, ...deviceConstraints(filter, search)))
+  return snap.data().count
+}
+
+// Firestore has no offset, so reaching a page without a cursor reads the
+// pages in between and drops them.
+export async function fetchDevicePage(
   filter: DeviceFilter,
   search: string,
-  cursor: QueryDocumentSnapshot | null,
+  after: QueryDocumentSnapshot | null,
+  skipPages: number,
 ): Promise<DevicePage> {
-  const term = search.trim()
-  const constraints: QueryConstraint[] = term
-    ? [orderBy(documentId()), where(documentId(), ">=", term), where(documentId(), "<", `${term}`)]
-    : filterConstraints(filter)
-  if (cursor) constraints.push(startAfter(cursor))
-  constraints.push(limit(PAGE))
+  const constraints = deviceConstraints(filter, search)
+  if (after) constraints.push(startAfter(after))
+  constraints.push(limit((skipPages + 1) * PAGE_SIZE))
 
   const snap = await getDocs(query(usage, ...constraints))
-  const devices = snap.docs.map(parse).filter((d): d is Device => d !== null)
-  const last = snap.docs.at(-1) ?? null
-  return { devices, cursor: snap.docs.length === PAGE ? last : null }
+  const docs = snap.docs.slice(skipPages * PAGE_SIZE)
+  return { devices: docs.map(parse).filter((d): d is Device => d !== null), last: docs.at(-1) ?? null }
 }

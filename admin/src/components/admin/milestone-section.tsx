@@ -5,28 +5,13 @@ import { useRef } from "react"
 
 import { GengaMark } from "@/components/admin/genga-mark"
 import { RollingNumber } from "@/components/motion/rolling-number"
-import { springs } from "@/components/motion/springs"
 import type { Overview } from "@/lib/queries"
-
-const STEPS = [1, 2.5, 5]
-
-// 1k, 2.5k, 5k, 10k, 25k, 50k, 100k ... the next round number above `value`.
-export function nextMilestone(value: number): number {
-  for (let scale = 1000; ; scale *= 10) {
-    for (const step of STEPS) {
-      const target = step * scale
-      if (target > value) return target
-    }
-  }
-}
 
 const full = (v: number) => Math.round(v).toLocaleString("en-US")
 
 export function MilestoneSection({ o }: { o: Overview }) {
   const ref = useRef<HTMLDivElement>(null)
   const seen = useInView(ref, { once: true, amount: 0.4 })
-  const target = nextMilestone(o.transactions)
-  const progress = Math.min(o.transactions / target, 1)
   const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
 
   return (
@@ -51,7 +36,7 @@ export function MilestoneSection({ o }: { o: Overview }) {
         <span className="text-sm text-muted-foreground">{today}</span>
       </div>
 
-      <div className="py-16 text-center sm:py-24">
+      <div className="pt-16 pb-6 text-center sm:pt-24 sm:pb-10">
         <motion.p
           initial={{ opacity: 0, y: 10 }}
           animate={seen ? { opacity: 1, y: 0 } : {}}
@@ -78,22 +63,6 @@ export function MilestoneSection({ o }: { o: Overview }) {
         </motion.p>
       </div>
 
-      <div className="mx-auto max-w-xl">
-        <div className="mb-3 flex items-baseline justify-between text-sm">
-          <span className="text-muted-foreground">Next milestone</span>
-          <span className="tabular">
-            {full(target)} <span className="text-muted-foreground">· {Math.floor(progress * 100)}%</span>
-          </span>
-        </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-genga-elevated">
-          <motion.div
-            className="h-full origin-left rounded-full bg-genga-brand"
-            initial={{ scaleX: 0 }}
-            animate={seen ? { scaleX: progress } : {}}
-            transition={{ ...springs.draw, delay: 0.9 }}
-          />
-        </div>
-      </div>
     </div>
   )
 }
