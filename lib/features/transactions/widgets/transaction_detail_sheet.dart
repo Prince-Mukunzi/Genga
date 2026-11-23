@@ -112,21 +112,12 @@ class _DetailContent extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (txn.type == TransactionType.expense) ...[
+              if (!isTransfer) ...[
                 GengaIconButton(
                   icon: AppIcons.userGroup,
                   size: 40,
                   fill: GengaColors.surfaceElevated,
-                  onTap: () {
-                    Navigator.of(context).pop();
-                    showPeopleEntry(
-                      context,
-                      PeopleEntry.split,
-                      amount: txn.amount,
-                      note: txn.note.isEmpty ? (cat?.name ?? '') : txn.note,
-                      transactionId: txn.id,
-                    );
-                  },
+                  onTap: () => _withPeople(context),
                 ),
                 if (canDelete) const SizedBox(width: 10),
               ],
@@ -233,6 +224,44 @@ class _DetailContent extends ConsumerWidget {
     );
   }
 
+  void _withPeople(BuildContext context) {
+    final txn = data.transaction;
+    final navigator = Navigator.of(context);
+    if (txn.type == TransactionType.income) {
+      navigator.pop();
+      _markAsLoan(navigator.context, txn);
+      return;
+    }
+    showGengaActionSheet(
+      context,
+      title: 'Who was this for?',
+      actions: [
+        SheetAction(
+          label: 'Lent to someone',
+          icon: AppIcons.arrowUpRight,
+          onTap: () {
+            navigator.pop();
+            _markAsLoan(navigator.context, txn);
+          },
+        ),
+        SheetAction(
+          label: 'Split the bill',
+          icon: AppIcons.userGroup,
+          onTap: () {
+            navigator.pop();
+            showPeopleEntry(
+              navigator.context,
+              PeopleEntry.split,
+              amount: txn.amount,
+              note: txn.note.isEmpty ? (data.category?.name ?? '') : txn.note,
+              transactionId: txn.id,
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
     final navigator = Navigator.of(context);
     navigator.pop();
@@ -248,14 +277,8 @@ class _Line extends StatelessWidget {
   final HugeIconData icon;
   final String label;
   final String value;
-  final bool action;
 
-  const _Line({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.action = false,
-  });
+  const _Line({required this.icon, required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
@@ -277,21 +300,9 @@ class _Line extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: action
-                  ? GengaTypography.body.copyWith(
-                      color: GengaColors.textSecondary,
-                    )
-                  : GengaTypography.body,
+              style: GengaTypography.body,
             ),
           ),
-          if (action) ...[
-            const SizedBox(width: 6),
-            const AppIcon(
-              AppIcons.chevronRight,
-              size: 14,
-              color: GengaColors.textTertiary,
-            ),
-          ],
         ],
       ),
     );
@@ -321,40 +332,7 @@ class _LoanLine extends ConsumerWidget {
       if (!debt.marked || debt.settledAt != null) return line;
       return Pressable(onTap: () => _unmark(context, ref, debt), child: line);
     }
-    if (txn.type == TransactionType.transfer) return const SizedBox.shrink();
-    final lent = txn.type == TransactionType.expense;
-    return Pressable(
-      onTap: () => _mark(context),
-      child: _Line(
-        icon: AppIcons.userGroup,
-        label: 'Loan',
-        value: lent ? 'Mark as lent' : 'Mark as borrowed',
-        action: true,
-      ),
-    );
-  }
-
-  void _mark(BuildContext context) {
-    final txn = data.transaction;
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    final name = txn.recipientName.trim();
-    showPeopleEntry(
-      navigator.context,
-      txn.type == TransactionType.expense
-          ? PeopleEntry.lend
-          : PeopleEntry.borrow,
-      amount: txn.amount,
-      note: txn.note,
-      marking: txn,
-      person: name.isEmpty
-          ? null
-          : PickedRecipient(
-              name: name,
-              phone: txn.recipientPhone,
-              kind: detectRecipientKind(txn.recipientPhone),
-            ),
-    );
+    return const SizedBox.shrink();
   }
 
   Future<void> _unmark(BuildContext context, WidgetRef ref, Debt debt) {
@@ -372,4 +350,22 @@ class _LoanLine extends ConsumerWidget {
       ],
     );
   }
+}
+
+void _markAsLoan(BuildContext context, TransactionEntry txn) {
+  final name = txn.recipientName.trim();
+  showPeopleEntry(
+    context,
+    txn.type == TransactionType.expense ? PeopleEntry.lend : PeopleEntry.borrow,
+    amount: txn.amount,
+    note: txn.note,
+    marking: txn,
+    person: name.isEmpty
+        ? null
+        : PickedRecipient(
+            name: name,
+            phone: txn.recipientPhone,
+            kind: detectRecipientKind(txn.recipientPhone),
+          ),
+  );
 }
