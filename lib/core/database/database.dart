@@ -75,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -154,6 +154,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 20) {
         await m.createTable(shortcutUses);
       }
+      if (from < 21) {
+        await m.addColumn(debts, debts.marked);
+        await m.addColumn(debts, debts.markedCategoryId);
+      }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
       await _createIndexes();
@@ -169,6 +173,7 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_accounts_space ON accounts (space_id)',
       'CREATE INDEX IF NOT EXISTS idx_bill_payments_recurring ON bill_payments (recurring_id)',
       'CREATE INDEX IF NOT EXISTS idx_debts_settled ON debts (settled_at)',
+      'CREATE INDEX IF NOT EXISTS idx_debts_transaction ON debts (transaction_id)',
       'CREATE INDEX IF NOT EXISTS idx_group_members_group ON savings_group_members (group_id)',
       'CREATE INDEX IF NOT EXISTS idx_group_payments_group ON savings_group_payments (group_id)',
       'CREATE INDEX IF NOT EXISTS idx_shortcut_uses_used_at ON shortcut_uses (used_at)',
@@ -1306,10 +1311,73 @@ class AppDatabase extends _$AppDatabase {
       debts,
     )..where((d) => d.id.equals(id))).getSingleOrNull();
     if (d == null) return;
+    if (d.marked && d.settledAt == null) {
+      return unmarkLoan(d.transactionId!);
+    }
     if (d.settledAt == null && await _loanTransfer(d) != null) {
       await deleteTransaction(d.transactionId!);
     }
     await (delete(debts)..where((d) => d.id.equals(id))).go();
+  });
+
+  Stream<Debt?> watchDebtForTransaction(int transactionId) =>
+      (select(debts)
+            ..where((d) => d.transactionId.equals(transactionId))
+            ..limit(1))
+          .watchSingleOrNull();
+
+  /// Turns a logged expense into money lent, or an income into money
+  /// borrowed, so it leaves spending and shows up as an IOU instead.
+  Future<void> markAsLoan({
+    required int transactionId,
+    required DebtsCompanion debt,
+  }) => transaction(() async {
+    final txn = await getTransaction(transactionId);
+    if (txn == null || txn.type == TransactionType.transfer) return;
+    final account = await getAccount(txn.accountId);
+    final loans = await _loansAccountId(account?.spaceId);
+    final lent = txn.type == TransactionType.expense;
+    await updateTransaction(
+      txn.copyWith(
+        type: TransactionType.transfer,
+        accountId: lent ? txn.accountId : loans,
+        toAccountId: Value(lent ? loans : txn.accountId),
+        categoryId: const Value(null),
+      ),
+    );
+    await into(debts).insert(
+      debt.copyWith(
+        amount: Value(txn.amount),
+        direction: Value(lent ? DebtDirection.theyOwe : DebtDirection.iOwe),
+        transactionId: Value(transactionId),
+        marked: const Value(true),
+        markedCategoryId: Value(txn.categoryId),
+      ),
+    );
+  });
+
+  /// Undoes [markAsLoan]: the transaction goes back to the expense or
+  /// income it was, with its category, and its IOU is removed.
+  Future<void> unmarkLoan(int transactionId) => transaction(() async {
+    final d =
+        await (select(debts)
+              ..where((d) => d.transactionId.equals(transactionId) & d.marked))
+            .getSingleOrNull();
+    final txn = await getTransaction(transactionId);
+    if (d == null || txn == null) return;
+    final lent = d.direction == DebtDirection.theyOwe;
+    final account = lent ? txn.accountId : txn.toAccountId;
+    if (account != null) {
+      await updateTransaction(
+        txn.copyWith(
+          type: lent ? TransactionType.expense : TransactionType.income,
+          accountId: account,
+          toAccountId: const Value(null),
+          categoryId: Value(d.markedCategoryId),
+        ),
+      );
+    }
+    await (delete(debts)..where((x) => x.id.equals(d.id))).go();
   });
 
   Future<int> _loansAccountId(int? spaceId) async {

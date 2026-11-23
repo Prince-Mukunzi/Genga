@@ -45,6 +45,10 @@ const List<WhatsNewTip> whatsNewTips = [
 
 final List<ShippedFeature> shippedFeatures = [
   (
+    date: DateTime(2026, 11, 23),
+    title: 'Mark a payment as money lent or borrowed, so it leaves your spending',
+  ),
+  (
     date: DateTime(2026, 11, 22),
     title: 'Launchpad opens as a sheet that remembers what you bought',
   ),

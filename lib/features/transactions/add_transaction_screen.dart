@@ -34,6 +34,7 @@ import 'package:genga/shared/widgets/genga_toast.dart';
 import 'package:genga/shared/widgets/pressable.dart';
 import 'package:genga/core/services/mtn_fee_service.dart';
 import 'package:genga/core/services/sms_source.dart';
+import 'package:genga/features/people/people_entry_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:genga/shared/brands/account_brand.dart';
@@ -359,6 +360,23 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                             tint: typeGlow,
                             onTap: _showDetails,
                           ),
+                          if (widget.smsSource != null &&
+                              widget.editing == null &&
+                              _amount > 0)
+                            Pressable(
+                              onTap: _saveAsLoan,
+                              child: Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Text(
+                                  _type == TransactionType.income
+                                      ? 'Borrowed from someone?'
+                                      : 'Lent to someone?',
+                                  style: GengaTypography.footnote.copyWith(
+                                    color: GengaColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
@@ -906,6 +924,24 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       );
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Money from an SMS that went to or came from a friend is a loan, not
+  /// spending or income, so it is saved as an IOU instead.
+  Future<void> _saveAsLoan() async {
+    final saved = await showPeopleEntry(
+      context,
+      _type == TransactionType.income ? PeopleEntry.borrow : PeopleEntry.lend,
+      amount: _amountRwf,
+      note: _note,
+      accountId: _selectedAccount?.id,
+    );
+    if (saved != true || !mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
     }
   }
 

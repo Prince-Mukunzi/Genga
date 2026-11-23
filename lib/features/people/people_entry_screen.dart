@@ -41,21 +41,29 @@ enum PeopleEntry { lend, borrow, split, circle }
 /// Opens the full-screen entry for lending, borrowing, splitting or
 /// starting a savings circle. A split of an existing transaction passes
 /// [transactionId] and skips the account, since that money is logged.
-Future<void> showPeopleEntry(
+/// [marking] turns a logged expense or income into a loan instead.
+/// Resolves to true once something was saved.
+Future<bool?> showPeopleEntry(
   BuildContext context,
   PeopleEntry mode, {
   double? amount,
   String note = '',
   int? transactionId,
+  TransactionEntry? marking,
+  int? accountId,
+  PickedRecipient? person,
 }) {
   return Navigator.of(context, rootNavigator: true).push(
-    CupertinoPageRoute<void>(
+    CupertinoPageRoute<bool>(
       fullscreenDialog: true,
       builder: (_) => PeopleEntryScreen(
         mode: mode,
         amount: amount,
         note: note,
         transactionId: transactionId,
+        marking: marking,
+        accountId: accountId,
+        person: person,
       ),
     ),
   );
@@ -66,6 +74,9 @@ class PeopleEntryScreen extends ConsumerStatefulWidget {
   final double? amount;
   final String note;
   final int? transactionId;
+  final TransactionEntry? marking;
+  final int? accountId;
+  final PickedRecipient? person;
 
   const PeopleEntryScreen({
     super.key,
@@ -73,6 +84,9 @@ class PeopleEntryScreen extends ConsumerStatefulWidget {
     this.amount,
     this.note = '',
     this.transactionId,
+    this.marking,
+    this.accountId,
+    this.person,
   });
 
   @override
@@ -84,7 +98,7 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
   late String _amountStr = widget.amount?.round().toString() ?? '0';
   late String _note = widget.note;
   Account? _account;
-  final _people = <PickedRecipient>[];
+  late final _people = <PickedRecipient>[?widget.person];
   final _fixed = <PickedRecipient, double>{};
   bool _includeMe = true;
   String _name = '';
@@ -101,7 +115,8 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
 
   bool get _circle => _mode == PeopleEntry.circle;
   bool get _single => _mode == PeopleEntry.lend || _mode == PeopleEntry.borrow;
-  bool get _hasAccount => !_circle && widget.transactionId == null;
+  bool get _marking => widget.marking != null;
+  bool get _hasAccount => !_circle && widget.transactionId == null && !_marking;
   double get _total => double.tryParse(_amountStr) ?? 0;
 
   double get _fixedSum => _people
@@ -323,7 +338,12 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
         final direction = _mode == PeopleEntry.lend
             ? DebtDirection.theyOwe
             : DebtDirection.iOwe;
-        if (account == null) {
+        if (widget.marking case final txn?) {
+          await db.markAsLoan(
+            transactionId: txn.id,
+            debt: debt(p, _total, direction),
+          );
+        } else if (account == null) {
           await db.insertDebts([debt(p, _total, direction)]);
         } else {
           await db.insertLoan(
@@ -331,7 +351,7 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
             accountId: account.id,
           );
         }
-        toast = 'IOU saved';
+        toast = _marking ? 'Moved to IOUs' : 'IOU saved';
       case PeopleEntry.split:
         final shares = [
           for (final p in _people)
@@ -374,7 +394,7 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
         return;
     }
     if (!mounted) return;
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
     showGengaToast(context, toast, icon: AppIcons.checkmarkCircle);
   }
 
@@ -448,6 +468,7 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
     final accounts = ref.watch(accountsProvider).valueOrNull ?? const [];
     final account = _hasAccount
         ? (_account ??
+              accounts.where((a) => a.id == widget.accountId).firstOrNull ??
               accounts.where((a) => a.isPrimary).firstOrNull ??
               accounts.firstOrNull)
         : null;
@@ -478,6 +499,13 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
                     const Spacer(),
                     if (_circle)
                       Text('Savings circle', style: GengaTypography.headline)
+                    else if (_marking)
+                      Text(
+                        _mode == PeopleEntry.lend
+                            ? 'Mark as lent'
+                            : 'Mark as borrowed',
+                        style: GengaTypography.headline,
+                      )
                     else
                       PillSwitcher<PeopleEntry>(
                         selected: _mode,
@@ -504,10 +532,7 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
                         ],
                       ),
                     const Spacer(),
-                    GengaIconButton(
-                      icon: AppIcons.contacts,
-                      onTap: _addPerson,
-                    ),
+                    GengaIconButton(icon: AppIcons.contacts, onTap: _addPerson),
                   ],
                 ),
               ),
@@ -600,18 +625,19 @@ class _PeopleEntryScreenState extends ConsumerState<PeopleEntryScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            EntranceAnimation.stagger(
-              index: 4,
-              slideOffset: 20,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: CalculatorKeypad(
-                  onKeyPressed: (key) => setState(
-                    () => _amountStr = handleAmountKey(_amountStr, key),
+            if (!_marking)
+              EntranceAnimation.stagger(
+                index: 4,
+                slideOffset: 20,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: CalculatorKeypad(
+                    onKeyPressed: (key) => setState(
+                      () => _amountStr = handleAmountKey(_amountStr, key),
+                    ),
                   ),
                 ),
               ),
-            ),
             EntranceAnimation.stagger(
               index: 5,
               slideOffset: 16,

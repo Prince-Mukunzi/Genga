@@ -119,6 +119,8 @@ class Debts extends Table {
   DateTimeColumn get date => dateTime()();
   DateTimeColumn get settledAt => dateTime().nullable()();
   IntColumn get transactionId => integer().nullable()();
+  BoolColumn get marked => boolean().withDefault(const Constant(false))();
+  IntColumn get markedCategoryId => integer().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 

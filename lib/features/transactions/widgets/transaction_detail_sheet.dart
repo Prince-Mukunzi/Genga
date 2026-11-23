@@ -13,13 +13,21 @@ import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/models/transaction_with_category.dart';
+import 'package:genga/core/database/database.dart';
+import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/space_provider.dart';
+import 'package:genga/features/pay/contact_picker.dart';
+import 'package:genga/shared/widgets/genga_sheets.dart';
 import 'package:genga/features/people/people_entry_screen.dart';
 import 'package:genga/features/transactions/add_transaction_screen.dart';
 import 'package:genga/shared/widgets/amount_text.dart';
 import 'package:genga/shared/widgets/category_icon.dart';
 import 'package:genga/shared/widgets/genga_bottom_sheet.dart';
 import 'package:genga/shared/widgets/pressable.dart';
+
+final _loanProvider = StreamProvider.autoDispose.family<Debt?, int>(
+  (ref, id) => ref.watch(databaseProvider).watchDebtForTransaction(id),
+);
 
 void showTransactionDetail({
   required BuildContext context,
@@ -194,6 +202,7 @@ class _DetailContent extends ConsumerWidget {
             ),
           if (txn.note.isNotEmpty)
             _Line(icon: AppIcons.note, label: 'Note', value: txn.note),
+          _LoanLine(data: data),
           if (ref.watch(isSharedSpaceProvider) && txn.createdBy.isNotEmpty)
             _Line(
               icon: AppIcons.personFill,
@@ -239,8 +248,14 @@ class _Line extends StatelessWidget {
   final HugeIconData icon;
   final String label;
   final String value;
+  final bool action;
 
-  const _Line({required this.icon, required this.label, required this.value});
+  const _Line({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.action = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -262,11 +277,99 @@ class _Line extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: GengaTypography.body,
+              style: action
+                  ? GengaTypography.body.copyWith(
+                      color: GengaColors.textSecondary,
+                    )
+                  : GengaTypography.body,
             ),
           ),
+          if (action) ...[
+            const SizedBox(width: 6),
+            const AppIcon(
+              AppIcons.chevronRight,
+              size: 14,
+              color: GengaColors.textTertiary,
+            ),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _LoanLine extends ConsumerWidget {
+  final TransactionWithCategory data;
+
+  const _LoanLine({required this.data});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final txn = data.transaction;
+    final debt = ref.watch(_loanProvider(txn.id)).valueOrNull;
+    if (debt != null) {
+      final first = debt.personName.split(RegExp(r'\s+')).first;
+      final line = _Line(
+        icon: AppIcons.userGroup,
+        label: 'Loan',
+        value: debt.settledAt != null
+            ? 'Settled with $first'
+            : debt.direction == DebtDirection.theyOwe
+            ? '$first owes you'
+            : 'You owe $first',
+      );
+      if (!debt.marked || debt.settledAt != null) return line;
+      return Pressable(onTap: () => _unmark(context, ref, debt), child: line);
+    }
+    if (txn.type == TransactionType.transfer) return const SizedBox.shrink();
+    final lent = txn.type == TransactionType.expense;
+    return Pressable(
+      onTap: () => _mark(context),
+      child: _Line(
+        icon: AppIcons.userGroup,
+        label: 'Loan',
+        value: lent ? 'Mark as lent' : 'Mark as borrowed',
+        action: true,
+      ),
+    );
+  }
+
+  void _mark(BuildContext context) {
+    final txn = data.transaction;
+    final navigator = Navigator.of(context);
+    navigator.pop();
+    final name = txn.recipientName.trim();
+    showPeopleEntry(
+      navigator.context,
+      txn.type == TransactionType.expense
+          ? PeopleEntry.lend
+          : PeopleEntry.borrow,
+      amount: txn.amount,
+      note: txn.note,
+      marking: txn,
+      person: name.isEmpty
+          ? null
+          : PickedRecipient(
+              name: name,
+              phone: txn.recipientPhone,
+              kind: detectRecipientKind(txn.recipientPhone),
+            ),
+    );
+  }
+
+  Future<void> _unmark(BuildContext context, WidgetRef ref, Debt debt) {
+    final lent = debt.direction == DebtDirection.theyOwe;
+    return showGengaActionSheet(
+      context,
+      title: 'Not a loan?',
+      actions: [
+        SheetAction(
+          label: lent ? 'Make it an expense again' : 'Make it income again',
+          icon: AppIcons.arrowRightArrowLeft,
+          onTap: () =>
+              ref.read(databaseProvider).unmarkLoan(data.transaction.id),
+        ),
+      ],
     );
   }
 }

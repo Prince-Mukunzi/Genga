@@ -4217,6 +4217,30 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _markedMeta = const VerificationMeta('marked');
+  @override
+  late final GeneratedColumn<bool> marked = GeneratedColumn<bool>(
+    'marked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("marked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _markedCategoryIdMeta = const VerificationMeta(
+    'markedCategoryId',
+  );
+  @override
+  late final GeneratedColumn<int> markedCategoryId = GeneratedColumn<int>(
+    'marked_category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -4240,6 +4264,8 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
     date,
     settledAt,
     transactionId,
+    marked,
+    markedCategoryId,
     createdAt,
   ];
   @override
@@ -4311,6 +4337,21 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         ),
       );
     }
+    if (data.containsKey('marked')) {
+      context.handle(
+        _markedMeta,
+        marked.isAcceptableOrUnknown(data['marked']!, _markedMeta),
+      );
+    }
+    if (data.containsKey('marked_category_id')) {
+      context.handle(
+        _markedCategoryIdMeta,
+        markedCategoryId.isAcceptableOrUnknown(
+          data['marked_category_id']!,
+          _markedCategoryIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -4364,6 +4405,14 @@ class $DebtsTable extends Debts with TableInfo<$DebtsTable, Debt> {
         DriftSqlType.int,
         data['${effectivePrefix}transaction_id'],
       ),
+      marked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}marked'],
+      )!,
+      markedCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}marked_category_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -4390,6 +4439,8 @@ class Debt extends DataClass implements Insertable<Debt> {
   final DateTime date;
   final DateTime? settledAt;
   final int? transactionId;
+  final bool marked;
+  final int? markedCategoryId;
   final DateTime createdAt;
   const Debt({
     required this.id,
@@ -4401,6 +4452,8 @@ class Debt extends DataClass implements Insertable<Debt> {
     required this.date,
     this.settledAt,
     this.transactionId,
+    required this.marked,
+    this.markedCategoryId,
     required this.createdAt,
   });
   @override
@@ -4423,6 +4476,10 @@ class Debt extends DataClass implements Insertable<Debt> {
     if (!nullToAbsent || transactionId != null) {
       map['transaction_id'] = Variable<int>(transactionId);
     }
+    map['marked'] = Variable<bool>(marked);
+    if (!nullToAbsent || markedCategoryId != null) {
+      map['marked_category_id'] = Variable<int>(markedCategoryId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -4442,6 +4499,10 @@ class Debt extends DataClass implements Insertable<Debt> {
       transactionId: transactionId == null && nullToAbsent
           ? const Value.absent()
           : Value(transactionId),
+      marked: Value(marked),
+      markedCategoryId: markedCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(markedCategoryId),
       createdAt: Value(createdAt),
     );
   }
@@ -4463,6 +4524,8 @@ class Debt extends DataClass implements Insertable<Debt> {
       date: serializer.fromJson<DateTime>(json['date']),
       settledAt: serializer.fromJson<DateTime?>(json['settledAt']),
       transactionId: serializer.fromJson<int?>(json['transactionId']),
+      marked: serializer.fromJson<bool>(json['marked']),
+      markedCategoryId: serializer.fromJson<int?>(json['markedCategoryId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -4481,6 +4544,8 @@ class Debt extends DataClass implements Insertable<Debt> {
       'date': serializer.toJson<DateTime>(date),
       'settledAt': serializer.toJson<DateTime?>(settledAt),
       'transactionId': serializer.toJson<int?>(transactionId),
+      'marked': serializer.toJson<bool>(marked),
+      'markedCategoryId': serializer.toJson<int?>(markedCategoryId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -4495,6 +4560,8 @@ class Debt extends DataClass implements Insertable<Debt> {
     DateTime? date,
     Value<DateTime?> settledAt = const Value.absent(),
     Value<int?> transactionId = const Value.absent(),
+    bool? marked,
+    Value<int?> markedCategoryId = const Value.absent(),
     DateTime? createdAt,
   }) => Debt(
     id: id ?? this.id,
@@ -4508,6 +4575,10 @@ class Debt extends DataClass implements Insertable<Debt> {
     transactionId: transactionId.present
         ? transactionId.value
         : this.transactionId,
+    marked: marked ?? this.marked,
+    markedCategoryId: markedCategoryId.present
+        ? markedCategoryId.value
+        : this.markedCategoryId,
     createdAt: createdAt ?? this.createdAt,
   );
   Debt copyWithCompanion(DebtsCompanion data) {
@@ -4527,6 +4598,10 @@ class Debt extends DataClass implements Insertable<Debt> {
       transactionId: data.transactionId.present
           ? data.transactionId.value
           : this.transactionId,
+      marked: data.marked.present ? data.marked.value : this.marked,
+      markedCategoryId: data.markedCategoryId.present
+          ? data.markedCategoryId.value
+          : this.markedCategoryId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -4543,6 +4618,8 @@ class Debt extends DataClass implements Insertable<Debt> {
           ..write('date: $date, ')
           ..write('settledAt: $settledAt, ')
           ..write('transactionId: $transactionId, ')
+          ..write('marked: $marked, ')
+          ..write('markedCategoryId: $markedCategoryId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -4559,6 +4636,8 @@ class Debt extends DataClass implements Insertable<Debt> {
     date,
     settledAt,
     transactionId,
+    marked,
+    markedCategoryId,
     createdAt,
   );
   @override
@@ -4574,6 +4653,8 @@ class Debt extends DataClass implements Insertable<Debt> {
           other.date == this.date &&
           other.settledAt == this.settledAt &&
           other.transactionId == this.transactionId &&
+          other.marked == this.marked &&
+          other.markedCategoryId == this.markedCategoryId &&
           other.createdAt == this.createdAt);
 }
 
@@ -4587,6 +4668,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
   final Value<DateTime> date;
   final Value<DateTime?> settledAt;
   final Value<int?> transactionId;
+  final Value<bool> marked;
+  final Value<int?> markedCategoryId;
   final Value<DateTime> createdAt;
   const DebtsCompanion({
     this.id = const Value.absent(),
@@ -4598,6 +4681,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     this.date = const Value.absent(),
     this.settledAt = const Value.absent(),
     this.transactionId = const Value.absent(),
+    this.marked = const Value.absent(),
+    this.markedCategoryId = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   DebtsCompanion.insert({
@@ -4610,6 +4695,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     required DateTime date,
     this.settledAt = const Value.absent(),
     this.transactionId = const Value.absent(),
+    this.marked = const Value.absent(),
+    this.markedCategoryId = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : personName = Value(personName),
        amount = Value(amount),
@@ -4625,6 +4712,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Expression<DateTime>? date,
     Expression<DateTime>? settledAt,
     Expression<int>? transactionId,
+    Expression<bool>? marked,
+    Expression<int>? markedCategoryId,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -4637,6 +4726,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
       if (date != null) 'date': date,
       if (settledAt != null) 'settled_at': settledAt,
       if (transactionId != null) 'transaction_id': transactionId,
+      if (marked != null) 'marked': marked,
+      if (markedCategoryId != null) 'marked_category_id': markedCategoryId,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -4651,6 +4742,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     Value<DateTime>? date,
     Value<DateTime?>? settledAt,
     Value<int?>? transactionId,
+    Value<bool>? marked,
+    Value<int?>? markedCategoryId,
     Value<DateTime>? createdAt,
   }) {
     return DebtsCompanion(
@@ -4663,6 +4756,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
       date: date ?? this.date,
       settledAt: settledAt ?? this.settledAt,
       transactionId: transactionId ?? this.transactionId,
+      marked: marked ?? this.marked,
+      markedCategoryId: markedCategoryId ?? this.markedCategoryId,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -4699,6 +4794,12 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
     if (transactionId.present) {
       map['transaction_id'] = Variable<int>(transactionId.value);
     }
+    if (marked.present) {
+      map['marked'] = Variable<bool>(marked.value);
+    }
+    if (markedCategoryId.present) {
+      map['marked_category_id'] = Variable<int>(markedCategoryId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -4717,6 +4818,8 @@ class DebtsCompanion extends UpdateCompanion<Debt> {
           ..write('date: $date, ')
           ..write('settledAt: $settledAt, ')
           ..write('transactionId: $transactionId, ')
+          ..write('marked: $marked, ')
+          ..write('markedCategoryId: $markedCategoryId, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -10690,6 +10793,8 @@ typedef $$DebtsTableCreateCompanionBuilder = DebtsCompanion Function({
   required DateTime date,
   Value<DateTime?> settledAt,
   Value<int?> transactionId,
+  Value<bool> marked,
+  Value<int?> markedCategoryId,
   Value<DateTime> createdAt,
 });
 typedef $$DebtsTableUpdateCompanionBuilder = DebtsCompanion Function({
@@ -10702,6 +10807,8 @@ typedef $$DebtsTableUpdateCompanionBuilder = DebtsCompanion Function({
   Value<DateTime> date,
   Value<DateTime?> settledAt,
   Value<int?> transactionId,
+  Value<bool> marked,
+  Value<int?> markedCategoryId,
   Value<DateTime> createdAt,
 });
 
@@ -10756,6 +10863,16 @@ class $$DebtsTableFilterComposer extends Composer<_$AppDatabase, $DebtsTable> {
 
   ColumnFilters<int> get transactionId => $composableBuilder(
     column: $table.transactionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get marked => $composableBuilder(
+    column: $table.marked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get markedCategoryId => $composableBuilder(
+    column: $table.markedCategoryId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10819,6 +10936,16 @@ class $$DebtsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get marked => $composableBuilder(
+    column: $table.marked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get markedCategoryId => $composableBuilder(
+    column: $table.markedCategoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -10867,6 +10994,14 @@ class $$DebtsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get marked =>
+      $composableBuilder(column: $table.marked, builder: (column) => column);
+
+  GeneratedColumn<int> get markedCategoryId => $composableBuilder(
+    column: $table.markedCategoryId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
@@ -10908,6 +11043,8 @@ class $$DebtsTableTableManager
                 Value<DateTime> date = const Value.absent(),
                 Value<DateTime?> settledAt = const Value.absent(),
                 Value<int?> transactionId = const Value.absent(),
+                Value<bool> marked = const Value.absent(),
+                Value<int?> markedCategoryId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => DebtsCompanion(
                 id: id,
@@ -10919,6 +11056,8 @@ class $$DebtsTableTableManager
                 date: date,
                 settledAt: settledAt,
                 transactionId: transactionId,
+                marked: marked,
+                markedCategoryId: markedCategoryId,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -10932,6 +11071,8 @@ class $$DebtsTableTableManager
                 required DateTime date,
                 Value<DateTime?> settledAt = const Value.absent(),
                 Value<int?> transactionId = const Value.absent(),
+                Value<bool> marked = const Value.absent(),
+                Value<int?> markedCategoryId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => DebtsCompanion.insert(
                 id: id,
@@ -10943,6 +11084,8 @@ class $$DebtsTableTableManager
                 date: date,
                 settledAt: settledAt,
                 transactionId: transactionId,
+                marked: marked,
+                markedCategoryId: markedCategoryId,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
