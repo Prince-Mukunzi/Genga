@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { motion } from "motion/react"
 import { useState } from "react"
 
+import { MixStrip } from "@/components/admin/mix-strip"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
@@ -152,19 +153,26 @@ export function SpaceBubbles({ o }: { o: Overview }) {
 }
 
 export function PlatformTile({ o }: { o: Overview }) {
+  const [hover, setHover] = useState<string | null>(null)
   const android = Math.max(o.devices - o.ios, 0)
   const sides = [
-    { key: "ios", label: "iOS", icon: Apple01Icon, value: o.ios, color: "var(--genga-brand)" },
-    { key: "android", label: "Android", icon: AndroidIcon, value: android, color: "var(--genga-brand-2)" },
+    { id: "ios", label: "iOS", icon: Apple01Icon, value: o.ios, color: "var(--genga-brand)" },
+    { id: "android", label: "Android", icon: AndroidIcon, value: android, color: "var(--genga-brand-2)" },
   ]
 
   return (
     <Tile className="flex flex-col">
-      <Label>iOS vs Android</Label>
-      <div className="mt-auto grid grid-cols-2 gap-4 pt-5">
+      <MixStrip label="iOS vs Android" segments={sides} hover={hover} onHover={setHover} />
+      <div className="mt-auto grid grid-cols-2 gap-4 pt-4">
         {sides.map((s, i) => (
-          <div key={s.key} className={cn(i === 1 && "text-right")}>
+          <div
+            key={s.id}
+            onPointerEnter={() => setHover(s.id)}
+            onPointerLeave={() => setHover(null)}
+            className={cn("transition-opacity", i === 1 && "text-right", hover !== null && hover !== s.id && "opacity-40")}
+          >
             <span className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", i === 1 && "justify-end")}>
+              <span className="size-2 rounded-full" style={{ backgroundColor: s.color }} />
               <HugeiconsIcon icon={s.icon} size={14} strokeWidth={1.8} />
               {s.label}
             </span>
@@ -174,22 +182,6 @@ export function PlatformTile({ o }: { o: Overview }) {
             </span>
           </div>
         ))}
-      </div>
-      <div className="mt-3 flex h-2 gap-[3px]">
-        {sides.map((s, i) => (
-          <motion.span
-            key={s.key}
-            className="h-full rounded-full"
-            style={{ backgroundColor: s.color, flexBasis: 0 }}
-            initial={{ flexGrow: 1 }}
-            animate={{ flexGrow: Math.max(s.value, 0.0001) }}
-            transition={{ ...springs.roll, delay: 0.5 + i * 0.05 }}
-          />
-        ))}
-      </div>
-      <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular">
-        <span>{o.ios.toLocaleString("en-US")} devices</span>
-        <span>{android.toLocaleString("en-US")} devices</span>
       </div>
     </Tile>
   )
