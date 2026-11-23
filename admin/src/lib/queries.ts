@@ -1,0 +1,242 @@
+import {
+  type AggregateSpec,
+  type QueryCompositeFilterConstraint,
+  type QueryConstraint,
+  type QueryDocumentSnapshot,
+  Timestamp,
+  collection,
+  documentId,
+  getAggregateFromServer,
+  getCountFromServer,
+  getDocs,
+  limit,
+  or,
+  orderBy,
+  query,
+  startAfter,
+  sum,
+  where,
+} from "firebase/firestore"
+
+import { db } from "@/lib/firebase"
+import { BRANDS, type BrandId, type Device, snapshotSchema } from "@/lib/usage"
+
+const usage = collection(db, "usage")
+const DAY = 86_400_000
+
+const ago = (days: number) => Timestamp.fromMillis(Date.now() - days * DAY)
+
+function startOfMonth(offset = 0): Timestamp {
+  const now = new Date()
+  return Timestamp.fromDate(new Date(now.getFullYear(), now.getMonth() + offset, 1))
+}
+
+async function aggregate<T extends AggregateSpec>(spec: T, ...constraints: QueryConstraint[]) {
+  const snap = await getAggregateFromServer(query(usage, ...constraints), spec)
+  return snap.data()
+}
+
+async function countWhere(...constraints: QueryConstraint[]): Promise<number> {
+  const snap = await getCountFromServer(query(usage, ...constraints))
+  return snap.data().count
+}
+
+async function countEither(filter: QueryCompositeFilterConstraint): Promise<number> {
+  const snap = await getCountFromServer(query(usage, filter))
+  return snap.data().count
+}
+
+export type Overview = {
+  devices: number
+  ios: number
+  activeToday: number
+  active7: number
+  active30: number
+  newThisMonth: number
+  newLastMonth: number
+  newByWeek: number[]
+  momoCapture: number
+  transactions: number
+  transactions30d: number
+  accounts: number
+  expenses: number
+  incomes: number
+  transfers: number
+  recurring: number
+  spacesPersonal: number
+  spacesFamily: number
+  spacesTeam: number
+  spaceMembers: number
+  budgets: number
+  customCategories: number
+  debtsLent: number
+  debtsBorrowed: number
+  savingsGroups: number
+  savingsMembers: number
+  brandAccounts: Record<BrandId, number>
+  brandMain: Record<BrandId, number>
+  adoption: Adoption
+}
+
+export type Adoption = {
+  momoCapture: number
+  budgets: number
+  customCategories: number
+  recurring: number
+  sharedSpace: number
+  savingsGroups: number
+  debts: number
+}
+
+const n = (v: number | null) => v ?? 0
+
+// Firestore caps a request at five aggregates, and a document missing any
+// summed field drops out of that whole request, so totals that must cover
+// every device (the count, each brand) get a request of their own.
+export async function fetchOverview(): Promise<Overview> {
+  const brandIds = BRANDS.map((b) => b.id)
+  const weeks = Array.from({ length: 8 }, (_, i) => 7 - i)
+
+  const [a, b, c, d, brandSums, brandMain, counts, newByWeek, adoption] = await Promise.all([
+    aggregate({
+      transactions: sum("transactions"),
+      transactions30d: sum("transactions30d"),
+      accounts: sum("accounts"),
+      recurring: sum("recurring"),
+    }),
+    aggregate({
+      spacesPersonal: sum("spacesPersonal"),
+      spacesFamily: sum("spacesFamily"),
+      spacesTeam: sum("spacesTeam"),
+      spaceMembers: sum("spaceMembers"),
+      budgets: sum("budgets"),
+    }),
+    aggregate({
+      expenses: sum("expenses"),
+      incomes: sum("incomes"),
+      transfers: sum("transfers"),
+      customCategories: sum("customCategories"),
+    }),
+    aggregate({
+      debtsLent: sum("debtsLent"),
+      debtsBorrowed: sum("debtsBorrowed"),
+      savingsGroups: sum("savingsGroups"),
+      savingsMembers: sum("savingsMembers"),
+    }),
+    Promise.all(brandIds.map((id) => aggregate({ total: sum(`brands.${id}`) }))),
+    Promise.all(brandIds.map((id) => countWhere(where("mainBrand", "==", id)))),
+    Promise.all([
+      countWhere(),
+      countWhere(where("platform", "==", "ios")),
+      countWhere(where("lastSeen", ">=", ago(1))),
+      countWhere(where("lastSeen", ">=", ago(7))),
+      countWhere(where("lastSeen", ">=", ago(30))),
+      countWhere(where("firstSeen", ">=", startOfMonth())),
+      countWhere(where("firstSeen", ">=", startOfMonth(-1)), where("firstSeen", "<", startOfMonth())),
+      countWhere(where("momoCapture", "==", true)),
+    ]),
+    Promise.all(
+      weeks.map((w) =>
+        countWhere(where("firstSeen", ">=", ago((w + 1) * 7)), where("firstSeen", "<", ago(w * 7))),
+      ),
+    ),
+    Promise.all([
+      countWhere(where("budgets", ">", 0)),
+      countWhere(where("customCategories", ">", 0)),
+      countWhere(where("recurring", ">", 0)),
+      countEither(or(where("spacesFamily", ">", 0), where("spacesTeam", ">", 0))),
+      countWhere(where("savingsGroups", ">", 0)),
+      countEither(or(where("debtsLent", ">", 0), where("debtsBorrowed", ">", 0))),
+    ]),
+  ])
+  const [budgets, customCategories, recurring, sharedSpace, savingsGroups, debts] = adoption
+
+  const brandAccounts = Object.fromEntries(brandIds.map((id, i) => [id, n(brandSums[i]?.total ?? null)])) as Record<BrandId, number>
+  const brandMainMap = Object.fromEntries(brandIds.map((id, i) => [id, brandMain[i] ?? 0])) as Record<BrandId, number>
+  const [devices, ios, activeToday, active7, active30, newThisMonth, newLastMonth, momoCapture] = counts
+
+  return {
+    devices: devices ?? 0,
+    ios: ios ?? 0,
+    activeToday: activeToday ?? 0,
+    active7: active7 ?? 0,
+    active30: active30 ?? 0,
+    newThisMonth: newThisMonth ?? 0,
+    newLastMonth: newLastMonth ?? 0,
+    newByWeek,
+    momoCapture: momoCapture ?? 0,
+    transactions: n(a.transactions),
+    transactions30d: n(a.transactions30d),
+    accounts: n(a.accounts),
+    recurring: n(a.recurring),
+    spacesPersonal: n(b.spacesPersonal),
+    spacesFamily: n(b.spacesFamily),
+    spacesTeam: n(b.spacesTeam),
+    spaceMembers: n(b.spaceMembers),
+    budgets: n(b.budgets),
+    expenses: n(c.expenses),
+    incomes: n(c.incomes),
+    transfers: n(c.transfers),
+    customCategories: n(c.customCategories),
+    debtsLent: n(d.debtsLent),
+    debtsBorrowed: n(d.debtsBorrowed),
+    savingsGroups: n(d.savingsGroups),
+    savingsMembers: n(d.savingsMembers),
+    brandAccounts,
+    brandMain: brandMainMap,
+    adoption: {
+      momoCapture: momoCapture ?? 0,
+      budgets: budgets ?? 0,
+      customCategories: customCategories ?? 0,
+      recurring: recurring ?? 0,
+      sharedSpace: sharedSpace ?? 0,
+      savingsGroups: savingsGroups ?? 0,
+      debts: debts ?? 0,
+    },
+  }
+}
+
+export type DeviceFilter = "all" | "active" | "new" | "dormant"
+
+export type DevicePage = {
+  devices: Device[]
+  cursor: QueryDocumentSnapshot | null
+}
+
+const PAGE = 24
+
+function filterConstraints(filter: DeviceFilter): QueryConstraint[] {
+  switch (filter) {
+    case "all":
+      return [orderBy("lastSeen", "desc")]
+    case "active":
+      return [where("lastSeen", ">=", ago(7)), orderBy("lastSeen", "desc")]
+    case "new":
+      return [where("firstSeen", ">=", ago(7)), orderBy("firstSeen", "desc")]
+    case "dormant":
+      return [where("lastSeen", "<", ago(30)), orderBy("lastSeen", "desc")]
+  }
+}
+
+function parse(doc: QueryDocumentSnapshot): Device | null {
+  const result = snapshotSchema.safeParse(doc.data())
+  return result.success ? { id: doc.id, ...result.data } : null
+}
+
+export async function fetchDevices(
+  filter: DeviceFilter,
+  search: string,
+  cursor: QueryDocumentSnapshot | null,
+): Promise<DevicePage> {
+  const term = search.trim()
+  const constraints: QueryConstraint[] = term
+    ? [orderBy(documentId()), where(documentId(), ">=", term), where(documentId(), "<", `${term}`)]
+    : filterConstraints(filter)
+  if (cursor) constraints.push(startAfter(cursor))
+  constraints.push(limit(PAGE))
+
+  const snap = await getDocs(query(usage, ...constraints))
+  const devices = snap.docs.map(parse).filter((d): d is Device => d !== null)
+  const last = snap.docs.at(-1) ?? null
+  return { devices, cursor: snap.docs.length === PAGE ? last : null }
+}
