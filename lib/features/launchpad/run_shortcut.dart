@@ -140,6 +140,11 @@ Future<void> runShortcut(
     return;
   }
 
+  if (!await dialUssd(code)) {
+    if (context.mounted) _cantDial(context);
+    return;
+  }
+
   final records =
       payFromOf(shortcut.payFrom) == PayFrom.momo && mode != AmountMode.none;
   final note = [shortcut.name, ...details].join(', ');
@@ -159,22 +164,28 @@ Future<void> runShortcut(
             usedAt: DateTime.now(),
           ),
         );
-  await dialUssd(code);
 
   if (useId != null && mode == AmountMode.after && context.mounted) {
     final paid = await showGengaAmountPrompt(
       context,
-      title: 'What did ${shortcut.name.toLowerCase()} cost?',
+      title: 'Did you buy a pack?',
       message: records
-          ? 'Genga logs it once you have bought the pack.'
-          : 'Saved so you can buy it again in one tap.',
+          ? 'Type what MTN charged and Genga logs it. Close this if you cancelled.'
+          : 'Type what it cost so you can buy it again in one tap.',
       initial: replay?.amount,
+      confirmLabel: records ? 'Log it' : 'Save',
     );
     if (paid == null || paid <= 0) return;
     await db.setShortcutUseAmount(useId, paid);
     if (records) await _record(ref, shortcut, paid, note);
   }
 }
+
+void _cantDial(BuildContext context) => showGengaToast(
+  context,
+  "This phone didn't open the dialer, so nothing was logged.",
+  icon: AppIcons.xmark,
+);
 
 /// Dials a code typed straight into the launchpad. Nothing is recorded,
 /// since Genga can't know what it buys.
@@ -184,7 +195,7 @@ Future<void> dialTypedCode(BuildContext context, String code) async {
     showGengaToast(context, 'That is not a USSD code.', icon: AppIcons.xmark);
     return;
   }
-  await dialUssd(filled);
+  if (!await dialUssd(filled) && context.mounted) _cantDial(context);
 }
 
 /// Turns what was typed into a dialable code, or null if it isn't one.
