@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { env } from "@/lib/env"
 import { auth } from "@/lib/firebase"
+import { type Insights, fetchInsights, recordToday } from "@/lib/insights"
 import { type Overview, fetchOverview } from "@/lib/queries"
 
 export type AdminState =
@@ -20,7 +21,7 @@ export type AdminState =
   | { kind: "signedOut" }
   | { kind: "denied"; user: User }
   | { kind: "error"; user: User; message: string }
-  | { kind: "ready"; user: User; overview: Overview; refreshedAt: Date }
+  | { kind: "ready"; user: User; overview: Overview; insights: Insights; refreshedAt: Date }
 
 // The Auth emulator accepts an unsigned JSON id token, so local runs sign in
 // as the admin the seed script listed without a Google window.
@@ -39,7 +40,9 @@ export function useAdmin() {
   const load = useCallback(async (u: User) => {
     try {
       const overview = await fetchOverview()
-      setState({ kind: "ready", user: u, overview, refreshedAt: new Date() })
+      await recordToday(overview)
+      const insights = await fetchInsights(overview.devices)
+      setState({ kind: "ready", user: u, overview, insights, refreshedAt: new Date() })
     } catch (e) {
       if (e instanceof FirebaseError && e.code === "permission-denied") {
         setState({ kind: "denied", user: u })

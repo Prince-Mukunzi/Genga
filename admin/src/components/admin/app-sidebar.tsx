@@ -3,6 +3,11 @@
 import {
   Award01Icon,
   ArrowDataTransferHorizontalIcon,
+  ChartLineData01Icon,
+  LayoutTable01Icon,
+  Money03Icon,
+  RepeatIcon,
+  Rocket01Icon,
   Logout01Icon,
   SmartPhone01Icon,
   SparklesIcon,
@@ -29,7 +34,19 @@ import {
 import { THEMES, setTheme, useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-export type SectionId = "users" | "accounts" | "activity" | "spaces" | "features" | "devices" | "milestone"
+export type SectionId =
+  | "users"
+  | "growth"
+  | "first-steps"
+  | "accounts"
+  | "activity"
+  | "money"
+  | "spaces"
+  | "features"
+  | "habits"
+  | "phones"
+  | "devices"
+  | "milestone"
 
 type Item = { id: SectionId; label: string; icon: IconSvgElement }
 
@@ -38,8 +55,11 @@ export const NAV: { group: string; items: Item[] }[] = [
     group: "Insights",
     items: [
       { id: "users", label: "Users", icon: UserMultipleIcon },
+      { id: "growth", label: "Growth", icon: ChartLineData01Icon },
+      { id: "first-steps", label: "First steps", icon: Rocket01Icon },
       { id: "accounts", label: "Accounts", icon: Wallet01Icon },
       { id: "activity", label: "Activity", icon: ArrowDataTransferHorizontalIcon },
+      { id: "money", label: "Money", icon: Money03Icon },
     ],
   },
   { group: "Social", items: [{ id: "spaces", label: "Spaces and groups", icon: UserGroupIcon }] },
@@ -47,7 +67,9 @@ export const NAV: { group: string; items: Item[] }[] = [
     group: "Product",
     items: [
       { id: "features", label: "Features", icon: SparklesIcon },
-      { id: "devices", label: "Devices", icon: SmartPhone01Icon },
+      { id: "habits", label: "Habits", icon: RepeatIcon },
+      { id: "phones", label: "Phones", icon: SmartPhone01Icon },
+      { id: "devices", label: "Devices", icon: LayoutTable01Icon },
       { id: "milestone", label: "Milestone", icon: Award01Icon },
     ],
   },

@@ -49,22 +49,23 @@ function device() {
   const lastSeen = new Date(Math.max(firstSeen.getTime(), now - idleDays * DAY - rand(0, 3_600_000)))
 
   const brands = Object.fromEntries(BRANDS.map((b) => [b, 0]))
-  const accountCount = rand(1, 5)
+  const stalled = chance(0.09)
+  const accountCount = stalled ? 0 : rand(1, 5)
   for (let i = 0; i < accountCount; i++) {
     const b = pick(BRANDS, BRAND_WEIGHTS)
     brands[b] = (brands[b] ?? 0) + 1
   }
-  const mainBrand = Object.keys(brands).sort((a, b) => brands[b] - brands[a])[0]
+  const mainBrand = accountCount === 0 ? "cash" : Object.keys(brands).sort((a, b) => brands[b] - brands[a])[0]
 
-  const transactions = Math.round(rand(3, 30) * Math.max(1, ageDays / 10))
-  const transactions30d = engaged ? Math.min(transactions, rand(8, 160)) : rand(0, 6)
+  const transactions = stalled || chance(0.08) ? 0 : Math.round(rand(3, 30) * Math.max(1, ageDays / 10))
+  const transactions30d = engaged ? Math.min(transactions, rand(8, 160)) : Math.min(transactions, rand(0, 6))
   const expenses = Math.round(transactions * (0.62 + Math.random() * 0.15))
   const incomes = Math.round((transactions - expenses) * 0.6)
   const family = chance(0.24) ? rand(1, 2) : 0
   const team = chance(0.07) ? 1 : 0
   const savingsGroups = chance(0.14) ? rand(1, 2) : 0
 
-  return {
+  const base = {
     v: 1,
     platform: chance(0.68) ? "ios" : "android",
     appVersion: pick(["1.0.0", "0.9.4", "0.9.1"], [70, 22, 8]),
@@ -93,6 +94,41 @@ function device() {
     momoCapture: brands.mtn_momo > 0 ? chance(0.78) : false,
     appIcon: pick(ICONS, [80, 12, 8]),
   }
+  // Devices still on an older build send the first version of the report.
+  if (chance(0.15)) return base
+  return { ...base, ...v2(base, ageDays, engaged, idleDays) }
+}
+
+function retained(ageDays, from, to, engaged) {
+  if (ageDays > 120 && chance(0.6)) return "unknown"
+  if (ageDays <= to) return ageDays >= from && engaged ? "yes" : "pending"
+  return chance(engaged ? 0.78 : 0.18) ? "yes" : "no"
+}
+
+function v2(d, ageDays, engaged, idleDays) {
+  const recent = d.transactions30d
+  const capture = d.momoCapture ? Math.round(recent * (0.25 + Math.random() * 0.4)) : 0
+  const recurring = d.recurring > 0 ? Math.min(recent - capture, rand(1, 6)) : 0
+  const dial = chance(0.35) ? Math.min(recent - capture - recurring, rand(1, 8)) : 0
+  const active = engaged ? Math.min(30, Math.round(30 - idleDays * 2 - rand(0, 14))) : rand(0, 3)
+  return {
+    v: 2,
+    appVersion: "1.1.0",
+    activeDays30: Math.max(idleDays < 30 ? 1 : 0, Math.min(active, ageDays + 1)),
+    retainedWeek2: retained(ageDays, 7, 13, engaged),
+    retainedMonth2: retained(ageDays, 30, 59, engaged && chance(0.75)),
+    sources30d: { manual: Math.max(recent - capture - recurring - dial, 0), capture, recurring, dial },
+    firstTransaction: d.transactions === 0 ? "never" : pick(["same_day", "first_week", "later", "never"], [58, 22, 9, 11]),
+    volumeBand: recent === 0 ? "none" : pick(["under_50k", "50k_250k", "250k_1m", "over_1m"], [22, 41, 27, 10]),
+    budgetsOver: d.budgets > 0 && chance(0.45) ? rand(1, d.budgets) : 0,
+    debtsSettled: chance(0.4) ? rand(1, 9) : 0,
+    savingsPayments30d: d.savingsGroups > 0 ? rand(0, 5) * d.savingsGroups : 0,
+    launchpad30d: chance(0.42) ? rand(1, 24) : 0,
+    widget: chance(d.platform === "ios" ? 0.31 : 0.18),
+    notifications: chance(0.64),
+    osMajor: d.platform === "ios" ? pick([27, 26, 18, 17, 16], [38, 34, 16, 8, 4]) : pick([17, 16, 15, 14, 13, 12], [10, 28, 26, 18, 11, 7]),
+    language: pick(["en", "rw", "fr", "sw"], [55, 32, 10, 3]),
+  }
 }
 
 async function commit(writes) {
@@ -109,7 +145,28 @@ const write = (path, data) => ({ update: { name: `${BASE}/${path}`, fields: fiel
 
 await commit([write("config/admins", { emails: [adminEmail] })])
 
-const all = Array.from({ length: deviceCount }, () => write(`usage/${uid()}`, device()))
+const devices = Array.from({ length: deviceCount }, device)
+const all = devices.map((d) => write(`usage/${uid()}`, d))
 for (let i = 0; i < all.length; i += 200) await commit(all.slice(i, i + 200))
+
+// A dashboard history with a few missed days, as if the admin skipped them.
+const history = []
+for (let back = 89; back >= 0; back--) {
+  if (back > 0 && chance(0.12)) continue
+  const day = new Date(Date.now() - back * DAY)
+  const existing = devices.filter((d) => d.firstSeen <= day)
+  const share = existing.length / deviceCount
+  history.push(
+    write(`stats/${day.toISOString().slice(0, 10)}`, {
+      day: new Date(day.toISOString().slice(0, 10)),
+      devices: existing.length,
+      active30: Math.round(existing.length * (0.8 + Math.random() * 0.06)),
+      active7: Math.round(existing.length * (0.6 + Math.random() * 0.08)),
+      transactions: Math.round(devices.reduce((s, d) => s + d.transactions, 0) * Math.pow(share, 1.3)),
+      transactions30d: Math.round(devices.reduce((s, d) => s + d.transactions30d, 0) * share * (0.9 + Math.random() * 0.2)),
+    }),
+  )
+}
+await commit(history)
 
 process.stdout.write(`Seeded ${deviceCount} devices. Admin: ${adminEmail}\n`)

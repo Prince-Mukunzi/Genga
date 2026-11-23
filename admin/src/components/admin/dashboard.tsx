@@ -11,11 +11,17 @@ import { DevicesSection } from "@/components/admin/devices-section"
 import { AccountsSection } from "@/components/admin/accounts-section"
 import { ActivitySection, FeaturesSection } from "@/components/admin/insight-sections"
 import { SocialSection } from "@/components/admin/social-section"
+import { FirstStepsSection } from "@/components/admin/first-steps-section"
+import { GrowthSection } from "@/components/admin/growth-section"
+import { HabitsSection } from "@/components/admin/habits-section"
 import { MilestoneSection } from "@/components/admin/milestone-section"
+import { MoneySection } from "@/components/admin/money-section"
+import { PhonesSection } from "@/components/admin/phones-section"
 import { HeroActive, MomoTile, PlatformTile, SpaceBubbles } from "@/components/admin/overview-cards"
 import { Reveal } from "@/components/motion/reveal"
 import { springs } from "@/components/motion/springs"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import type { Insights } from "@/lib/insights"
 import type { Overview } from "@/lib/queries"
 import { timeAgo } from "@/lib/usage"
 import { cn } from "@/lib/utils"
@@ -83,12 +89,14 @@ const CHIP =
 export function Dashboard({
   user,
   overview: o,
+  insights: i,
   refreshedAt,
   onRefresh,
   onSignOut,
 }: {
   user: User
   overview: Overview
+  insights: Insights
   refreshedAt: Date
   onRefresh: () => void
   onSignOut: () => void
@@ -179,17 +187,32 @@ export function Dashboard({
               </Reveal>
             </section>
 
+            <section id="growth" className="scroll-mt-24">
+              <GrowthSection i={i} />
+            </section>
+            <section id="first-steps" className="scroll-mt-24">
+              <FirstStepsSection i={i} />
+            </section>
             <section id="accounts" className="scroll-mt-24">
               <AccountsSection o={o} />
             </section>
             <section id="activity" className="scroll-mt-24">
               <ActivitySection o={o} />
             </section>
+            <section id="money" className="scroll-mt-24">
+              <MoneySection i={i} />
+            </section>
             <section id="spaces" className="scroll-mt-24">
               <SocialSection o={o} />
             </section>
             <section id="features" className="scroll-mt-24">
               <FeaturesSection o={o} />
+            </section>
+            <section id="habits" className="scroll-mt-24">
+              <HabitsSection i={i} />
+            </section>
+            <section id="phones" className="scroll-mt-24">
+              <PhonesSection i={i} />
             </section>
             <div id="devices" className="scroll-mt-24">
               <DevicesSection total={o.devices} />

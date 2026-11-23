@@ -27,6 +27,7 @@ export default function Home() {
         <Dashboard
           user={state.user}
           overview={state.overview}
+          insights={state.insights}
           refreshedAt={state.refreshedAt}
           onRefresh={refresh}
           onSignOut={() => void signOut()}
