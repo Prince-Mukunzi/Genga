@@ -159,10 +159,16 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     ToastTone.error => GengaColors.expense,
   };
 
+  static const _minWidth = 160.0;
+  static const _maxWidth = 320.0;
+
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    final width = MediaQuery.sizeOf(context).width * 0.86;
+    final maxWidth = (MediaQuery.sizeOf(context).width - 48).clamp(
+      _minWidth,
+      _maxWidth,
+    );
     final icon = widget.icon;
     final onUndo = widget.onUndo;
 
@@ -183,22 +189,26 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 scale: _scale,
                 alignment: Alignment.topCenter,
                 child: Container(
-                  width: width,
+                  constraints: BoxConstraints(
+                    minWidth: _minWidth,
+                    maxWidth: maxWidth,
+                  ),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                    horizontal: 18,
+                    vertical: 15,
                   ),
                   decoration: BoxDecoration(
                     color: GengaColors.black,
-                    borderRadius: BorderRadius.circular(GengaRadii.xl),
+                    borderRadius: BorderRadius.circular(GengaRadii.xxl),
                   ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       if (icon != null) ...[
-                        AppIcon(icon, size: 18, color: _iconColor),
+                        AppIcon(icon, size: 20, color: _iconColor),
                         const SizedBox(width: 10),
                       ],
-                      Expanded(
+                      Flexible(
                         child: Text(
                           widget.message,
                           style: GengaTypography.subhead.copyWith(
