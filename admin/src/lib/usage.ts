@@ -1,18 +1,23 @@
 import { Timestamp } from "firebase/firestore"
 import { z } from "zod"
 
+export type BrandKind = "mobile" | "bank" | "other"
+
+// Mirrors kBrands in lib/shared/brands/account_brand.dart. Cash, NCBA and
+// "other" are lifted a step from their card colour so they read on the dark
+// dashboard.
 export const BRANDS = [
-  { id: "mtn_momo", name: "MTN MoMo" },
-  { id: "airtel_money", name: "Airtel Money" },
-  { id: "bk", name: "Bank of Kigali" },
-  { id: "equity", name: "Equity" },
-  { id: "im", name: "I&M" },
-  { id: "access", name: "Access" },
-  { id: "ncba", name: "NCBA" },
-  { id: "cash", name: "Cash" },
-  { id: "credit_card", name: "Credit card" },
-  { id: "other", name: "Other" },
-] as const
+  { id: "mtn_momo", name: "MTN MoMo", short: "MoMo", kind: "mobile", color: "#ffcc00" },
+  { id: "airtel_money", name: "Airtel Money", short: "Airtel", kind: "mobile", color: "#ed1c24" },
+  { id: "bk", name: "Bank of Kigali", short: "BK", kind: "bank", color: "#0a5bbe" },
+  { id: "equity", name: "Equity", short: "Equity", kind: "bank", color: "#a32a29" },
+  { id: "im", name: "I&M", short: "I&M", kind: "bank", color: "#2b7fa8" },
+  { id: "access", name: "Access", short: "Access", kind: "bank", color: "#f08a24" },
+  { id: "ncba", name: "NCBA", short: "NCBA", kind: "bank", color: "#6b6164" },
+  { id: "cash", name: "Cash", short: "Cash", kind: "other", color: "#8e8e96" },
+  { id: "credit_card", name: "Credit card", short: "Cards", kind: "other", color: "#6a70b8" },
+  { id: "other", name: "Other", short: "Other", kind: "other", color: "#55555c" },
+] as const satisfies readonly { id: string; name: string; short: string; kind: BrandKind; color: string }[]
 
 export type BrandId = (typeof BRANDS)[number]["id"]
 

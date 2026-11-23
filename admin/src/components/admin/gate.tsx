@@ -5,19 +5,18 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { motion } from "motion/react"
 import { useState } from "react"
 
-import { GengaMark } from "@/components/admin/app-sidebar"
-import { Constellation } from "@/components/admin/constellation"
+import { GengaMark } from "@/components/admin/genga-mark"
 import { springs } from "@/components/motion/springs"
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden px-4">
-      <Constellation today={14} week={40} month={90} className="absolute inset-0 size-full opacity-70" />
+      <div aria-hidden className="absolute inset-x-0 -bottom-1/3 mx-auto h-2/3 w-2/3 rounded-full bg-genga-brand/10 blur-3xl" />
       <motion.div
         initial={{ opacity: 0, y: 24, filter: "blur(12px)" }}
         animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: 0.4 }}
-        className="relative w-full max-w-sm rounded-[28px] border border-border bg-card/80 p-8 text-center backdrop-blur-xl"
+        className="relative w-full max-w-sm rounded-[28px] border border-border bg-card p-8 text-center"
       >
         <GengaMark className="mx-auto size-12" />
         {children}

@@ -3,7 +3,6 @@
 import { motion } from "motion/react"
 import { useState } from "react"
 
-import { Constellation } from "@/components/admin/constellation"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
@@ -20,37 +19,78 @@ function Label({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>
 }
 
+function dayLabel(day: number): string {
+  if (day === 0) return "in the last 24 hours"
+  if (day === 1) return "1 day ago"
+  return `${day} days ago`
+}
+
+function barTone(day: number): string {
+  if (day === 0) return "bg-genga-brand"
+  if (day < 7) return "bg-genga-offwhite"
+  return "bg-genga-faint"
+}
+
 export function HeroActive({ o }: { o: Overview }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const max = Math.max(...o.lastOpened, 1)
+  const daily = pct(o.activeToday, o.active30)
+  const focus = hover === null ? null : { day: hover, count: o.lastOpened[hover] ?? 0 }
+
   return (
-    <Tile className="relative flex min-h-[300px] flex-col overflow-hidden lg:row-span-2">
-      <div className="relative z-10 flex items-start justify-between">
+    <Tile className="flex min-h-[320px] flex-col lg:row-span-2">
+      <div className="flex items-start justify-between gap-4">
         <Label>Active this month</Label>
-        <span className="flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs">
-          <span className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-genga-green opacity-60" />
-            <span className="relative inline-flex size-2 rounded-full bg-genga-green" />
-          </span>
-          <RollingNumber value={o.activeToday} /> today
-        </span>
+        <span className="rounded-full bg-genga-brand/12 px-2.5 py-1 text-xs text-genga-brand">{daily}% open daily</span>
       </div>
 
-      <Constellation
-        today={o.activeToday}
-        week={o.active7}
-        month={o.active30}
-        className="absolute inset-0 size-full cursor-crosshair"
-      />
-
-      <div className="pointer-events-none relative z-10 mt-auto">
+      <div className="mt-4 flex items-end justify-between gap-6">
         <RollingNumber value={o.active30} className="text-7xl font-medium tracking-[-0.04em]" />
-        <p className="mt-3 text-sm text-muted-foreground">
-          {pct(o.active30, o.devices)}% of all devices · <RollingNumber value={o.active7} /> this week
-        </p>
-        <div className="mt-3 flex gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-genga-green" />Today</span>
-          <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-genga-offwhite" />This week</span>
-          <span className="flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-muted-foreground" />This month</span>
+        <div className="h-10 text-right text-sm" aria-live="polite">
+          {focus ? (
+            <motion.div key={focus.day} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={springs.snappy}>
+              <p className="tabular text-foreground">{focus.count.toLocaleString("en-US")} devices</p>
+              <p className="text-muted-foreground">last opened {dayLabel(focus.day)}</p>
+            </motion.div>
+          ) : (
+            <p className="text-muted-foreground">{pct(o.active30, o.devices)}% of all devices</p>
+          )}
         </div>
+      </div>
+
+      <div
+        className="mt-auto flex h-36 items-end gap-[3px] pt-6"
+        onPointerLeave={() => setHover(null)}
+        role="img"
+        aria-label="Devices by how many days ago they last opened Genga"
+      >
+        {o.lastOpened.map((count, day) => (
+          <motion.button
+            key={day}
+            type="button"
+            aria-label={`${count} devices last opened ${dayLabel(day)}`}
+            onPointerEnter={() => setHover(day)}
+            onFocus={() => setHover(day)}
+            className="group relative flex h-full flex-1 items-end"
+            animate={{ opacity: hover === null || hover === day ? 1 : 0.35 }}
+            transition={springs.snappy}
+          >
+            <motion.span
+              className={cn("block w-full origin-bottom rounded-[3px]", barTone(day))}
+              style={{ height: `${Math.max(3, (count / max) * 100)}%` }}
+              initial={{ scaleY: 0 }}
+              animate={{ scaleY: hover === day ? 1.04 : 1 }}
+              transition={{ ...springs.bouncy, delay: hover === null ? 0.25 + day * 0.018 : 0 }}
+            />
+          </motion.button>
+        ))}
+      </div>
+      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+        <span>Today</span>
+        <span>1 week</span>
+        <span>2 weeks</span>
+        <span>3 weeks</span>
+        <span>30 days</span>
       </div>
     </Tile>
   )
@@ -66,7 +106,7 @@ export function SpaceBubbles({ o }: { o: Overview }) {
 
   const bubbles: Bubble[] = [
     { key: "personal", label: "Personal", value: o.spacesPersonal, x: 34, y: 46, className: "bg-genga-offwhite text-primary-foreground" },
-    { key: "family", label: "Family", value: o.spacesFamily, x: 74, y: 26, className: "bg-genga-green text-background" },
+    { key: "family", label: "Family", value: o.spacesFamily, x: 74, y: 26, className: "bg-genga-brand text-genga-brand-ink" },
     { key: "team", label: "Team", value: o.spacesTeam, x: 70, y: 74, className: "bg-genga-blue text-background" },
   ]
 
@@ -138,7 +178,7 @@ export function NewUsersTile({ o }: { o: Overview }) {
           {o.newByWeek.map((v, i) => (
             <motion.span
               key={i}
-              className={cn("w-2 origin-bottom rounded-full", i === o.newByWeek.length - 1 ? "bg-genga-green" : "bg-genga-faint")}
+              className={cn("w-2 origin-bottom rounded-full", i === o.newByWeek.length - 1 ? "bg-genga-brand" : "bg-genga-faint")}
               style={{ height: `${Math.max(8, (v / max) * 100)}%` }}
               initial={{ scaleY: 0 }}
               animate={{ scaleY: 1 }}
@@ -171,7 +211,7 @@ export function MomoTile({ o }: { o: Overview }) {
             cy="28"
             r={r}
             fill="none"
-            stroke="var(--genga-green)"
+            stroke="var(--genga-brand)"
             strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray={c}

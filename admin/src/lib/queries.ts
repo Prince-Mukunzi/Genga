@@ -55,6 +55,7 @@ export type Overview = {
   newThisMonth: number
   newLastMonth: number
   newByWeek: number[]
+  lastOpened: number[]
   momoCapture: number
   transactions: number
   transactions30d: number
@@ -96,6 +97,12 @@ const n = (v: number | null) => v ?? 0
 export async function fetchOverview(): Promise<Overview> {
   const brandIds = BRANDS.map((b) => b.id)
   const weeks = Array.from({ length: 8 }, (_, i) => 7 - i)
+  // Index 0 is "opened in the last 24 hours", index 29 is "29 to 30 days ago".
+  const lastOpenedP = Promise.all(
+    Array.from({ length: 30 }, (_, day) =>
+      countWhere(where("lastSeen", ">=", ago(day + 1)), where("lastSeen", "<", ago(day))),
+    ),
+  )
 
   const [a, b, c, d, brandSums, brandMain, counts, newByWeek, adoption] = await Promise.all([
     aggregate({
@@ -164,6 +171,7 @@ export async function fetchOverview(): Promise<Overview> {
     newThisMonth: newThisMonth ?? 0,
     newLastMonth: newLastMonth ?? 0,
     newByWeek,
+    lastOpened: await lastOpenedP,
     momoCapture: momoCapture ?? 0,
     transactions: n(a.transactions),
     transactions30d: n(a.transactions30d),

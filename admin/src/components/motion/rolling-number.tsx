@@ -35,7 +35,7 @@ export function RollingNumber({
         const digit = DIGITS.indexOf(char)
         if (digit === -1) {
           return (
-            <span key={`s${fromRight}`} aria-hidden>
+            <span key={`s${fromRight}`} aria-hidden className="h-[1em] leading-[1]">
               {char}
             </span>
           )

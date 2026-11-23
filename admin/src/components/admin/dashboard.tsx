@@ -8,7 +8,10 @@ import { useEffect, useState } from "react"
 
 import { AppSidebar, NAV, type SectionId, sectionLabel } from "@/components/admin/app-sidebar"
 import { DevicesSection } from "@/components/admin/devices-section"
-import { AccountsSection, ActivitySection, FeaturesSection, SocialSection } from "@/components/admin/insight-sections"
+import { AccountsSection } from "@/components/admin/accounts-section"
+import { ActivitySection, FeaturesSection } from "@/components/admin/insight-sections"
+import { SocialSection } from "@/components/admin/social-section"
+import { MilestoneSection } from "@/components/admin/milestone-section"
 import { HeroActive, MomoTile, NewUsersTile, SpaceBubbles } from "@/components/admin/overview-cards"
 import { Reveal } from "@/components/motion/reveal"
 import { springs } from "@/components/motion/springs"
@@ -150,6 +153,9 @@ export function Dashboard({
             <div id="devices" className="scroll-mt-24">
               <DevicesSection total={o.devices} />
             </div>
+            <section id="milestone" className="scroll-mt-24">
+              <MilestoneSection o={o} />
+            </section>
           </div>
         </SidebarInset>
       </SidebarProvider>

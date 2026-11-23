@@ -1,7 +1,7 @@
 "use client"
 
 import {
-  Analytics01Icon,
+  Award01Icon,
   ArrowDataTransferHorizontalIcon,
   Logout01Icon,
   SmartPhone01Icon,
@@ -14,6 +14,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import type { User } from "firebase/auth"
 import { motion } from "motion/react"
 
+import { GengaMark } from "@/components/admin/genga-mark"
 import { springs } from "@/components/motion/springs"
 import {
   Sidebar,
@@ -25,9 +26,10 @@ import {
   SidebarMenu,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { THEMES, setTheme, useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-export type SectionId = "users" | "accounts" | "activity" | "spaces" | "features" | "devices"
+export type SectionId = "users" | "accounts" | "activity" | "spaces" | "features" | "devices" | "milestone"
 
 type Item = { id: SectionId; label: string; icon: IconSvgElement }
 
@@ -46,6 +48,7 @@ export const NAV: { group: string; items: Item[] }[] = [
     items: [
       { id: "features", label: "Features", icon: SparklesIcon },
       { id: "devices", label: "Devices", icon: SmartPhone01Icon },
+      { id: "milestone", label: "Milestone", icon: Award01Icon },
     ],
   },
 ]
@@ -54,11 +57,37 @@ export function sectionLabel(id: SectionId): string {
   return NAV.flatMap((g) => g.items).find((i) => i.id === id)?.label ?? ""
 }
 
-export function GengaMark({ className }: { className?: string }) {
+function ThemePicker() {
+  const theme = useTheme()
   return (
-    <span className={cn("grid size-9 place-items-center rounded-full bg-genga-green text-background", className)}>
-      <HugeiconsIcon icon={Analytics01Icon} size={18} strokeWidth={2} />
-    </span>
+    <div className="px-1 pb-3">
+      <p className="mb-2 px-1 text-[11px] tracking-wide text-muted-foreground uppercase">Theme</p>
+      <div className="flex justify-between">
+        {THEMES.map((t) => (
+          <motion.button
+            key={t.id}
+            data-theme={t.id}
+            onClick={() => setTheme(t.id)}
+            aria-label={`${t.label} theme`}
+            aria-pressed={theme === t.id}
+            title={t.label}
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.9 }}
+            transition={springs.press}
+            className="relative grid size-10 place-items-center rounded-[12px]"
+          >
+            {theme === t.id && (
+              <motion.span
+                layoutId="theme-active"
+                transition={springs.snappy}
+                className="absolute inset-0 rounded-[12px] ring-[1.5px] ring-foreground/70"
+              />
+            )}
+            <GengaMark className="size-8" />
+          </motion.button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -128,6 +157,7 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter className="p-3">
+        <ThemePicker />
         <div className="flex items-center gap-3 rounded-2xl border border-sidebar-border bg-card p-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm text-foreground">{user.displayName ?? "Admin"}</p>

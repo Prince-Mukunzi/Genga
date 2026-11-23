@@ -3,7 +3,7 @@
 import { Download04Icon, GridViewIcon, LayoutTable01Icon, Search01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { AnimatePresence, LayoutGroup, motion } from "motion/react"
-import { useEffect, useRef, useState } from "react"
+import { useState } from "react"
 
 import {
   DeviceAvatar,
@@ -129,16 +129,7 @@ export function DevicesSection({ total }: { total: number }) {
   const [view, setView] = useState<View>("table")
   const [search, setSearch] = useState("")
   const { devices, loading, done, error, loadMore } = useDevices(filter, search)
-  const sentinel = useRef<HTMLDivElement>(null)
   const max = Math.max(1, ...devices.map((d) => d.transactions30d))
-
-  useEffect(() => {
-    const el = sentinel.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => e?.isIntersecting && loadMore(), { rootMargin: "400px" })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [loadMore])
 
   return (
     <section>
@@ -220,8 +211,19 @@ export function DevicesSection({ total }: { total: number }) {
           {search ? "No device ID starts with that." : "No devices in this group yet."}
         </p>
       )}
-      <div ref={sentinel} aria-hidden className="h-px" />
-      {done && devices.length > 0 && <p className="py-8 text-center text-xs text-muted-foreground">That&apos;s every device.</p>}
+      {!loading && !done && devices.length > 0 && (
+        <div className="mt-4 flex justify-center">
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            transition={springs.press}
+            onClick={loadMore}
+            className="h-10 rounded-full border border-border bg-card px-5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Show more devices
+          </motion.button>
+        </div>
+      )}
+      {done && devices.length > 0 && <p className="py-6 text-center text-xs text-muted-foreground">That&apos;s every device.</p>}
     </section>
   )
 }

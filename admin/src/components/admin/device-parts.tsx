@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { type Device, type DeviceStatus, shortId, spaceKindOf, statusOf } from "@/lib/usage"
 import { cn } from "@/lib/utils"
 
-const ORB = ["#34c759", "#5ac8fa", "#edeae4", "#ff9f0a", "#3a3a3f", "#86868b"]
+const ORB = ["var(--genga-brand)", "#5ac8fa", "#edeae4", "#ff9f0a", "#3a3a3f", "#86868b"]
 
 function hash(s: string): number {
   let h = 2166136261

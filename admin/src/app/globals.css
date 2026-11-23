@@ -11,6 +11,8 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-sans);
   --color-genga-green: var(--genga-green);
+  --color-genga-brand: var(--genga-brand);
+  --color-genga-brand-ink: var(--genga-brand-ink);
   --color-genga-blue: var(--genga-blue);
   --color-genga-amber: var(--genga-amber);
   --color-genga-red: var(--genga-red);
@@ -75,7 +77,7 @@
   --border: rgb(255 255 255 / 7%);
   --input: rgb(255 255 255 / 10%);
   --ring: rgb(255 255 255 / 25%);
-  --chart-1: #34c759;
+  --chart-1: var(--genga-brand);
   --chart-2: #5ac8fa;
   --chart-3: #edeae4;
   --chart-4: #ff9f0a;
@@ -97,6 +99,46 @@
   --genga-offwhite: #edeae4;
   --genga-elevated: #1e1e22;
   --genga-faint: #3a3a3f;
+
+  --genga-brand: #8b87ff;
+  --genga-brand-ink: #0c0c0e;
+  --genga-mark-from: #5b57e8;
+  --genga-mark-mid: #3a34b8;
+  --genga-mark-to: #1b1a5e;
+  --genga-mark-ink: #eefff7;
+}
+
+/* Each theme mirrors one of the app icons. */
+[data-theme="midnight"] {
+  --genga-brand: #edeae4;
+  --genga-mark-from: #2c2c30;
+  --genga-mark-mid: #1a1a1d;
+  --genga-mark-to: #0b0b0d;
+  --genga-mark-ink: #ffffff;
+}
+
+[data-theme="daylight"] {
+  --genga-brand: #c4c1ff;
+  --genga-mark-from: #f7f6fc;
+  --genga-mark-mid: #eceaf6;
+  --genga-mark-to: #dcd9ee;
+  --genga-mark-ink: #3a34b8;
+}
+
+[data-theme="volt"] {
+  --genga-brand: #e8f53c;
+  --genga-mark-from: #2c2c30;
+  --genga-mark-mid: #1a1a1d;
+  --genga-mark-to: #0b0b0d;
+  --genga-mark-ink: #e8f53c;
+}
+
+[data-theme="ocean"] {
+  --genga-brand: #4f9bff;
+  --genga-mark-from: #2f86f5;
+  --genga-mark-mid: #1a5fd6;
+  --genga-mark-to: #0b3a9c;
+  --genga-mark-ink: #eef4ff;
 }
 
 @layer base {

@@ -44,7 +44,8 @@ function device() {
   const ageDays = Math.floor(Math.pow(Math.random(), 1.6) * 180)
   const firstSeen = new Date(now - ageDays * DAY - rand(0, DAY))
   const engaged = chance(0.7)
-  const idleDays = engaged ? Math.pow(Math.random(), 3) * 6 : rand(7, 60)
+  // Habit decays roughly exponentially: many open daily, fewer each day after.
+  const idleDays = engaged ? -Math.log(1 - Math.random()) * 3.2 : rand(5, 60)
   const lastSeen = new Date(Math.max(firstSeen.getTime(), now - idleDays * DAY - rand(0, 3_600_000)))
 
   const brands = Object.fromEntries(BRANDS.map((b) => [b, 0]))
