@@ -37,14 +37,13 @@ function barTone(day: number): string {
 export function HeroActive({ o, group = "all devices" }: { o: CohortStats; group?: string }) {
   const [hover, setHover] = useState<number | null>(null)
   const max = Math.max(...o.lastOpened, 1)
-  const daily = pct(o.activeToday, o.active30)
   const focus = hover === null ? null : { day: hover, count: o.lastOpened[hover] ?? 0 }
 
   return (
     <Tile className="flex min-h-[320px] flex-col lg:row-span-2">
       <div className="flex items-start justify-between gap-4">
-        <Label>Active this month</Label>
-        <span className="rounded-full bg-genga-brand/12 px-2.5 py-1 text-xs text-genga-brand">{daily}% open daily</span>
+        <Label>Opened Genga in the last 30 days</Label>
+        <span className="rounded-full bg-genga-brand/12 px-2.5 py-1 text-xs text-genga-brand">{o.activeToday.toLocaleString("en-US")} today</span>
       </div>
 
       <div className="mt-4 flex items-end justify-between gap-6">
@@ -66,6 +65,7 @@ export function HeroActive({ o, group = "all devices" }: { o: CohortStats; group
         onPointerLeave={() => setHover(null)}
         role="img"
         aria-label="Devices by how many days ago they last opened Genga"
+        title="Each bar is how many phones last opened Genga that many days ago"
       >
         {o.lastOpened.map((count, day) => (
           <motion.button
@@ -89,11 +89,11 @@ export function HeroActive({ o, group = "all devices" }: { o: CohortStats; group
         ))}
       </div>
       <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-        <span>Today</span>
+        <span>Last opened today</span>
         <span>1 week</span>
         <span>2 weeks</span>
         <span>3 weeks</span>
-        <span>30 days</span>
+        <span>30 days ago</span>
       </div>
     </Tile>
   )
@@ -115,7 +115,7 @@ export function SpaceBubbles({ o }: { o: CohortStats }) {
 
   return (
     <Tile className="flex flex-col lg:row-span-2">
-      <Label>Spaces by type</Label>
+      <Label>Spaces people made</Label>
       <div className="relative mx-auto my-2 aspect-square w-full max-w-64" onPointerLeave={() => setHover(null)}>
         {bubbles.map((b, i) => {
           const d = size(b.value)
@@ -162,7 +162,7 @@ export function PlatformTile({ o }: { o: CohortStats }) {
 
   return (
     <Tile className="flex flex-col">
-      <MixStrip label="iOS vs Android" segments={sides} hover={hover} onHover={setHover} />
+      <MixStrip label="iPhone or Android" segments={sides} hover={hover} onHover={setHover} />
       <div className="mt-auto grid grid-cols-2 gap-4 pt-4">
         {sides.map((s, i) => (
           <div
@@ -194,7 +194,7 @@ export function MomoTile({ o }: { o: CohortStats }) {
 
   return (
     <Tile className="flex flex-col">
-      <Label>MoMo capture on</Label>
+      <Label>Let Genga read MoMo texts</Label>
       <div className="mt-auto flex items-end justify-between pt-6">
         <span className="text-4xl font-medium tracking-tight">
           <RollingNumber value={share} />

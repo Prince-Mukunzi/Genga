@@ -9,13 +9,11 @@ import { useEffect, useState } from "react"
 import { AppSidebar, PAGE_IDS, type PageId, pageLabel } from "@/components/admin/app-sidebar"
 import { DevicesSection } from "@/components/admin/devices-section"
 import { AccountsSection } from "@/components/admin/accounts-section"
-import { ActivitySection, FeaturesSection } from "@/components/admin/insight-sections"
+import { ActivitySection } from "@/components/admin/insight-sections"
+import { FeaturesSection } from "@/components/admin/features-section"
 import { SocialSection } from "@/components/admin/social-section"
-import { FirstStepsSection } from "@/components/admin/first-steps-section"
-import { GrowthSection } from "@/components/admin/growth-section"
-import { HabitsSection } from "@/components/admin/habits-section"
 import { MoneySection } from "@/components/admin/money-section"
-import { PhonesSection } from "@/components/admin/phones-section"
+import { PhoneFacts } from "@/components/admin/phones-section"
 import { OverviewPage } from "@/components/admin/overview-page"
 import { springs } from "@/components/motion/springs"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -48,25 +46,17 @@ function useHashPage(): [PageId, (id: PageId) => void] {
   return [page, go]
 }
 
-const SUBTITLES: Record<Exclude<PageId, "overview" | "devices">, string> = {
-  growth: "Who joins, who comes back, and where new people stall.",
-  money: "What people record, how it gets in, and where it is kept.",
+const SUBTITLES: Record<Exclude<PageId, "overview">, string> = {
+  money: "What people record, how it gets in, and where they keep it.",
   spaces: "How people share money with family, teams and groups.",
-  features: "What gets used, and whether it keeps getting used.",
-  phones: "What to support and translate.",
+  features: "What people use, and what they do with it.",
+  devices: "Every phone with Genga, and what those phones are like.",
 }
 
-function PageBody({ page, o, i }: { page: PageId; o: Overview; i: Insights }) {
+function PageBody({ page, o, i, go }: { page: PageId; o: Overview; i: Insights; go: (id: PageId) => void }) {
   switch (page) {
     case "overview":
-      return <OverviewPage o={o} />
-    case "growth":
-      return (
-        <>
-          <GrowthSection i={i} />
-          <FirstStepsSection i={i} />
-        </>
-      )
+      return <OverviewPage o={o} i={i} onSeeAll={() => go("devices")} />
     case "money":
       return (
         <>
@@ -78,23 +68,20 @@ function PageBody({ page, o, i }: { page: PageId; o: Overview; i: Insights }) {
     case "spaces":
       return <SocialSection o={o} />
     case "features":
+      return <FeaturesSection o={o} i={i} />
+    case "devices":
       return (
         <>
-          <FeaturesSection o={o} />
-          <HabitsSection i={i} />
+          <PhoneFacts i={i} devices={o.devices} />
+          <DevicesSection />
         </>
       )
-    case "phones":
-      return <PhonesSection i={i} />
-    case "devices":
-      return <DevicesSection />
   }
 }
 
 function subtitle(page: PageId, o: Overview): string {
   const n = (v: number) => v.toLocaleString("en-US")
-  if (page === "overview") return `${n(o.devices)} devices · ${n(o.active7)} active this week · ${Math.round((o.ios / Math.max(o.devices, 1)) * 100)}% on iOS`
-  if (page === "devices") return `${n(o.devices)} devices, most recently seen first.`
+  if (page === "overview") return `${n(o.devices)} people have Genga · ${n(o.active7)} opened it this week`
   return SUBTITLES[page]
 }
 
@@ -216,7 +203,7 @@ export function Dashboard({
                   <h1 className="text-5xl font-medium tracking-[-0.03em]">{pageLabel(page)}</h1>
                   <p className="mt-3 text-[15px] text-muted-foreground">{subtitle(page, o)}</p>
                 </div>
-                <PageBody page={page} o={o} i={i} />
+                <PageBody page={page} o={o} i={i} go={go} />
               </motion.div>
             </AnimatePresence>
           </div>

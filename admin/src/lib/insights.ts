@@ -81,6 +81,8 @@ export type Insights = {
   notifications: number
   os: { ios: Record<number, number>; android: Record<number, number> }
   languages: Tally<(typeof LANGUAGES)[number] | "other">
+  latestVersion: string | null
+  onLatest: number
 }
 
 async function tally<K extends string>(field: string, keys: readonly K[]): Promise<Tally<K>> {
@@ -105,6 +107,25 @@ async function growth() {
   const weeks = Array.from({ length: WEEKS + 1 }, (_, i) => new Date(now - (WEEKS - i) * 7 * DAY))
   const values = await Promise.all(weeks.map((w) => count(where("firstSeen", "<=", Timestamp.fromDate(w)))))
   return weeks.map((week, i) => ({ week, devices: values[i] ?? 0 }))
+}
+
+const semver = (v: string) => v.split(".").map((p) => Number.parseInt(p, 10) || 0)
+const newer = (a: string, b: string) => {
+  const [x, y] = [semver(a), semver(b)]
+  for (let k = 0; k < Math.max(x.length, y.length); k++) {
+    const d = (x[k] ?? 0) - (y[k] ?? 0)
+    if (d !== 0) return d > 0
+  }
+  return false
+}
+
+// Firestore can't group by version, so the newest version among recently
+// seen phones stands in for "the latest release".
+async function latestVersion() {
+  const snap = await getDocs(query(usage, orderBy("lastSeen", "desc"), limit(25)))
+  const versions = snap.docs.map((d) => d.get("appVersion")).filter((v): v is string => typeof v === "string")
+  const latest = versions.reduce<string | null>((best, v) => (best === null || newer(v, best) ? v : best), null)
+  return { latest, on: latest ? await count(where("appVersion", "==", latest)) : 0 }
 }
 
 const historySchema = z.object({
@@ -157,6 +178,7 @@ export async function fetchInsights(devices: number): Promise<Insights> {
     ios,
     android,
     languages,
+    version,
   ] = await Promise.all([
     count(v2),
     growth(),
@@ -186,6 +208,7 @@ export async function fetchInsights(devices: number): Promise<Insights> {
     versions("ios", IOS_VERSIONS),
     versions("android", ANDROID_VERSIONS),
     tally("language", LANGUAGES),
+    latestVersion(),
   ])
 
   const [budgetsOver, budgeters, debtsSettled, [lent, borrowed], savingsPayments, launchpadUses, launchpadUsers] = habits
@@ -216,5 +239,7 @@ export async function fetchInsights(devices: number): Promise<Insights> {
     notifications,
     os: { ios, android },
     languages: { ...languages, other: Math.max(reporting - known, 0) },
+    latestVersion: version.latest,
+    onLatest: version.on,
   }
 }

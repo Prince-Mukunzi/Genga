@@ -20,14 +20,6 @@ const SOURCE_META: Record<(typeof SOURCES)[number], { label: string; color: stri
 }
 const SOURCE_ORDER = ["capture", "recurring", "dial", "manual"] as const
 
-const BAND_LABELS: Record<(typeof BANDS)[number], string> = {
-  none: "Nothing",
-  under_50k: "Under 50k",
-  "50k_250k": "50k to 250k",
-  "250k_1m": "250k to 1M",
-  over_1m: "Over 1M",
-}
-
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
 
 function Sources({ i }: { i: Insights }) {
@@ -71,54 +63,68 @@ function Sources({ i }: { i: Insights }) {
   )
 }
 
-// Columns rise left to right with the money band, so the shape of the
-// market reads at a glance.
+const BAND_SENTENCE: Record<(typeof BANDS)[number], string> = {
+  none: "recorded no money moving",
+  under_50k: "moved under 50,000 RWF",
+  "50k_250k": "moved 50,000 to 250,000 RWF",
+  "250k_1m": "moved 250,000 RWF to 1 million",
+  over_1m: "moved over 1 million RWF",
+}
+
+const bandTone = (k: number) =>
+  k === 0 ? "var(--genga-faint)" : `color-mix(in oklab, var(--genga-brand) ${[0, 30, 55, 80, 100][k] ?? 100}%, var(--genga-elevated))`
+
+// Splits 100 dots across the bands so they always add up to exactly 100.
+function hundred(values: number[]): number[] {
+  const total = values.reduce((s, v) => s + v, 0)
+  if (total === 0) return values.map(() => 0)
+  const raw = values.map((v) => (v / total) * 100)
+  const out = raw.map(Math.floor)
+  const order = raw.map((r, k) => ({ k, rest: r - Math.floor(r) })).sort((a, b) => b.rest - a.rest)
+  const short = 100 - out.reduce((s, v) => s + v, 0)
+  for (let j = 0; j < short; j++) {
+    const at = order[j]?.k ?? 0
+    out[at] = (out[at] ?? 0) + 1
+  }
+  return out
+}
+
+// One dot per person out of a hundred reads more plainly than a chart.
 function Bands({ i }: { i: Insights }) {
-  const [hover, setHover] = useState<string | null>(null)
-  const total = BANDS.reduce((s, k) => s + i.bands[k], 0)
-  const max = Math.max(...BANDS.map((k) => i.bands[k]), 1)
-  const paying = i.bands["250k_1m"] + i.bands.over_1m
+  const [hover, setHover] = useState<number | null>(null)
+  const counts = hundred(BANDS.map((k) => i.bands[k]))
+  const dots = counts.flatMap((c, k) => Array.from({ length: c }, () => k))
 
   return (
-    <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">Money moved per device, last 30 days</p>
-          <p className="mt-2 text-sm">
-            <span className="text-genga-brand">{pct(paying, total)}%</span>
-            <span className="text-muted-foreground"> move over 250k RWF a month</span>
-          </p>
-        </div>
-        <span className="text-xs text-muted-foreground">RWF, in ranges</span>
-      </div>
-      <div className="mt-6 flex h-52 items-end gap-3" onPointerLeave={() => setHover(null)}>
-        {BANDS.map((k, n) => {
-          const on = hover === null || hover === k
-          return (
-            <div key={k} className="flex h-full flex-1 flex-col justify-end" onPointerEnter={() => setHover(k)}>
-              <span className={cn("tabular mb-2 text-center text-sm transition-opacity", !on && "opacity-30")}>{pct(i.bands[k], total)}%</span>
-              <motion.span
-                className={cn("block origin-bottom rounded-[10px] transition-opacity", !on && "opacity-30")}
-                style={{
-                  height: `${Math.max((i.bands[k] / max) * 100, 2)}%`,
-                  backgroundColor: k === "none" ? "var(--genga-faint)" : `color-mix(in oklab, var(--genga-brand) ${40 + n * 15}%, var(--genga-elevated))`,
-                }}
-                initial={{ scaleY: 0 }}
-                whileInView={{ scaleY: 1 }}
-                viewport={{ once: true }}
-                transition={{ ...springs.bouncy, delay: 0.15 + n * 0.08 }}
-              />
-            </div>
-          )
-        })}
-      </div>
-      <div className="mt-3 flex gap-3 text-center text-xs text-muted-foreground">
-        {BANDS.map((k) => (
-          <span key={k} className="flex-1">
-            {BAND_LABELS[k]}
-          </span>
+    <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-6" onPointerLeave={() => setHover(null)}>
+      <p className="text-sm text-muted-foreground">Out of every 100 people, in the last 30 days</p>
+      <div className="mt-5 grid grid-cols-20 gap-1.5" aria-hidden>
+        {dots.map((k, d) => (
+          <motion.span
+            key={d}
+            className="aspect-square rounded-full transition-opacity"
+            style={{ backgroundColor: bandTone(k), opacity: hover === null || hover === k ? 1 : 0.2 }}
+            initial={{ scale: 0 }}
+            whileInView={{ scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ ...springs.bouncy, delay: 0.1 + d * 0.006 }}
+            onPointerEnter={() => setHover(k)}
+          />
         ))}
       </div>
+      <ul className="mt-6 flex flex-col gap-2 text-sm">
+        {BANDS.map((b, k) => (
+          <li
+            key={b}
+            onPointerEnter={() => setHover(k)}
+            className={cn("flex items-center gap-3 transition-opacity", hover !== null && hover !== k && "opacity-40")}
+          >
+            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: bandTone(k) }} />
+            <span className="tabular w-7 font-medium">{counts[k]}</span>
+            <span className="text-muted-foreground">{BAND_SENTENCE[b]}</span>
+          </li>
+        ))}
+      </ul>
     </Spotlight>
   )
 }
@@ -126,7 +132,10 @@ function Bands({ i }: { i: Insights }) {
 export function MoneySection({ i }: { i: Insights }) {
   return (
     <Reveal>
-      <SectionHeader title="Money" hint={`How it gets in and how much moves · ${i.reporting.toLocaleString("en-US")} devices on the latest app`} />
+      <SectionHeader
+        title="How money moves"
+        hint={`How transactions get into Genga, and how much each person moves a month. From the ${i.reporting.toLocaleString("en-US")} phones on the newest app.`}
+      />
       <div className="grid gap-3 lg:grid-cols-2">
         <Sources i={i} />
         <Bands i={i} />

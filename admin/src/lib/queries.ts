@@ -192,7 +192,7 @@ export type DevicePage = {
   last: QueryDocumentSnapshot | null
 }
 
-export const PAGE_SIZE = 5
+export const PAGE_SIZE = 10
 
 function filterConstraints(filter: DeviceFilter): QueryConstraint[] {
   switch (filter) {
@@ -279,4 +279,9 @@ export async function fetchCohort(from: Date, to: Date): Promise<CohortStats> {
     spacesFamily,
     spacesTeam,
   }
+}
+
+export async function fetchNewest(count: number): Promise<Device[]> {
+  const snap = await getDocs(query(usage, orderBy("firstSeen", "desc"), limit(count)))
+  return snap.docs.map(parse).filter((d): d is Device => d !== null)
 }

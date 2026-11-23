@@ -68,8 +68,8 @@
   --card-foreground: #e8e6e3;
   --popover: #1e1e22;
   --popover-foreground: #e8e6e3;
-  --primary: var(--genga-brand);
-  --primary-foreground: var(--genga-brand-ink);
+  --primary: #f2f2f2;
+  --primary-foreground: #0c0c0e;
   --secondary: #1e1e22;
   --secondary-foreground: #e8e6e3;
   --muted: #1e1e22;

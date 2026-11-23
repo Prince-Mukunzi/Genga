@@ -115,7 +115,7 @@ function RangeCalendar({ initial, onPick }: { initial: Period; onPick: (from: Da
                 onPointerEnter={() => setHover(d)}
                 className={cn(
                   "relative z-10 grid size-9 place-items-center rounded-full text-sm transition-colors",
-                  edge ? "bg-genga-brand text-genga-brand-ink" : "hover:bg-genga-elevated",
+                  edge ? "bg-primary text-primary-foreground" : "hover:bg-genga-elevated",
                   sameDay(d, today) && !edge && "ring-1 ring-border",
                   future && "pointer-events-none opacity-25",
                 )}

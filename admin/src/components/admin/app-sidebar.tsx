@@ -1,9 +1,7 @@
 "use client"
 
 import {
-  ChartLineData01Icon,
   DashboardSquare01Icon,
-  LayoutTable01Icon,
   Money03Icon,
   Logout01Icon,
   SmartPhone01Icon,
@@ -29,7 +27,7 @@ import {
 import { THEMES, setTheme, useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-export type PageId = "overview" | "growth" | "money" | "spaces" | "features" | "phones" | "devices"
+export type PageId = "overview" | "money" | "spaces" | "features" | "devices"
 
 type Item = { id: PageId; label: string; icon: IconSvgElement }
 
@@ -38,17 +36,15 @@ export const NAV: { group: string; items: Item[] }[] = [
     group: "Insights",
     items: [
       { id: "overview", label: "Overview", icon: DashboardSquare01Icon },
-      { id: "growth", label: "Growth", icon: ChartLineData01Icon },
       { id: "money", label: "Money", icon: Money03Icon },
+      { id: "spaces", label: "Spaces and groups", icon: UserGroupIcon },
     ],
   },
-  { group: "Social", items: [{ id: "spaces", label: "Spaces and groups", icon: UserGroupIcon }] },
   {
     group: "Product",
     items: [
       { id: "features", label: "Features", icon: SparklesIcon },
-      { id: "phones", label: "Phones", icon: SmartPhone01Icon },
-      { id: "devices", label: "Devices", icon: LayoutTable01Icon },
+      { id: "devices", label: "Devices", icon: SmartPhone01Icon },
     ],
   },
 ]
