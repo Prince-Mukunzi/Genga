@@ -119,6 +119,22 @@
         { "fieldPath": "firstSeen", "order": "ASCENDING" },
         { "fieldPath": "spacesTeam", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "spacesFamily", "order": "ASCENDING" },
+        { "fieldPath": "spacesTeam", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "debtsLent", "order": "ASCENDING" },
+        { "fieldPath": "debtsBorrowed", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
