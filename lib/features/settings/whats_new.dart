@@ -46,7 +46,7 @@ const List<WhatsNewTip> whatsNewTips = [
 final List<ShippedFeature> shippedFeatures = [
   (
     date: DateTime(2026, 11, 22),
-    title: 'Launchpad is a searchable list that remembers what you bought',
+    title: 'Launchpad opens as a sheet that remembers what you bought',
   ),
   (
     date: DateTime(2026, 11, 22),
