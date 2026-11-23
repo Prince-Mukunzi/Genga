@@ -73,9 +73,9 @@ export function Line({
   )
 }
 
-export function Facts({ items }: { items: { label: string; value: string }[] }) {
+export function Facts({ items, wide }: { items: { label: string; value: string }[]; wide?: boolean }) {
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border">
+    <dl className={cn("grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border", wide && "sm:grid-cols-4")}>
       {items.map((f) => (
         <div key={f.label} className="bg-card px-4 py-3">
           <dt className="text-xs text-muted-foreground">{f.label}</dt>
@@ -95,9 +95,9 @@ export type Action = {
   active?: boolean
 }
 
-export function ActionBar({ actions }: { actions: Action[] }) {
+export function ActionBar({ actions, wrap }: { actions: Action[]; wrap?: boolean }) {
   return (
-    <div className="grid auto-cols-fr grid-flow-col gap-2">
+    <div className={cn("grid gap-2", wrap ? "grid-cols-3 gap-y-4" : "auto-cols-fr grid-flow-col")}>
       {actions.map((a) => (
         <motion.button
           key={a.id}
@@ -252,3 +252,43 @@ export function useFlash() {
 }
 
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.")
+
+export function RailLayout({ rail, children }: { rail: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
+      <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">{rail}</aside>
+      <div className="flex min-w-0 flex-col gap-14">{children}</div>
+    </div>
+  )
+}
+
+export function PageSection({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <div className="mb-5 flex flex-col gap-1">
+        <h2 className="text-lg font-medium">{title}</h2>
+        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+export function RailList({ title, items, children }: { title?: string; items: { label: string; value: string }[]; children?: React.ReactNode }) {
+  return (
+    <section>
+      {title && <h3 className="mb-2 px-1 text-xs text-muted-foreground">{title}</h3>}
+      <div className="rounded-2xl border border-border bg-card">
+        <dl className="flex flex-col gap-2.5 px-4 py-3.5 text-sm">
+          {items.map((f) => (
+            <div key={f.label} className="flex items-baseline justify-between gap-4">
+              <dt className="text-muted-foreground">{f.label}</dt>
+              <dd className="tabular truncate text-right">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {children}
+      </div>
+    </section>
+  )
+}

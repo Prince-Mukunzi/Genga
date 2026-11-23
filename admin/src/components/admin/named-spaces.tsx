@@ -5,7 +5,7 @@ import { useState } from "react"
 
 import { type InspectorView, useInspector } from "@/components/admin/inspector-context"
 import { SectionHeader } from "@/components/admin/insight-sections"
-import { Faces } from "@/components/admin/sheet-parts"
+import { Faces } from "@/components/admin/detail-parts"
 import { Reveal } from "@/components/motion/reveal"
 import { springs } from "@/components/motion/springs"
 import { Skeleton } from "@/components/ui/skeleton"

@@ -6,13 +6,14 @@ import type { User } from "firebase/auth"
 import { AnimatePresence, MotionConfig, motion, useAnimationControls } from "motion/react"
 import { useEffect, useState } from "react"
 
-import { AppSidebar, PAGE_IDS, type PageId, pageLabel } from "@/components/admin/app-sidebar"
+import { AppSidebar, type PageId, pageLabel } from "@/components/admin/app-sidebar"
 import { DevicesSection } from "@/components/admin/devices-section"
 import { AccountsSection } from "@/components/admin/accounts-section"
 import { BalancesSection } from "@/components/admin/balances-section"
 import { ActivitySection } from "@/components/admin/insight-sections"
 import { FeaturesSection } from "@/components/admin/features-section"
-import { InspectorProvider } from "@/components/admin/inspector"
+import { DetailPage } from "@/components/admin/detail-page"
+import { type Inspector, InspectorContext } from "@/components/admin/inspector-context"
 import { NamedSpaces } from "@/components/admin/named-spaces"
 import { SocialSection } from "@/components/admin/social-section"
 import { MoneySection } from "@/components/admin/money-section"
@@ -21,33 +22,40 @@ import { OverviewPage } from "@/components/admin/overview-page"
 import { springs } from "@/components/motion/springs"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { forgetAllDetail } from "@/lib/detail"
+import { type Route, hashOf, parseHash, routeKey, viewLabel } from "@/lib/route"
 import type { Insights } from "@/lib/insights"
 import type { Overview } from "@/lib/queries"
 import { timeAgo } from "@/lib/usage"
 import { cn } from "@/lib/utils"
 
-function useHashPage(): [PageId, (id: PageId) => void] {
-  const read = (): PageId => {
-    const id = window.location.hash.slice(1)
-    return (PAGE_IDS as string[]).includes(id) ? (id as PageId) : "overview"
-  }
-  const [page, setPage] = useState<PageId>(read)
+function useHashRoute() {
+  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash))
 
   useEffect(() => {
     const sync = () => {
-      setPage(read())
+      setRoute(parseHash(window.location.hash))
       window.scrollTo({ top: 0 })
     }
     window.addEventListener("hashchange", sync)
-    return () => window.removeEventListener("hashchange", sync)
+    window.addEventListener("popstate", sync)
+    return () => {
+      window.removeEventListener("hashchange", sync)
+      window.removeEventListener("popstate", sync)
+    }
   }, [])
 
-  const go = (id: PageId) => {
-    if (id !== page) window.history.pushState(null, "", `#${id}`)
-    setPage(id)
+  const visit = (hash: string) => {
+    if (hash !== window.location.hash) window.history.pushState({ inApp: true }, "", hash)
+    setRoute(parseHash(hash))
     window.scrollTo({ top: 0 })
   }
-  return [page, go]
+
+  const inspector: Inspector = {
+    open: (view) => visit(hashOf(view)),
+    push: (view) => visit(hashOf(view)),
+    close: () => visit(`#${parseHash(window.location.hash).page}`),
+  }
+  return { route, go: (id: PageId) => visit(`#${id}`), inspector }
 }
 
 const SUBTITLES: Record<Exclude<PageId, "overview">, string> = {
@@ -142,7 +150,8 @@ export function Dashboard({
   onRefresh: () => void
   onSignOut: () => void
 }) {
-  const [page, go] = useHashPage()
+  const { route, go, inspector } = useHashRoute()
+  const page = route.page
   const now = useNow(30_000)
   const spin = useAnimationControls()
   const [wide, toggleWide] = useWideLayout()
@@ -159,7 +168,7 @@ export function Dashboard({
 
   return (
     <MotionConfig reducedMotion="user">
-      <InspectorProvider>
+      <InspectorContext.Provider value={inspector}>
         <SidebarProvider>
           <AppSidebar active={page} onNavigate={go} user={user} onSignOut={onSignOut} />
           <SidebarInset className="min-w-0 bg-background">
@@ -170,15 +179,25 @@ export function Dashboard({
                   <span className="text-muted-foreground">Admin</span>
                   <span className="text-muted-foreground/50">/</span>
                   <AnimatePresence mode="popLayout" initial={false}>
-                    <motion.span
-                      key={page}
+                    <motion.button
+                      key={routeKey(route)}
+                      onClick={() => go(page)}
+                      disabled={route.view === null}
                       initial={{ y: 14, opacity: 0, filter: "blur(4px)" }}
                       animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
                       exit={{ y: -14, opacity: 0, filter: "blur(4px)" }}
                       transition={springs.snappy}
                     >
-                      {pageLabel(page)}
-                    </motion.span>
+                      {route.view ? (
+                        <>
+                          <span className="text-muted-foreground transition-colors hover:text-foreground">{pageLabel(page)}</span>
+                          <span className="px-2 text-muted-foreground/50">/</span>
+                          {viewLabel(route.view)}
+                        </>
+                      ) : (
+                        pageLabel(page)
+                      )}
+                    </motion.button>
                   </AnimatePresence>
                 </div>
               </div>
@@ -204,24 +223,30 @@ export function Dashboard({
             <div className={`mx-auto w-full pb-24 ${gutter} ${wide ? "max-w-none" : "max-w-[1280px]"}`}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
-                  key={page}
+                  key={routeKey(route)}
                   initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
                   animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                   exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
                   transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                   className="flex flex-col gap-16"
                 >
-                  <div className="mt-4">
-                    <h1 className="text-5xl font-medium tracking-[-0.03em]">{pageLabel(page)}</h1>
-                    <p className="mt-3 text-[15px] text-muted-foreground">{subtitle(page, o)}</p>
-                  </div>
-                  <PageBody page={page} o={o} i={i} go={go} />
+                  {route.view ? (
+                    <DetailPage view={route.view} />
+                  ) : (
+                    <>
+                      <div className="mt-4">
+                        <h1 className="text-5xl font-medium tracking-[-0.03em]">{pageLabel(page)}</h1>
+                        <p className="mt-3 text-[15px] text-muted-foreground">{subtitle(page, o)}</p>
+                      </div>
+                      <PageBody page={page} o={o} i={i} go={go} />
+                    </>
+                  )}
                 </motion.div>
               </AnimatePresence>
             </div>
           </SidebarInset>
         </SidebarProvider>
-      </InspectorProvider>
+      </InspectorContext.Provider>
     </MotionConfig>
   )
 }

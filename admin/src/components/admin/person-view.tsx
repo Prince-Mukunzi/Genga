@@ -14,13 +14,14 @@ import {
   Faces,
   Facts,
   Line,
+  PageSection,
+  RailLayout,
+  RailList,
   Reveal,
   errorText,
   useFlash,
-} from "@/components/admin/sheet-parts"
-import { Segmented } from "@/components/motion/segmented"
+} from "@/components/admin/detail-parts"
 import { springs } from "@/components/motion/springs"
-import { SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
   type Inbox,
@@ -40,7 +41,6 @@ import { type Device, brandName, shortId, timeAgo } from "@/lib/usage"
 import { cn } from "@/lib/utils"
 
 type Loaded = { device: Device | null; detail: Detail | null; inbox: Inbox; note: Note | null }
-type Tab = "money" | "shared" | "features" | "phone"
 type Panel = "message" | "note" | "delete" | null
 
 const n = (v: number) => v.toLocaleString("en-US")
@@ -107,6 +107,7 @@ function MoneyTab({ detail }: { detail: Detail }) {
     <div className="flex flex-col gap-6">
       {m ? (
         <Facts
+          wide
           items={[
             { label: "Spent", value: rwf(m.spent) },
             { label: "Came in", value: rwf(m.income) },
@@ -247,41 +248,47 @@ function FeaturesTab({ detail }: { detail: Detail }) {
   )
 }
 
-function PhoneTab({ device, inbox, note }: { device: Device | null; inbox: Inbox; note: Note | null }) {
+function PhoneFacts({ device }: { device: Device }) {
   return (
-    <div className="flex flex-col gap-6">
-      {device && (
-        <Facts
-          items={[
-            { label: "Joined", value: timeAgo(device.firstSeen) },
-            { label: "Last opened", value: timeAgo(device.lastSeen) },
-            { label: "Transactions ever", value: n(device.transactions) },
-            { label: "Days active of 30", value: device.activeDays30 === undefined ? "Unknown" : String(device.activeDays30) },
-            { label: "Phone", value: `${device.platform === "ios" ? "iOS" : "Android"} ${device.osMajor ?? ""}`.trim() },
-            { label: "Genga", value: `v${device.appVersion}` },
-            { label: "MoMo capture", value: device.momoCapture ? "On" : "Off" },
-            { label: "Reminders", value: device.notifications === undefined ? "Unknown" : device.notifications ? "On" : "Off" },
-            { label: "Language", value: device.language?.toUpperCase() ?? "Unknown" },
-            { label: "Home screen widget", value: device.widget === undefined ? "Unknown" : device.widget ? "Added" : "None" },
-          ]}
-        />
+    <RailList
+      items={[
+        { label: "Joined", value: timeAgo(device.firstSeen) },
+        { label: "Last opened", value: timeAgo(device.lastSeen) },
+        { label: "Transactions ever", value: n(device.transactions) },
+        { label: "Days active of 30", value: device.activeDays30 === undefined ? "Unknown" : String(device.activeDays30) },
+        { label: "Phone", value: `${device.platform === "ios" ? "iOS" : "Android"} ${device.osMajor ?? ""}`.trim() },
+        { label: "Genga", value: `v${device.appVersion}` },
+        { label: "MoMo capture", value: device.momoCapture ? "On" : "Off" },
+        { label: "Reminders", value: device.notifications === undefined ? "Unknown" : device.notifications ? "On" : "Off" },
+        { label: "Home screen widget", value: device.widget === undefined ? "Unknown" : device.widget ? "Added" : "None" },
+        { label: "Language", value: device.language?.toUpperCase() ?? "Unknown" },
+      ]}
+    />
+  )
+}
+
+function FromYou({ inbox }: { inbox: Inbox }) {
+  return (
+    <RailList
+      title="From you"
+      items={[
+        { label: "Last message", value: inbox.message ? timeAgo(inbox.message.sentAt) : "None" },
+        { label: "Fresh report asked", value: inbox.refreshAt ? timeAgo(inbox.refreshAt) : "Never" },
+      ]}
+    >
+      {inbox.message && (
+        <div className="border-t border-border px-4 py-3 text-sm">
+          <p>{inbox.message.title}</p>
+          <p className="mt-0.5 text-xs text-pretty text-muted-foreground">{inbox.message.body}</p>
+        </div>
       )}
-      <Block title="From you">
-        <Line
-          left={inbox.message ? `"${inbox.message.title}"` : "No message sent"}
-          {...(inbox.message ? { sub: inbox.message.body, right: timeAgo(inbox.message.sentAt) } : {})}
-        />
-        <Line left="Fresh report asked for" right={inbox.refreshAt ? timeAgo(inbox.refreshAt) : "Never"} />
-        {note && <Line left="Note saved" right={timeAgo(note.updatedAt)} />}
-      </Block>
-    </div>
+    </RailList>
   )
 }
 
 export function PersonView({ id }: { id: string }) {
   const { data, error, reload } = usePerson(id)
   const { close } = useInspector()
-  const [tab, setTab] = useState<Tab>("money")
   const [panel, setPanel] = useState<Panel>(null)
   const flash = useFlash()
 
@@ -300,33 +307,37 @@ export function PersonView({ id }: { id: string }) {
   if (error) return <p className="rounded-2xl border border-genga-red/30 bg-genga-red/10 p-4 text-sm text-genga-red">{error}</p>
   if (!data) {
     return (
-      <div className="flex flex-col gap-4">
-        <SheetTitle className="sr-only">Loading</SheetTitle>
-        <Skeleton className="h-12 w-2/3 rounded-2xl bg-card" />
-        <Skeleton className="h-16 rounded-2xl bg-card" />
-        <Skeleton className="h-64 rounded-2xl bg-card" />
-      </div>
+      <RailLayout
+        rail={
+          <>
+            <Skeleton className="size-16 rounded-full bg-card" />
+            <Skeleton className="h-10 w-2/3 rounded-2xl bg-card" />
+            <Skeleton className="h-28 rounded-2xl bg-card" />
+          </>
+        }
+      >
+        <Skeleton className="h-40 rounded-[22px] bg-card" />
+        <Skeleton className="h-80 rounded-[22px] bg-card" />
+      </RailLayout>
     )
   }
 
   const { device, detail, inbox, note } = data
   const name = detail?.userName ?? shortId(id)
 
-  return (
+  const rail = (
     <>
-      <div className="flex items-center gap-3 pr-8">
-        {device && <DeviceAvatar device={device} size={48} />}
-        <div className="min-w-0">
-          <SheetTitle className="truncate text-xl font-medium">{name}</SheetTitle>
-          <SheetDescription className="text-xs">
-            {device ? `${device.platform === "ios" ? "iPhone" : "Android"} · last opened ${timeAgo(device.lastSeen).toLowerCase()}` : "No usage report"}
-            {" · "}
-            {shortId(id)}
-          </SheetDescription>
-        </div>
+      {device && <DeviceAvatar device={device} size={64} />}
+      <div className="min-w-0">
+        <h1 className="truncate text-3xl font-medium tracking-tight">{name}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {device ? `${device.platform === "ios" ? "iPhone" : "Android"} · ` : ""}
+          {shortId(id)}
+        </p>
       </div>
 
       <ActionBar
+        wrap
         actions={[
           { id: "message", label: "Message", icon: Message01Icon, onClick: () => toggle("message"), active: panel === "message" },
           {
@@ -381,49 +392,45 @@ export function PersonView({ id }: { id: string }) {
       </Reveal>
 
       {note?.note && panel !== "note" && (
-        <button onClick={() => toggle("note")} className="rounded-2xl border border-dashed border-border px-4 py-3 text-left text-sm text-pretty text-muted-foreground transition-colors hover:text-foreground">
+        <button
+          onClick={() => toggle("note")}
+          className="rounded-2xl border border-dashed border-border px-4 py-3 text-left text-sm text-pretty text-muted-foreground transition-colors hover:text-foreground"
+        >
           {note.note}
         </button>
       )}
 
+      {device && <PhoneFacts device={device} />}
+      <FromYou inbox={inbox} />
+    </>
+  )
+
+  return (
+    <RailLayout rail={rail}>
       {detail ? (
         <>
-          <div>
-            <p className="text-xs text-muted-foreground">Across every account</p>
-            <p className={cn("tabular mt-1 text-4xl font-medium tracking-tight", detail.totalBalance < 0 && "text-genga-red")}>{rwf(detail.totalBalance)}</p>
-            {detail.money30d && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {rwf(detail.money30d.spent)} out, {rwf(detail.money30d.income)} in over the last 30 days
+          <PageSection title="Money" hint="Balances now, spending over the last 30 days.">
+            <div className="mb-6">
+              <p className="text-xs text-muted-foreground">Across every account</p>
+              <p className={cn("tabular mt-1 text-5xl font-medium tracking-tight", detail.totalBalance < 0 && "text-genga-red")}>
+                {rwf(detail.totalBalance)}
               </p>
-            )}
-          </div>
-          <Segmented
-            value={tab}
-            onChange={setTab}
-            className="w-full [&>button]:flex-1 [&>button]:justify-center"
-            options={[
-              { value: "money", label: "Money" },
-              { value: "shared", label: "Shared" },
-              { value: "features", label: "Features" },
-              { value: "phone", label: "Phone" },
-            ]}
-          />
-          <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={springs.snappy}>
-            {tab === "money" && <MoneyTab detail={detail} />}
-            {tab === "shared" && <SharedTab detail={detail} />}
-            {tab === "features" && <FeaturesTab detail={detail} />}
-            {tab === "phone" && <PhoneTab device={device} inbox={inbox} note={note} />}
-          </motion.div>
+            </div>
+            <MoneyTab detail={detail} />
+          </PageSection>
+          <PageSection title="Shared" hint="Spaces, savings groups and debts with other people.">
+            <SharedTab detail={detail} />
+          </PageSection>
+          <PageSection title="Features" hint="What they use, what they tried and dropped.">
+            <FeaturesTab detail={detail} />
+          </PageSection>
         </>
       ) : (
-        <>
-          <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-            This phone shares counts only. Names and balances appear once it updates the app and agrees to share them. Messages and refresh
-            requests still reach it.
-          </p>
-          <PhoneTab device={device} inbox={inbox} note={note} />
-        </>
+        <p className="rounded-[22px] border border-border bg-card p-6 text-sm text-muted-foreground">
+          This phone shares counts only. Names and balances appear once it updates the app and agrees to share them. Messages and refresh
+          requests still reach it.
+        </p>
       )}
-    </>
+    </RailLayout>
   )
 }

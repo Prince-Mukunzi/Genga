@@ -5,8 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useState } from "react"
 
 import { type InspectorView, useInspector } from "@/components/admin/inspector-context"
-import { ActionBar, Block, Composer, Facts, Line, Reveal, errorText, useFlash } from "@/components/admin/sheet-parts"
-import { SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { ActionBar, Block, Composer, Faces, Line, PageSection, RailLayout, RailList, Reveal, errorText, useFlash } from "@/components/admin/detail-parts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { downloadJson, requestRefresh, sendMessage } from "@/lib/actions"
 import { type Detail, type SavingsGroup, type Space, fetchAllDetail, rwf } from "@/lib/detail"
@@ -49,44 +48,35 @@ function useFound(view: View) {
 
 function SpaceBody({ owner, space, others }: { owner: Detail; space: Space; others: Detail[] }) {
   const { push } = useInspector()
+  const accounts = owner.accounts.filter((a) => a.space === space.name)
   return (
     <>
-      <div>
-        <p className="text-xs text-muted-foreground">Spent in the last 30 days</p>
-        <p className="tabular mt-1 text-4xl font-medium tracking-tight">{rwf(space.spent30d)}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {rwf(space.income30d)} came in across {space.transactions30d} transactions
+      <PageSection title="Money" hint="The last 30 days in this space.">
+        <p className="tabular text-5xl font-medium tracking-tight">{rwf(space.spent30d)}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          spent, with {rwf(space.income30d)} coming in across {space.transactions30d} transactions
         </p>
-      </div>
-      <Facts
-        items={[
-          { label: "Kind", value: space.type === "family" ? "Family" : "Team" },
-          { label: "Started", value: timeAgo(space.createdAt) },
-          { label: "People", value: String(space.members.length) },
-          { label: "Accounts in it", value: String(owner.accounts.filter((a) => a.space === space.name).length) },
-        ]}
-      />
-      <Block title="People">
-        {space.members.map((m, k) => (
-          <Line
-            key={k}
-            left={m.name}
-            {...(m.name === owner.userName
-              ? { sub: "Made this space, on the phone you are viewing", onClick: () => push({ kind: "person", id: owner.id }) }
-              : {})}
-            right={m.role === "admin" ? "Admin" : m.role === "child" ? "Child" : "Member"}
-          />
-        ))}
-      </Block>
-      {owner.accounts.some((a) => a.space === space.name) && (
-        <Block title="Accounts in this space">
-          {owner.accounts
-            .filter((a) => a.space === space.name)
-            .map((a, k) => (
+        {accounts.length > 0 && (
+          <Block title="Accounts in this space" className="mt-6">
+            {accounts.map((a, k) => (
               <Line key={k} left={a.name} right={`${Math.round(a.balance).toLocaleString("en-US")} ${a.currency}`} />
             ))}
+          </Block>
+        )}
+      </PageSection>
+      <PageSection title="People" hint={`${space.members.length} in this space.`}>
+        <Block>
+          {space.members.map((m, k) => (
+            <Line
+              key={k}
+              lead={<Faces names={[m.name]} />}
+              left={m.name}
+              {...(m.name === owner.userName ? { sub: "Made this space", onClick: () => push({ kind: "person", id: owner.id }) } : {})}
+              right={m.role === "admin" ? "Admin" : m.role === "child" ? "Child" : "Member"}
+            />
+          ))}
         </Block>
-      )}
+      </PageSection>
       <OtherPhones others={others} />
     </>
   )
@@ -94,31 +84,26 @@ function SpaceBody({ owner, space, others }: { owner: Detail; space: Space; othe
 
 function GroupBody({ owner, group, others }: { owner: Detail; group: SavingsGroup; others: Detail[] }) {
   const { push } = useInspector()
-  const pot = group.contribution * group.members.length
   return (
     <>
-      <div>
-        <p className="text-xs text-muted-foreground">Each round&apos;s pot</p>
-        <p className="tabular mt-1 text-4xl font-medium tracking-tight">{rwf(pot)}</p>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <PageSection title="Each round" hint="What one payout is worth.">
+        <p className="tabular text-5xl font-medium tracking-tight">{rwf(group.contribution * group.members.length)}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
           {group.members.length} people paying {rwf(group.contribution)} {group.frequency === "weekly" ? "every week" : "every month"}
         </p>
-      </div>
-      <Facts
-        items={[
-          { label: "Payments recorded", value: String(group.payments) },
-          { label: "Paid in so far", value: rwf(group.payments * group.contribution) },
-        ]}
-      />
-      <Block title="Members">
-        {group.members.map((m, k) => (
-          <Line
-            key={k}
-            left={m.name}
-            {...(m.me ? { sub: "Keeps this group in Genga", onClick: () => push({ kind: "person", id: owner.id }) } : {})}
-          />
-        ))}
-      </Block>
+      </PageSection>
+      <PageSection title="Members">
+        <Block>
+          {group.members.map((m, k) => (
+            <Line
+              key={k}
+              lead={<Faces names={[m.name]} />}
+              left={m.name}
+              {...(m.me ? { sub: "Keeps this group in Genga", onClick: () => push({ kind: "person", id: owner.id }) } : {})}
+            />
+          ))}
+        </Block>
+      </PageSection>
       <OtherPhones others={others} />
     </>
   )
@@ -128,35 +113,43 @@ function OtherPhones({ others }: { others: Detail[] }) {
   const { push } = useInspector()
   if (others.length === 0) return null
   return (
-    <Block title="Members with Genga">
-      {others.map((d) => (
-        <Line key={d.id} left={d.userName} sub={rwf(d.totalBalance)} onClick={() => push({ kind: "person", id: d.id })} />
-      ))}
-    </Block>
+    <PageSection title="Members with Genga" hint="Their own phones report this too.">
+      <Block>
+        {others.map((d) => (
+          <Line key={d.id} left={d.userName} sub={rwf(d.totalBalance)} onClick={() => push({ kind: "person", id: d.id })} />
+        ))}
+      </Block>
+    </PageSection>
   )
 }
 
 export function SpaceView({ view }: { view: View }) {
   const { result, error } = useFound(view)
+  const { push } = useInspector()
   const [composing, setComposing] = useState(false)
   const flash = useFlash()
 
   if (error) return <p className="rounded-2xl border border-genga-red/30 bg-genga-red/10 p-4 text-sm text-genga-red">{error}</p>
   if (!result) {
     return (
-      <div className="flex flex-col gap-4">
-        <SheetTitle className="sr-only">Loading</SheetTitle>
-        <Skeleton className="h-12 w-2/3 rounded-2xl bg-card" />
-        <Skeleton className="h-64 rounded-2xl bg-card" />
-      </div>
+      <RailLayout
+        rail={
+          <>
+            <Skeleton className="size-16 rounded-2xl bg-card" />
+            <Skeleton className="h-10 w-2/3 rounded-2xl bg-card" />
+          </>
+        }
+      >
+        <Skeleton className="h-64 rounded-[22px] bg-card" />
+      </RailLayout>
     )
   }
   if (!result.found) {
     return (
-      <>
-        <SheetTitle className="text-xl font-medium">{view.name}</SheetTitle>
-        <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">This is gone from the latest report.</p>
-      </>
+      <div>
+        <h1 className="text-3xl font-medium tracking-tight">{view.name}</h1>
+        <p className="mt-4 rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">This is gone from the latest report.</p>
+      </div>
     )
   }
 
@@ -171,24 +164,39 @@ export function SpaceView({ view }: { view: View }) {
     }
   }
   const kind = space ? (space.type === "family" ? "Family space" : "Team space") : "Savings group"
+  const facts = space
+    ? [
+        { label: "Kind", value: space.type === "family" ? "Family" : "Team" },
+        { label: "Started", value: timeAgo(space.createdAt) },
+        { label: "People", value: String(space.members.length) },
+        { label: "Transactions, 30 days", value: String(space.transactions30d) },
+      ]
+    : group
+      ? [
+          { label: "Pays", value: group.frequency === "weekly" ? "Weekly" : "Monthly" },
+          { label: "Each pays", value: rwf(group.contribution) },
+          { label: "Payments recorded", value: String(group.payments) },
+          { label: "Paid in so far", value: rwf(group.payments * group.contribution) },
+        ]
+      : []
 
-  return (
+  const rail = (
     <>
-      <div className="flex items-center gap-3 pr-8">
-        <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-genga-elevated text-foreground">
-          <HugeiconsIcon icon={space ? UserGroupIcon : PiggyBankIcon} size={22} strokeWidth={1.8} />
-        </span>
-        <div className="min-w-0">
-          <SheetTitle className="truncate text-xl font-medium">{view.name}</SheetTitle>
-          <SheetDescription className="text-xs">
-            {kind} · {space ? "made" : "kept"} by {owner.userName}
-          </SheetDescription>
-        </div>
+      <span className="grid size-16 place-items-center rounded-2xl bg-genga-elevated text-foreground">
+        <HugeiconsIcon icon={space ? UserGroupIcon : PiggyBankIcon} size={28} strokeWidth={1.8} />
+      </span>
+      <div className="min-w-0">
+        <h1 className="truncate text-3xl font-medium tracking-tight">{view.name}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {kind} · {space ? "made" : "kept"} by{" "}
+          <button onClick={() => push({ kind: "person", id: owner.id })} className="text-foreground underline-offset-4 hover:underline">
+            {owner.userName}
+          </button>
+        </p>
       </div>
-
       <ActionBar
         actions={[
-          { id: "message", label: `Message ${owner.userName.split(" ")[0]}`, icon: Message01Icon, onClick: () => setComposing((c) => !c), active: composing },
+          { id: "message", label: "Message", icon: Message01Icon, onClick: () => setComposing((c) => !c), active: composing },
           {
             id: "refresh",
             label: "Refresh",
@@ -215,9 +223,7 @@ export function SpaceView({ view }: { view: View }) {
           },
         ]}
       />
-
       {flash.node}
-
       <Reveal open={composing}>
         <Composer
           to={owner.userName}
@@ -225,12 +231,17 @@ export function SpaceView({ view }: { view: View }) {
           onSend={(t, b) => run(() => sendMessage(owner.id, t, b), `Message queued for ${owner.userName}.`)}
         />
       </Reveal>
+      <RailList items={facts} />
+    </>
+  )
 
+  return (
+    <RailLayout rail={rail}>
       {space ? (
         <SpaceBody owner={owner} space={space} others={result.others} />
       ) : group ? (
         <GroupBody owner={owner} group={group} others={result.others} />
       ) : null}
-    </>
+    </RailLayout>
   )
 }
