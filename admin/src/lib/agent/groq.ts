@@ -56,11 +56,15 @@ async function post(key: string, payload: object): Promise<Response> {
   }
 }
 
-export async function complete(config: GroqConfig, payload: object): Promise<GroqMessage | Response> {
+export async function complete(
+  config: GroqConfig,
+  payload: object,
+  effort: "low" | "medium" = "low",
+): Promise<GroqMessage | Response> {
   const res = await post(config.GROQ_API_KEY, {
     model: config.GROQ_MODEL,
     temperature: 0.2,
-    ...(config.GROQ_MODEL.startsWith("openai/gpt-oss") ? { reasoning_effort: "low", include_reasoning: false } : {}),
+    ...(config.GROQ_MODEL.startsWith("openai/gpt-oss") ? { reasoning_effort: effort, include_reasoning: false } : {}),
     ...payload,
   })
   if (!res.ok) {

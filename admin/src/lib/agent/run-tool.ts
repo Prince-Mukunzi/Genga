@@ -63,14 +63,19 @@ async function findPeople(raw: unknown) {
   const hits = all.filter((d) => d.userName.toLowerCase().includes(q)).sort((a, b) => key(b) - key(a))
   return {
     matches: hits.length,
-    people: hits.slice(0, limit).map((d) => ({
-      id: d.id,
-      name: d.userName,
-      balance: Math.round(d.totalBalance),
-      spent30d: Math.round(spentOf(d)),
-      tx30d: countOf(d),
-      seen: timeAgo(d.lastSeen),
-    })),
+    total: Math.round(hits.reduce((s, d) => s + key(d), 0)),
+    people: hits.slice(0, limit).map((d, i) => {
+      const next = hits[i + 1]
+      return {
+        id: d.id,
+        name: d.userName,
+        balance: Math.round(d.totalBalance),
+        spent30d: Math.round(spentOf(d)),
+        tx30d: countOf(d),
+        aheadOfNext: next ? Math.round(key(d) - key(next)) : null,
+        seen: timeAgo(d.lastSeen),
+      }
+    }),
   }
 }
 

@@ -19,7 +19,7 @@ export const TOOLS = {
     label: "Find people",
     hint: "Search named people, or rank them",
     write: false,
-    description: "Search people by name (empty query = everyone), ranked by sort.",
+    description: "Search people by name (empty query = everyone), ranked by sort. total = sum of sort field over all matches; aheadOfNext = gap to the next person.",
     params: z.object({
       query: z.string().default(""),
       sort: z.enum(["balance", "spent30d", "transactions30d"]).default("balance"),
