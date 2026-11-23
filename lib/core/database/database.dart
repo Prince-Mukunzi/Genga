@@ -75,7 +75,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -157,6 +157,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 21) {
         await _addColumnIfMissing(m, debts, debts.marked);
         await _addColumnIfMissing(m, debts, debts.markedCategoryId);
+      }
+      if (from < 22) {
+        await _addColumnIfMissing(m, transactions, transactions.source);
       }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
@@ -1259,6 +1262,7 @@ class AppDatabase extends _$AppDatabase {
         recipientName: Value(bill.recipientName),
         recipientPhone: Value(bill.recipientPhone),
         momoFee: Value(bill.momoFee),
+        source: const Value('recurring'),
       ),
     );
     await into(billPayments).insert(

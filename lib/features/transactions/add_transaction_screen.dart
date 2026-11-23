@@ -83,6 +83,7 @@ class AddTransactionScreen extends ConsumerStatefulWidget {
 }
 
 class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
+  String get _source => widget.smsSource != null ? 'capture' : 'manual';
   late TransactionType _type;
   String _amountStr = '0';
   Category? _category;
@@ -735,6 +736,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
           createdBy: Value(createdBy),
           currency: Value(_entryCurrency),
           originalAmount: Value(_foreign ? _amount : null),
+          source: Value(_source),
         );
 
         final id = await db.insertTransaction(entry);
@@ -880,6 +882,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         createdBy: Value(createdBy),
         currency: Value(_entryCurrency),
         originalAmount: Value(_foreign ? _amount : null),
+        source: Value(_source),
       );
 
       final budgetLeft = _budgetLeftAfter(amount);

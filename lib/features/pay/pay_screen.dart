@@ -107,6 +107,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
             type: TransactionType.expense,
             accountId: account.id,
             date: DateTime.now(),
+            source: const Value('dial'),
             note: Value(
               _recipient != null ? 'Sent to ${_recipient!.name}' : 'Payment',
             ),
@@ -127,6 +128,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
               accountId: account.id,
               toAccountId: Value(savingsAccount.id),
               date: DateTime.now(),
+              source: const Value('dial'),
               note: const Value('MoMo savings deposit'),
             ),
           );
@@ -137,6 +139,7 @@ class _PayScreenState extends ConsumerState<PayScreen> {
               type: TransactionType.expense,
               accountId: account.id,
               date: DateTime.now(),
+              source: const Value('dial'),
               note: const Value('Savings deposit'),
             ),
           );

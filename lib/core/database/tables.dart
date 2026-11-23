@@ -86,6 +86,10 @@ class Transactions extends Table {
   TextColumn get createdBy => text().withDefault(const Constant(''))();
   TextColumn get updatedBy => text().withDefault(const Constant(''))();
   TextColumn get remoteId => text().nullable()();
+
+  /// How it got in: `manual`, `capture` (from a MoMo message), `recurring`
+  /// (a bill marked paid) or `dial` (paid through Genga's USSD).
+  TextColumn get source => text().withDefault(const Constant('manual'))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 

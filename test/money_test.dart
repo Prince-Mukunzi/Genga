@@ -22,6 +22,7 @@ TransactionEntry _txn({
   momoFee: fee,
   createdBy: '',
   updatedBy: '',
+  source: 'manual',
   createdAt: DateTime(2026, 11, 19),
   currency: currency,
   originalAmount: original,

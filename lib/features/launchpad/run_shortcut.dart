@@ -308,6 +308,7 @@ Future<int> _record(
           date: DateTime.now(),
           note: Value(note),
           createdBy: Value(ref.read(currentUserNameProvider)),
+          source: const Value('dial'),
         ),
       );
   await DialedPayments.remember(

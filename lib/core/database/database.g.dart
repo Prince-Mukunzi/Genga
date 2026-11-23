@@ -2428,6 +2428,16 @@ class $TransactionsTable extends Transactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2460,6 +2470,7 @@ class $TransactionsTable extends Transactions
     createdBy,
     updatedBy,
     remoteId,
+    source,
     createdAt,
   ];
   @override
@@ -2591,6 +2602,12 @@ class $TransactionsTable extends Transactions
         remoteId.isAcceptableOrUnknown(data['remote_id']!, _remoteIdMeta),
       );
     }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2680,6 +2697,10 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}remote_id'],
       ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2719,6 +2740,10 @@ class TransactionEntry extends DataClass
   final String createdBy;
   final String updatedBy;
   final String? remoteId;
+
+  /// How it got in: `manual`, `capture` (from a MoMo message), `recurring`
+  /// (a bill marked paid) or `dial` (paid through Genga's USSD).
+  final String source;
   final DateTime createdAt;
   const TransactionEntry({
     required this.id,
@@ -2739,6 +2764,7 @@ class TransactionEntry extends DataClass
     required this.createdBy,
     required this.updatedBy,
     this.remoteId,
+    required this.source,
     required this.createdAt,
   });
   @override
@@ -2774,6 +2800,7 @@ class TransactionEntry extends DataClass
     if (!nullToAbsent || remoteId != null) {
       map['remote_id'] = Variable<String>(remoteId);
     }
+    map['source'] = Variable<String>(source);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2806,6 +2833,7 @@ class TransactionEntry extends DataClass
       remoteId: remoteId == null && nullToAbsent
           ? const Value.absent()
           : Value(remoteId),
+      source: Value(source),
       createdAt: Value(createdAt),
     );
   }
@@ -2836,6 +2864,7 @@ class TransactionEntry extends DataClass
       createdBy: serializer.fromJson<String>(json['createdBy']),
       updatedBy: serializer.fromJson<String>(json['updatedBy']),
       remoteId: serializer.fromJson<String?>(json['remoteId']),
+      source: serializer.fromJson<String>(json['source']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2863,6 +2892,7 @@ class TransactionEntry extends DataClass
       'createdBy': serializer.toJson<String>(createdBy),
       'updatedBy': serializer.toJson<String>(updatedBy),
       'remoteId': serializer.toJson<String?>(remoteId),
+      'source': serializer.toJson<String>(source),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2886,6 +2916,7 @@ class TransactionEntry extends DataClass
     String? createdBy,
     String? updatedBy,
     Value<String?> remoteId = const Value.absent(),
+    String? source,
     DateTime? createdAt,
   }) => TransactionEntry(
     id: id ?? this.id,
@@ -2908,6 +2939,7 @@ class TransactionEntry extends DataClass
     createdBy: createdBy ?? this.createdBy,
     updatedBy: updatedBy ?? this.updatedBy,
     remoteId: remoteId.present ? remoteId.value : this.remoteId,
+    source: source ?? this.source,
     createdAt: createdAt ?? this.createdAt,
   );
   TransactionEntry copyWithCompanion(TransactionsCompanion data) {
@@ -2942,6 +2974,7 @@ class TransactionEntry extends DataClass
       createdBy: data.createdBy.present ? data.createdBy.value : this.createdBy,
       updatedBy: data.updatedBy.present ? data.updatedBy.value : this.updatedBy,
       remoteId: data.remoteId.present ? data.remoteId.value : this.remoteId,
+      source: data.source.present ? data.source.value : this.source,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2967,6 +3000,7 @@ class TransactionEntry extends DataClass
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
           ..write('remoteId: $remoteId, ')
+          ..write('source: $source, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2992,6 +3026,7 @@ class TransactionEntry extends DataClass
     createdBy,
     updatedBy,
     remoteId,
+    source,
     createdAt,
   );
   @override
@@ -3016,6 +3051,7 @@ class TransactionEntry extends DataClass
           other.createdBy == this.createdBy &&
           other.updatedBy == this.updatedBy &&
           other.remoteId == this.remoteId &&
+          other.source == this.source &&
           other.createdAt == this.createdAt);
 }
 
@@ -3038,6 +3074,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
   final Value<String> createdBy;
   final Value<String> updatedBy;
   final Value<String?> remoteId;
+  final Value<String> source;
   final Value<DateTime> createdAt;
   const TransactionsCompanion({
     this.id = const Value.absent(),
@@ -3058,6 +3095,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
     this.remoteId = const Value.absent(),
+    this.source = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   TransactionsCompanion.insert({
@@ -3079,6 +3117,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     this.createdBy = const Value.absent(),
     this.updatedBy = const Value.absent(),
     this.remoteId = const Value.absent(),
+    this.source = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : amount = Value(amount),
        type = Value(type),
@@ -3103,6 +3142,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Expression<String>? createdBy,
     Expression<String>? updatedBy,
     Expression<String>? remoteId,
+    Expression<String>? source,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -3124,6 +3164,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       if (createdBy != null) 'created_by': createdBy,
       if (updatedBy != null) 'updated_by': updatedBy,
       if (remoteId != null) 'remote_id': remoteId,
+      if (source != null) 'source': source,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -3147,6 +3188,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     Value<String>? createdBy,
     Value<String>? updatedBy,
     Value<String?>? remoteId,
+    Value<String>? source,
     Value<DateTime>? createdAt,
   }) {
     return TransactionsCompanion(
@@ -3168,6 +3210,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
       createdBy: createdBy ?? this.createdBy,
       updatedBy: updatedBy ?? this.updatedBy,
       remoteId: remoteId ?? this.remoteId,
+      source: source ?? this.source,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -3231,6 +3274,9 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
     if (remoteId.present) {
       map['remote_id'] = Variable<String>(remoteId.value);
     }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3258,6 +3304,7 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
           ..write('createdBy: $createdBy, ')
           ..write('updatedBy: $updatedBy, ')
           ..write('remoteId: $remoteId, ')
+          ..write('source: $source, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -9452,6 +9499,7 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String> createdBy,
       Value<String> updatedBy,
       Value<String?> remoteId,
+      Value<String> source,
       Value<DateTime> createdAt,
     });
 typedef $$TransactionsTableUpdateCompanionBuilder =
@@ -9474,6 +9522,7 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String> createdBy,
       Value<String> updatedBy,
       Value<String?> remoteId,
+      Value<String> source,
       Value<DateTime> createdAt,
     });
 
@@ -9616,6 +9665,11 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get remoteId => $composableBuilder(
     column: $table.remoteId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9778,6 +9832,11 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -9915,6 +9974,9 @@ class $$TransactionsTableAnnotationComposer
   GeneratedColumn<String> get remoteId =>
       $composableBuilder(column: $table.remoteId, builder: (column) => column);
 
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -10038,6 +10100,7 @@ class $$TransactionsTableTableManager
                 Value<String> createdBy = const Value.absent(),
                 Value<String> updatedBy = const Value.absent(),
                 Value<String?> remoteId = const Value.absent(),
+                Value<String> source = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransactionsCompanion(
                 id: id,
@@ -10058,6 +10121,7 @@ class $$TransactionsTableTableManager
                 createdBy: createdBy,
                 updatedBy: updatedBy,
                 remoteId: remoteId,
+                source: source,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -10080,6 +10144,7 @@ class $$TransactionsTableTableManager
                 Value<String> createdBy = const Value.absent(),
                 Value<String> updatedBy = const Value.absent(),
                 Value<String?> remoteId = const Value.absent(),
+                Value<String> source = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => TransactionsCompanion.insert(
                 id: id,
@@ -10100,6 +10165,7 @@ class $$TransactionsTableTableManager
                 createdBy: createdBy,
                 updatedBy: updatedBy,
                 remoteId: remoteId,
+                source: source,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
