@@ -9,7 +9,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { type Device, type DeviceStatus, shortId, spaceKindOf, statusOf } from "@/lib/usage"
 import { cn } from "@/lib/utils"
 
-const ORB = ["var(--genga-brand)", "#5ac8fa", "#edeae4", "#ff9f0a", "#3a3a3f", "#86868b"]
+const ORB = ["var(--genga-brand)", "var(--genga-brand-2)", "var(--genga-neutral)", "var(--genga-faint)", "var(--muted-foreground)"]
 
 function hash(s: string): number {
   let h = 2166136261
@@ -51,9 +51,9 @@ export function DeviceName({ device }: { device: Device }) {
 }
 
 const STATUS: Record<DeviceStatus, { label: string; dot: string }> = {
-  active: { label: "Active", dot: "bg-genga-green" },
-  new: { label: "New", dot: "bg-genga-amber" },
-  idle: { label: "Idle", dot: "bg-genga-offwhite/70" },
+  active: { label: "Active", dot: "bg-genga-brand" },
+  new: { label: "New", dot: "bg-genga-brand-2" },
+  idle: { label: "Idle", dot: "bg-genga-neutral/70" },
   dormant: { label: "Dormant", dot: "bg-genga-faint" },
 }
 
@@ -79,7 +79,7 @@ export function SpaceBadge({ device }: { device: Device }) {
       transition={springs.layout}
       className={cn(
         "inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs capitalize",
-        kind === "team" ? "bg-genga-offwhite text-primary-foreground" : "bg-genga-elevated text-foreground",
+        kind === "team" ? "bg-genga-neutral text-genga-neutral-ink" : "bg-genga-elevated text-foreground",
       )}
     >
       {kind}
@@ -96,7 +96,7 @@ export function UsageBar({ device, max, className }: { device: Device; max: numb
       className={cn("block h-1 overflow-hidden rounded-full bg-genga-elevated", className)}
     >
       <motion.span
-        className={cn("block h-full origin-left rounded-full", share > 0.05 ? "bg-genga-offwhite" : "bg-genga-faint")}
+        className={cn("block h-full origin-left rounded-full", share > 0.05 ? "bg-genga-neutral" : "bg-genga-faint")}
         initial={{ scaleX: 0 }}
         animate={{ scaleX: Math.max(share, 0.02) }}
         transition={{ ...springs.roll, delay: 0.15 }}

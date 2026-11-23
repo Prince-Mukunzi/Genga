@@ -13,6 +13,9 @@
   --color-genga-green: var(--genga-green);
   --color-genga-brand: var(--genga-brand);
   --color-genga-brand-ink: var(--genga-brand-ink);
+  --color-genga-brand-2: var(--genga-brand-2);
+  --color-genga-neutral: var(--genga-neutral);
+  --color-genga-neutral-ink: var(--genga-neutral-ink);
   --color-genga-blue: var(--genga-blue);
   --color-genga-amber: var(--genga-amber);
   --color-genga-red: var(--genga-red);
@@ -65,8 +68,8 @@
   --card-foreground: #e8e6e3;
   --popover: #1e1e22;
   --popover-foreground: #e8e6e3;
-  --primary: #edeae4;
-  --primary-foreground: #17171a;
+  --primary: var(--genga-brand);
+  --primary-foreground: var(--genga-brand-ink);
   --secondary: #1e1e22;
   --secondary-foreground: #e8e6e3;
   --muted: #1e1e22;
@@ -78,8 +81,8 @@
   --input: rgb(255 255 255 / 10%);
   --ring: rgb(255 255 255 / 25%);
   --chart-1: var(--genga-brand);
-  --chart-2: #5ac8fa;
-  --chart-3: #edeae4;
+  --chart-2: var(--genga-brand-2);
+  --chart-3: var(--genga-neutral);
   --chart-4: #ff9f0a;
   --chart-5: #ff453a;
   --radius: 0.875rem;
@@ -102,6 +105,9 @@
 
   --genga-brand: #8b87ff;
   --genga-brand-ink: #0c0c0e;
+  --genga-brand-2: #7ee8c4;
+  --genga-neutral: #edeae4;
+  --genga-neutral-ink: #17171a;
   --genga-mark-from: #5b57e8;
   --genga-mark-mid: #3a34b8;
   --genga-mark-to: #1b1a5e;
@@ -110,7 +116,10 @@
 
 /* Each theme mirrors one of the app icons. */
 [data-theme="midnight"] {
-  --genga-brand: #edeae4;
+  --genga-brand: #f2f2f2;
+  --genga-brand-2: #8e8e96;
+  --genga-neutral: #4a4a50;
+  --genga-neutral-ink: #ffffff;
   --genga-mark-from: #2c2c30;
   --genga-mark-mid: #1a1a1d;
   --genga-mark-to: #0b0b0d;
@@ -119,6 +128,7 @@
 
 [data-theme="daylight"] {
   --genga-brand: #c4c1ff;
+  --genga-brand-2: #6f6bff;
   --genga-mark-from: #f7f6fc;
   --genga-mark-mid: #eceaf6;
   --genga-mark-to: #dcd9ee;
@@ -127,6 +137,7 @@
 
 [data-theme="volt"] {
   --genga-brand: #e8f53c;
+  --genga-brand-2: #8e8e96;
   --genga-mark-from: #2c2c30;
   --genga-mark-mid: #1a1a1d;
   --genga-mark-to: #0b0b0d;
@@ -135,6 +146,7 @@
 
 [data-theme="ocean"] {
   --genga-brand: #4f9bff;
+  --genga-brand-2: #7fe0ff;
   --genga-mark-from: #2f86f5;
   --genga-mark-mid: #1a5fd6;
   --genga-mark-to: #0b3a9c;

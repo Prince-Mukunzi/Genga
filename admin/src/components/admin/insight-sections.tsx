@@ -41,8 +41,8 @@ export function ActivitySection({ o }: { o: Overview }) {
   const [hover, setHover] = useState<string | null>(null)
   const parts: MixSegment[] = [
     { id: "expenses", label: "Expenses", value: o.expenses, color: "var(--genga-red)" },
-    { id: "income", label: "Income", value: o.incomes, color: "var(--genga-green)" },
-    { id: "transfers", label: "Transfers", value: o.transfers, color: "var(--genga-blue)" },
+    { id: "income", label: "Income", value: o.incomes, color: "var(--genga-brand)" },
+    { id: "transfers", label: "Transfers", value: o.transfers, color: "var(--genga-brand-2)" },
   ]
 
   return (

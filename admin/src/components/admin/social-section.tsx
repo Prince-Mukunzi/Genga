@@ -10,7 +10,7 @@ import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
 import type { Overview } from "@/lib/queries"
 
-const FACES = ["var(--genga-brand)", "#5ac8fa", "#edeae4", "#ff9f0a", "#8e8e96", "#6a70b8"]
+const FACES = ["var(--genga-brand)", "var(--genga-brand-2)", "var(--genga-neutral)", "var(--muted-foreground)", "var(--genga-faint)"]
 
 const perGroup = (people: number, groups: number) => (groups > 0 ? Math.round((people / groups) * 10) / 10 : 0)
 
@@ -83,11 +83,54 @@ function Orbit({ groups, members }: { groups: number; members: number }) {
             whileInView={{ r: on ? 9 : 6 }}
             viewport={{ once: false }}
             transition={springs.bouncy}
-            fill={on ? "var(--genga-brand)" : "var(--genga-offwhite)"}
+            fill={on ? "var(--genga-brand)" : "var(--genga-neutral)"}
           />
         )
       })}
     </svg>
+  )
+}
+
+// Two arcs sharing one ring, with a small gap at each join.
+function DebtRing({ lent, borrowed }: { lent: number; borrowed: number }) {
+  const total = lent + borrowed
+  const gap = total > 0 && lent > 0 && borrowed > 0 ? 0.06 : 0
+  const lentPart = total > 0 ? lent / total : 0
+  const arcs = [
+    { key: "lent", from: 0, size: Math.max(lentPart - gap, 0), color: "var(--genga-brand)" },
+    { key: "borrowed", from: lentPart, size: Math.max(1 - lentPart - gap, 0), color: "var(--genga-red)" },
+  ]
+
+  return (
+    <div className="relative mx-auto size-36">
+      <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--genga-elevated)" strokeWidth="10" />
+        {total > 0 &&
+          arcs.map((a, i) => (
+            <motion.circle
+              key={a.key}
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              stroke={a.color}
+              strokeWidth="10"
+              strokeLinecap="round"
+              transform={`rotate(${(a.from + gap / 2) * 360} 60 60)`}
+              initial={{ pathLength: 0 }}
+              whileInView={{ pathLength: a.size }}
+              viewport={{ once: true }}
+              transition={{ ...springs.draw, delay: 0.3 + i * 0.25 }}
+            />
+          ))}
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">
+        <div>
+          <RollingNumber value={total} className="text-3xl font-medium tracking-tight" />
+          <p className="mt-1 text-xs text-muted-foreground">open</p>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -121,38 +164,20 @@ export function SocialSection({ o }: { o: Overview }) {
         </Card>
 
         <Card label="Open debts">
-          <RollingNumber value={debts} className="mt-5 text-5xl font-medium tracking-tight" />
-          <div className="mt-auto pt-6">
-            <div className="flex h-3 gap-[3px] overflow-hidden rounded-full">
-              <motion.span
-                className="h-full rounded-full bg-genga-green"
-                style={{ flexBasis: 0 }}
-                initial={{ flexGrow: 1 }}
-                whileInView={{ flexGrow: Math.max(o.debtsLent, 0.0001) }}
-                viewport={{ once: true }}
-                transition={{ ...springs.roll, delay: 0.3 }}
-              />
-              <motion.span
-                className="h-full rounded-full bg-genga-red"
-                style={{ flexBasis: 0 }}
-                initial={{ flexGrow: 1 }}
-                whileInView={{ flexGrow: Math.max(o.debtsBorrowed, 0.0001) }}
-                viewport={{ once: true }}
-                transition={{ ...springs.roll, delay: 0.3 }}
-              />
-            </div>
-            <div className="mt-3 flex justify-between text-sm">
-              <span className="flex items-center gap-2">
-                <span className="size-2 rounded-full bg-genga-green" />
-                {o.debtsLent.toLocaleString("en-US")} lent
-              </span>
-              <span className="flex items-center gap-2 text-muted-foreground">
-                {o.debtsBorrowed.toLocaleString("en-US")} borrowed
-                <span className="size-2 rounded-full bg-genga-red" />
-              </span>
-            </div>
-            <p className="mt-3 text-sm text-muted-foreground">{lentShare}% are money owed to Genga users</p>
+          <div className="my-auto pt-2">
+            <DebtRing lent={o.debtsLent} borrowed={o.debtsBorrowed} />
           </div>
+          <div className="flex justify-between text-sm">
+            <span className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-genga-brand" />
+              {o.debtsLent.toLocaleString("en-US")} lent
+            </span>
+            <span className="flex items-center gap-2 text-muted-foreground">
+              {o.debtsBorrowed.toLocaleString("en-US")} borrowed
+              <span className="size-2 rounded-full bg-genga-red" />
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">{lentShare}% are money owed to Genga users</p>
         </Card>
       </div>
     </Reveal>

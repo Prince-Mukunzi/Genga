@@ -27,7 +27,7 @@ function dayLabel(day: number): string {
 
 function barTone(day: number): string {
   if (day === 0) return "bg-genga-brand"
-  if (day < 7) return "bg-genga-offwhite"
+  if (day < 7) return "bg-genga-neutral"
   return "bg-genga-faint"
 }
 
@@ -105,9 +105,9 @@ export function SpaceBubbles({ o }: { o: Overview }) {
   const size = (v: number) => 30 + Math.sqrt(v / max) * 26
 
   const bubbles: Bubble[] = [
-    { key: "personal", label: "Personal", value: o.spacesPersonal, x: 34, y: 46, className: "bg-genga-offwhite text-primary-foreground" },
+    { key: "personal", label: "Personal", value: o.spacesPersonal, x: 34, y: 46, className: "bg-genga-neutral text-genga-neutral-ink" },
     { key: "family", label: "Family", value: o.spacesFamily, x: 74, y: 26, className: "bg-genga-brand text-genga-brand-ink" },
-    { key: "team", label: "Team", value: o.spacesTeam, x: 70, y: 74, className: "bg-genga-blue text-background" },
+    { key: "team", label: "Team", value: o.spacesTeam, x: 70, y: 74, className: "bg-genga-brand-2 text-genga-brand-ink" },
   ]
 
   return (
@@ -164,7 +164,7 @@ export function NewUsersTile({ o }: { o: Overview }) {
             transition={{ ...springs.bouncy, delay: 0.9 }}
             className={cn(
               "rounded-full px-2 py-0.5 text-xs",
-              delta >= 0 ? "bg-genga-green/12 text-genga-green" : "bg-genga-red/12 text-genga-red",
+              delta >= 0 ? "bg-genga-brand/12 text-genga-brand" : "bg-genga-red/12 text-genga-red",
             )}
           >
             {delta >= 0 ? "+" : ""}
