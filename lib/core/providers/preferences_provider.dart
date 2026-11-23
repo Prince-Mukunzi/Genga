@@ -39,7 +39,7 @@ class PreferencesState {
     this.dueAlerts = true,
     this.currency = 'RWF',
     this.currencyRate = 1.0,
-    this.analyticsEnabled = false,
+    this.analyticsEnabled = true,
     this.hideBalance = false,
     this.trashDays = 30,
   });
@@ -98,7 +98,7 @@ class PreferencesNotifier extends StateNotifier<PreferencesState> {
       dueAlerts: prefs.getBool(_kDueAlerts) ?? true,
       currency: prefs.getString(_kCurrency) ?? 'RWF',
       currencyRate: prefs.getDouble(_kCurrencyRate) ?? 1.0,
-      analyticsEnabled: prefs.getBool(_kAnalyticsEnabled) ?? false,
+      analyticsEnabled: prefs.getBool(_kAnalyticsEnabled) ?? true,
       hideBalance: prefs.getBool(_kHideBalance) ?? false,
       trashDays: prefs.getInt(_kTrashDays) ?? 30,
     );
