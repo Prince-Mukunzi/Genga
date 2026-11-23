@@ -5,6 +5,7 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { AnimatePresence, motion } from "motion/react"
 import { useState } from "react"
 
+import { NoValue } from "@/components/admin/empty-state"
 import { MixStrip, type MixSegment } from "@/components/admin/mix-strip"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
@@ -21,16 +22,21 @@ const LANGUAGE_NAMES: Record<(typeof LANGUAGES)[number] | "other", string> = {
 }
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
+const share = (part: number, whole: number) => (whole > 0 ? pct(part, whole) : null)
 
 const tone = (k: number, n: number) => `color-mix(in oklab, var(--genga-brand) ${Math.round(100 - (k / Math.max(n - 1, 1)) * 75)}%, var(--genga-elevated))`
 
-function Fact({ value, label, hint, delay }: { value: number; label: string; hint: string; delay: number }) {
+function Fact({ value, label, hint, delay }: { value: number | null; label: string; hint: string; delay: number }) {
   return (
     <Spotlight className="rounded-[22px] border border-border bg-card p-5">
-      <p>
-        <RollingNumber value={value} delay={delay} className="text-4xl font-medium tracking-tight" />
-        <span className="text-xl text-muted-foreground">%</span>
-      </p>
+      {value === null ? (
+        <NoValue text="No phones yet" />
+      ) : (
+        <p>
+          <RollingNumber value={value} delay={delay} className="text-4xl font-medium tracking-tight" />
+          <span className="text-xl text-muted-foreground">%</span>
+        </p>
+      )}
       <p className="mt-3 text-sm">{label}</p>
       <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
     </Spotlight>
@@ -76,6 +82,7 @@ function versionSegments(counts: Record<number, number>, prefix: string): MixSeg
 // there when a decision needs them.
 export function PhoneFacts({ i, devices }: { i: Insights; devices: number }) {
   const [open, setOpen] = useState(false)
+  if (devices === 0) return null
   const languages = [...LANGUAGES, "other" as const].map((l, k) => ({
     id: l,
     label: LANGUAGE_NAMES[l],
@@ -87,14 +94,14 @@ export function PhoneFacts({ i, devices }: { i: Insights; devices: number }) {
     <div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Fact
-          value={pct(i.onLatest, devices)}
+          value={share(i.onLatest, devices)}
           label={i.latestVersion ? `On the newest app, v${i.latestVersion}` : "On the newest app"}
           hint="The rest have an update waiting"
           delay={0.05}
         />
-        <Fact value={pct(i.widgetIos + i.widgetAndroid, i.reporting)} label="Added the home screen widget" hint="See their balance without opening Genga" delay={0.1} />
-        <Fact value={pct(i.notifications, i.reporting)} label="Allow reminders" hint="Can be nudged to come back" delay={0.15} />
-        <Fact value={pct(i.languages.rw, i.reporting)} label="Phone is in Kinyarwanda" hint="Would read the app in Kinyarwanda" delay={0.2} />
+        <Fact value={share(i.widgetIos + i.widgetAndroid, i.reporting)} label="Added the home screen widget" hint="See their balance without opening Genga" delay={0.1} />
+        <Fact value={share(i.notifications, i.reporting)} label="Allow reminders" hint="Can be nudged to come back" delay={0.15} />
+        <Fact value={share(i.languages.rw, i.reporting)} label="Phone is in Kinyarwanda" hint="Would read the app in Kinyarwanda" delay={0.2} />
       </div>
 
       <button

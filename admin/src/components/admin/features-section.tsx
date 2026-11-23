@@ -3,6 +3,7 @@
 import { motion } from "motion/react"
 import { useEffect, useState } from "react"
 
+import { EmptyState, GhostBar } from "@/components/admin/empty-state"
 import { SectionHeader } from "@/components/admin/insight-sections"
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber } from "@/components/motion/rolling-number"
@@ -182,25 +183,44 @@ export function FeaturesSection() {
       <SectionHeader
         title="What people use"
         hint={
-          sharing
-            ? `From the ${sharing.length.toLocaleString("en-US")} phones that share details. The number is who used it in the last 30 days.`
-            : "Loading what each phone uses."
+          sharing?.length === 0
+            ? "Which features people use, keep using and drop."
+            : sharing
+              ? `From the ${sharing.length.toLocaleString("en-US")} phones that share details. The number is who used it in the last 30 days.`
+              : "Loading what each phone uses."
         }
       >
-        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-          {LEGEND.map((l) => (
-            <li key={l.id} className="flex items-center gap-2">
-              <span className="size-2.5 rounded-full ring-1 ring-border" style={{ backgroundColor: TONES[l.id] }} />
-              {l.label}
-            </li>
-          ))}
-        </ul>
+        {sharing?.length !== 0 && (
+          <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            {LEGEND.map((l) => (
+              <li key={l.id} className="flex items-center gap-2">
+                <span className="size-2.5 rounded-full ring-1 ring-border" style={{ backgroundColor: TONES[l.id] }} />
+                {l.label}
+              </li>
+            ))}
+          </ul>
+        )}
       </SectionHeader>
       {error && <p className="mb-3 rounded-2xl border border-genga-red/30 bg-genga-red/10 px-4 py-3 text-sm text-genga-red">{error}</p>}
       {sharing?.length === 0 ? (
-        <p className="rounded-[22px] border border-border bg-card p-6 text-sm text-muted-foreground">
-          No phone has sent feature use yet. It arrives with the next report from phones on the newest app.
-        </p>
+        <EmptyState
+          title="No feature use yet"
+          text="It arrives with the next report from phones on the newest app."
+          className="p-0"
+        >
+          <div className="divide-y divide-border">
+            {[60, 45, 30, 20, 12].map((w, k) => (
+              <div key={k} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 px-6 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
+                <div className="flex flex-col gap-2">
+                  <GhostBar className="w-32" />
+                  <GhostBar className="h-2 w-56" />
+                </div>
+                <span className="hidden h-2 rounded-full bg-foreground/[0.08] sm:block" style={{ width: `${w + 30}%` }} />
+                <span className="block h-7 w-12 rounded-lg bg-foreground/[0.08]" />
+              </div>
+            ))}
+          </div>
+        </EmptyState>
       ) : !rows || !sharing ? (
         <div className="flex flex-col gap-3">
           <Skeleton className="h-36 rounded-[22px] bg-card" />

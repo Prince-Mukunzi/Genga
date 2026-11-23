@@ -100,6 +100,7 @@ function PageBody({ page, o, i, go }: { page: PageId; o: Overview; i: Insights; 
 
 function subtitle(page: PageId, o: Overview): string {
   const n = (v: number) => v.toLocaleString("en-US")
+  if (page === "overview" && o.devices === 0) return "Waiting for the first phone to report."
   if (page === "overview") return `${n(o.devices)} people have Genga · ${n(o.active7)} opened it this week`
   return SUBTITLES[page]
 }

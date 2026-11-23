@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 
+import { EmptyState, GhostStat, GhostStrip, GhostTile } from "@/components/admin/empty-state"
 import { MixStrip, type MixSegment } from "@/components/admin/mix-strip"
 
 import { Reveal } from "@/components/motion/reveal"
@@ -42,6 +43,27 @@ export function ActivitySection({ o }: { o: Overview }) {
     { id: "income", label: "Income", value: o.incomes, color: "var(--genga-brand)" },
     { id: "transfers", label: "Transfers", value: o.transfers, color: "var(--genga-brand-2)" },
   ]
+
+  if (o.transactions === 0)
+    return (
+      <Reveal>
+        <SectionHeader title="What people record" hint="Every transaction logged in Genga, and what kind it is." />
+        <EmptyState
+          title="No transactions recorded yet"
+          text="Expenses, income and transfers show up here once people start logging them."
+          framed={false}
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((k) => (
+              <GhostStat key={k} />
+            ))}
+          </div>
+          <GhostTile className="mt-3 p-6">
+            <GhostStrip />
+          </GhostTile>
+        </EmptyState>
+      </Reveal>
+    )
 
   return (
     <Reveal>

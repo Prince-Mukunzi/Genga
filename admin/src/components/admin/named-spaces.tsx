@@ -3,6 +3,7 @@
 import { motion } from "motion/react"
 import { useState } from "react"
 
+import { EmptyState, GhostRows } from "@/components/admin/empty-state"
 import { type InspectorView, useInspector } from "@/components/admin/inspector-context"
 import { SectionHeader } from "@/components/admin/insight-sections"
 import { Faces } from "@/components/admin/detail-parts"
@@ -16,11 +17,16 @@ const SHOWN = 8
 
 type Item = { view: InspectorView; key: string; title: string; sub: string; faces: string[]; value: string; hint: string }
 
-function List({ items, empty }: { items: Item[] | null; empty: string }) {
+function List({ items, empty, emptyText }: { items: Item[] | null; empty: string; emptyText: string }) {
   const [all, setAll] = useState(false)
   const { open } = useInspector()
   if (items === null) return <Skeleton className="h-64 rounded-[22px] bg-card" />
-  if (items.length === 0) return <p className="rounded-[22px] border border-border bg-card p-6 text-sm text-muted-foreground">{empty}</p>
+  if (items.length === 0)
+    return (
+      <EmptyState title={empty} text={emptyText} className="py-2">
+        <GhostRows rows={4} />
+      </EmptyState>
+    )
   const shown = all ? items : items.slice(0, SHOWN)
 
   return (
@@ -98,11 +104,11 @@ export function NamedSpaces() {
       {error && <p className="rounded-2xl border border-genga-red/30 bg-genga-red/10 px-4 py-3 text-sm text-genga-red">{error}</p>}
       <Reveal>
         <SectionHeader title="Every shared space" hint="Busiest first. Click one to see who is in it and to reach the person who made it." />
-        <List items={spaces} empty="No phone has shared a named space yet." />
+        <List items={spaces} empty="No shared spaces to show" emptyText="Family and team spaces appear here, with their names, once phones share details." />
       </Reveal>
       <Reveal>
         <SectionHeader title="Every savings group" hint="Largest pot first: the contribution times the number of members." />
-        <List items={groups} empty="No phone has shared a savings group yet." />
+        <List items={groups} empty="No savings groups to show" emptyText="Each group, its members and its pot appear here once phones share details." />
       </Reveal>
     </div>
   )

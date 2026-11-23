@@ -3,6 +3,7 @@
 import { motion } from "motion/react"
 import { useState } from "react"
 
+import { EmptyState, GhostBar, GhostStrip } from "@/components/admin/empty-state"
 import { SectionHeader } from "@/components/admin/insight-sections"
 import { MixStrip } from "@/components/admin/mix-strip"
 import { Reveal } from "@/components/motion/reveal"
@@ -36,6 +37,28 @@ export function AccountsSection({ o }: { o: Overview }) {
     const members = brands.filter((b) => b.kind === g.kind && b.value > 0).sort((a, b) => b.value - a.value)
     return { ...g, members, value: members.reduce((s, b) => s + b.value, 0) }
   })
+
+  if (o.accounts === 0)
+    return (
+      <Reveal>
+        <SectionHeader title="Accounts" hint="Where people keep their money: mobile money, banks, cash and cards." />
+        <EmptyState title="No accounts added yet" text="Each MoMo wallet, bank and card people add shows up here.">
+          <GhostStrip parts={[4, 3, 2, 1, 1]} legend={false} />
+          <div className="mt-8 grid gap-8 md:grid-cols-3">
+            {[0, 1, 2].map((k) => (
+              <div key={k}>
+                <GhostBar className="w-24" />
+                <span className="mt-3 block h-9 w-20 rounded-lg bg-foreground/[0.08]" />
+                <div className="mt-5 flex flex-col gap-3">
+                  <GhostBar className="w-full" />
+                  <GhostBar className="w-4/5" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </EmptyState>
+      </Reveal>
+    )
 
   return (
     <Reveal>

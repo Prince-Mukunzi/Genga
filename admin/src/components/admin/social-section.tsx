@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react"
 import { useEffect, useState } from "react"
 
+import { EmptyState, GhostFaces, GhostOrbit, GhostRing } from "@/components/admin/empty-state"
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
@@ -145,39 +146,63 @@ export function SocialSection({ o }: { o: Overview }) {
     <Reveal>
       <div className="grid gap-3 lg:grid-cols-3">
         <Card label="Shared spaces">
-          <RollingNumber value={shared} className="mt-5 text-5xl font-medium tracking-tight" />
-          <div className="mt-auto pt-6">
-            <FaceStack count={spaceSize} />
-            <p className="mt-4 text-sm text-muted-foreground">
-              {spaceSize} people each · {o.spacesFamily.toLocaleString("en-US")} family · {o.spacesTeam.toLocaleString("en-US")} team
-            </p>
-          </div>
+          {shared === 0 ? (
+            <EmptyState below framed={false} title="No shared spaces yet" text="Family and team spaces show up once someone invites another person.">
+              <GhostFaces count={5} />
+            </EmptyState>
+          ) : (
+            <>
+              <RollingNumber value={shared} className="mt-5 text-5xl font-medium tracking-tight" />
+              <div className="mt-auto pt-6">
+                <FaceStack count={spaceSize} />
+                <p className="mt-4 text-sm text-muted-foreground">
+                  {spaceSize} people each · {o.spacesFamily.toLocaleString("en-US")} family · {o.spacesTeam.toLocaleString("en-US")} team
+                </p>
+              </div>
+            </>
+          )}
         </Card>
 
         <Card label="Savings groups">
-          <div className="my-auto pt-2">
-            <Orbit groups={o.savingsGroups} members={perGroup(o.savingsMembers, o.savingsGroups)} />
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {perGroup(o.savingsMembers, o.savingsGroups)} members each · {o.savingsMembers.toLocaleString("en-US")} people
-          </p>
+          {o.savingsGroups === 0 ? (
+            <EmptyState below framed={false} title="No savings groups yet" text="Ibimina people run in Genga show up here.">
+              <GhostOrbit />
+            </EmptyState>
+          ) : (
+            <>
+              <div className="my-auto pt-2">
+                <Orbit groups={o.savingsGroups} members={perGroup(o.savingsMembers, o.savingsGroups)} />
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {perGroup(o.savingsMembers, o.savingsGroups)} members each · {o.savingsMembers.toLocaleString("en-US")} people
+              </p>
+            </>
+          )}
         </Card>
 
         <Card label="Open debts">
-          <div className="my-auto pt-2">
-            <DebtRing lent={o.debtsLent} borrowed={o.debtsBorrowed} />
-          </div>
-          <div className="flex justify-between text-sm">
-            <span className="flex items-center gap-2">
-              <span className="size-2 rounded-full bg-genga-brand" />
-              {o.debtsLent.toLocaleString("en-US")} lent
-            </span>
-            <span className="flex items-center gap-2 text-muted-foreground">
-              {o.debtsBorrowed.toLocaleString("en-US")} borrowed
-              <span className="size-2 rounded-full bg-genga-red" />
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground">{lentShare}% are money owed to Genga users</p>
+          {debts === 0 ? (
+            <EmptyState below framed={false} title="No open debts" text="Money people lend or borrow shows up here until it is paid back.">
+              <GhostRing className="size-28" />
+            </EmptyState>
+          ) : (
+            <>
+              <div className="my-auto pt-2">
+                <DebtRing lent={o.debtsLent} borrowed={o.debtsBorrowed} />
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-genga-brand" />
+                  {o.debtsLent.toLocaleString("en-US")} lent
+                </span>
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  {o.debtsBorrowed.toLocaleString("en-US")} borrowed
+                  <span className="size-2 rounded-full bg-genga-red" />
+                </span>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">{lentShare}% are money owed to Genga users</p>
+            </>
+          )}
         </Card>
       </div>
     </Reveal>

@@ -45,22 +45,35 @@ export function MilestoneSection({ o }: { o: Overview }) {
         >
           Transactions captured
         </motion.p>
-        <div className="mt-6 flex justify-center">
-          <RollingNumber
-            value={seen ? o.transactions : 0}
-            format={full}
-            className="text-[clamp(72px,14vw,232px)] font-medium tracking-[-0.06em] text-genga-offwhite"
-          />
-        </div>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={seen ? { opacity: 1 } : {}}
-          transition={{ duration: 0.6, delay: 1.2 }}
-          className="mt-6 text-[15px] text-muted-foreground"
-        >
-          <span className="text-genga-brand">+{full(o.transactions30d)}</span> in the last 30 days · across{" "}
-          {full(o.devices)} devices
-        </motion.p>
+        {o.transactions === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={seen ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.6, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <p className="mt-8 text-[clamp(40px,6vw,88px)] font-medium tracking-[-0.04em] text-genga-offwhite">The first one is on its way</p>
+            <p className="mt-6 text-[15px] text-muted-foreground">Every transaction people record in Genga adds to this count.</p>
+          </motion.div>
+        ) : (
+          <>
+            <div className="mt-6 flex justify-center">
+              <RollingNumber
+                value={seen ? o.transactions : 0}
+                format={full}
+                className="text-[clamp(72px,14vw,232px)] font-medium tracking-[-0.06em] text-genga-offwhite"
+              />
+            </div>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={seen ? { opacity: 1 } : {}}
+              transition={{ duration: 0.6, delay: 1.2 }}
+              className="mt-6 text-[15px] text-muted-foreground"
+            >
+              <span className="text-genga-brand">+{full(o.transactions30d)}</span> in the last 30 days · across{" "}
+              {full(o.devices)} devices
+            </motion.p>
+          </>
+        )}
       </div>
 
     </div>

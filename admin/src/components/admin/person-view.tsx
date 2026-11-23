@@ -5,6 +5,7 @@ import { motion } from "motion/react"
 import { useEffect, useState } from "react"
 
 import { DeviceAvatar } from "@/components/admin/device-parts"
+import { EmptyState, GhostRows } from "@/components/admin/empty-state"
 import { useInspector } from "@/components/admin/inspector-context"
 import {
   ActionBar,
@@ -422,10 +423,12 @@ export function PersonView({ id }: { id: string }) {
           </PageSection>
         </>
       ) : (
-        <p className="rounded-[22px] border border-border bg-card p-6 text-sm text-muted-foreground">
-          This phone shares counts only. Names and balances appear once it updates the app and agrees to share them. Messages and refresh
-          requests still reach it.
-        </p>
+        <EmptyState
+          title="This phone shares counts only"
+          text="Names and balances appear once it updates the app and agrees to share them. Messages and refresh requests still reach it."
+        >
+          <GhostRows rows={4} />
+        </EmptyState>
       )}
     </RailLayout>
   )

@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { motion } from "motion/react"
 import { useState } from "react"
 
+import { EmptyState, GhostBubbles } from "@/components/admin/empty-state"
 import { MixStrip } from "@/components/admin/mix-strip"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
@@ -112,6 +113,16 @@ export function SpaceBubbles({ o }: { o: CohortStats }) {
     { key: "family", label: "Family", value: o.spacesFamily, x: 74, y: 26, className: "bg-genga-brand text-genga-brand-ink" },
     { key: "team", label: "Team", value: o.spacesTeam, x: 70, y: 74, className: "bg-genga-brand-2 text-genga-brand-ink" },
   ]
+
+  if (total === 0)
+    return (
+      <Tile className="flex flex-col lg:row-span-2">
+        <Label>Spaces people made</Label>
+        <EmptyState below framed={false} title="No spaces yet" text="Personal, family and team spaces appear once someone makes one.">
+          <GhostBubbles />
+        </EmptyState>
+      </Tile>
+    )
 
   return (
     <Tile className="flex flex-col lg:row-span-2">

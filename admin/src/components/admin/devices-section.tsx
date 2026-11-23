@@ -13,6 +13,7 @@ import {
   SpaceBadge,
   UsageBar,
 } from "@/components/admin/device-parts"
+import { EmptyState, GhostRows } from "@/components/admin/empty-state"
 import { Pagination } from "@/components/admin/pagination"
 import { useInspector } from "@/components/admin/inspector-context"
 import { Segmented } from "@/components/motion/segmented"
@@ -192,7 +193,7 @@ export function DevicesSection() {
       {error && <p className="mb-4 rounded-2xl border border-genga-red/30 bg-genga-red/10 px-4 py-3 text-sm text-genga-red">{error}</p>}
 
       <LayoutGroup>
-        {view === "table" ? (
+        {devices.length === 0 ? null : view === "table" ? (
           <div role="table" className={`overflow-x-auto rounded-[22px] border border-border bg-card transition-opacity ${loading ? "opacity-50" : ""}`}>
             <div className="min-w-[760px]">
               <div role="row" className={`${ROW} px-5 py-3 text-xs text-muted-foreground`}>
@@ -229,9 +230,13 @@ export function DevicesSection() {
         </div>
       )}
       {!loading && devices.length === 0 && !error && (
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          {search ? "No device ID starts with that." : "No devices in this group yet."}
-        </p>
+        <EmptyState
+          title={search ? "No device ID starts with that" : "No devices here yet"}
+          text={search ? "Device IDs are case sensitive. Paste the start of one from the app's settings." : "Phones land here as they report."}
+          className="px-5 py-2"
+        >
+          <GhostRows rows={6} />
+        </EmptyState>
       )}
       {devices.length > 0 && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">

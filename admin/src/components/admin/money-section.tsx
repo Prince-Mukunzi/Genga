@@ -3,6 +3,7 @@
 import { motion } from "motion/react"
 import { useState } from "react"
 
+import { EmptyState, GhostBar, GhostBarList, GhostDots, GhostStrip, GhostTile } from "@/components/admin/empty-state"
 import { SectionHeader } from "@/components/admin/insight-sections"
 import { MixStrip } from "@/components/admin/mix-strip"
 import { Reveal } from "@/components/motion/reveal"
@@ -28,6 +29,19 @@ function Sources({ i }: { i: Insights }) {
   const [hover, setHover] = useState<string | null>(null)
   const total = SOURCES.reduce((s, k) => s + i.sources[k], 0)
   const automatic = total - i.sources.manual
+
+  if (total === 0)
+    return (
+      <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-6">
+        <p className="text-sm text-muted-foreground">How transactions get in</p>
+        <EmptyState framed={false} title="Nothing recorded this month" text="Captured, recurring, dialled and typed transactions are split out here.">
+          <span className="mt-2 block h-12 w-24 rounded-xl bg-foreground/[0.08]" />
+          <div className="mt-auto pt-8">
+            <GhostStrip parts={[4, 2, 1, 3]} />
+          </div>
+        </EmptyState>
+      </Spotlight>
+    )
 
   return (
     <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-6">
@@ -99,6 +113,16 @@ function Waffle({ title, groups, foot }: { title: string; groups: Group[]; foot?
   const counts = hundred(groups.map((g) => g.value))
   const dots = counts.flatMap((c, k) => Array.from({ length: c }, () => k))
 
+  if (dots.length === 0)
+    return (
+      <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-6">
+        <p className="text-sm text-muted-foreground">{title}</p>
+        <EmptyState framed={false} title="No one to count yet" text="Each phone that reports becomes a dot here.">
+          <GhostDots />
+        </EmptyState>
+      </Spotlight>
+    )
+
   return (
     <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-6" onPointerLeave={() => setHover(null)}>
       <p className="text-sm text-muted-foreground">{title}</p>
@@ -157,6 +181,16 @@ function WhereItGoes({ people }: { people: Detail[] }) {
   const rows = [...byName.entries()].sort((a, b) => b[1].spent - a[1].spent).slice(0, 8)
   const total = [...byName.values()].reduce((s, v) => s + v.spent, 0)
   const top = rows[0]?.[1].spent ?? 0
+
+  if (rows.length === 0 || total === 0)
+    return (
+      <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-6">
+        <p className="text-sm text-muted-foreground">Where spending goes</p>
+        <EmptyState framed={false} title="No spending in the last 30 days" text="The biggest categories show up here once people spend." className="mt-5">
+          <GhostBarList rows={6} />
+        </EmptyState>
+      </Spotlight>
+    )
 
   return (
     <Spotlight className="rounded-[22px] border border-border bg-card p-6">
@@ -255,6 +289,28 @@ function RealFlows({ people, i }: { people: Detail[]; i: Insights }) {
 export function MoneySection({ i }: { i: Insights }) {
   const { details } = useAllDetail()
   const people = details?.filter((d) => d.money30d) ?? []
+
+  if (people.length === 0 && i.reporting === 0)
+    return (
+      <Reveal>
+        <SectionHeader title="How money moves" hint="How transactions get into Genga, and how much each person moves a month." />
+        <EmptyState title="No money flows yet" text="Amounts appear once phones on the newest app share their month." framed={false}>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <GhostTile className="p-6">
+              <GhostBar className="w-40" />
+              <span className="mt-4 block h-12 w-24 rounded-xl bg-foreground/[0.08]" />
+              <div className="mt-auto pt-8">
+                <GhostStrip parts={[4, 2, 1, 3]} />
+              </div>
+            </GhostTile>
+            <GhostTile className="p-6">
+              <GhostBar className="w-48" />
+              <GhostDots />
+            </GhostTile>
+          </div>
+        </EmptyState>
+      </Reveal>
+    )
 
   return (
     <Reveal>
