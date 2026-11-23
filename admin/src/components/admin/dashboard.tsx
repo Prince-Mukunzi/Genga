@@ -6,6 +6,7 @@ import type { User } from "firebase/auth"
 import { AnimatePresence, MotionConfig, motion, useAnimationControls } from "motion/react"
 import { useEffect, useState } from "react"
 
+import { Agent, useAgentMode } from "@/components/agent/agent"
 import { AppSidebar, type PageId, pageLabel } from "@/components/admin/app-sidebar"
 import { DevicesSection } from "@/components/admin/devices-section"
 import { AccountsSection } from "@/components/admin/accounts-section"
@@ -155,6 +156,7 @@ export function Dashboard({
   const now = useNow(30_000)
   const spin = useAnimationControls()
   const [wide, toggleWide] = useWideLayout()
+  const [agentMode, setAgentMode] = useAgentMode()
   const gutter = wide ? "px-4 lg:px-6" : "px-6 lg:px-10"
 
   function refresh() {
@@ -171,7 +173,7 @@ export function Dashboard({
       <InspectorContext.Provider value={inspector}>
         <SidebarProvider>
           <AppSidebar active={page} onNavigate={go} user={user} onSignOut={onSignOut} />
-          <SidebarInset className="min-w-0 bg-background">
+          <SidebarInset className={cn("min-w-0 bg-background", agentMode === "panel" && "xl:mr-[400px]")}>
             <header className={`sticky top-0 z-20 flex items-center justify-between gap-3 bg-background/80 py-4 backdrop-blur-md ${gutter}`}>
               <div className="flex items-center gap-2">
                 <SidebarTrigger className="size-9 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground" />
@@ -244,6 +246,7 @@ export function Dashboard({
                 </motion.div>
               </AnimatePresence>
             </div>
+            <Agent ctx={{ overview: o, insights: i, go, open: inspector.open }} mode={agentMode} onMode={setAgentMode} />
           </SidebarInset>
         </SidebarProvider>
       </InspectorContext.Provider>
