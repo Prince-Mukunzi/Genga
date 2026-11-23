@@ -79,3 +79,66 @@ abstract final class DialedPayments {
     ];
   }
 }
+
+/// A pack bought from a launchpad shortcut whose price only the MoMo SMS
+/// knows. When that SMS is captured, the entry it opens takes the
+/// shortcut's category and note.
+class PendingPack {
+  final int useId;
+  final int? categoryId;
+  final String note;
+  final DateTime at;
+
+  const PendingPack({
+    required this.useId,
+    required this.categoryId,
+    required this.note,
+    required this.at,
+  });
+}
+
+abstract final class PendingPacks {
+  static const _key = 'pending_pack';
+  static const _seenKey = 'momo_capture_seen';
+
+  /// MTN's menu plus the SMS rarely take this long; past it, a captured
+  /// payment is more likely something else.
+  static const _window = Duration(minutes: 15);
+
+  /// True once a MoMo SMS has reached Genga, which means capture is set up
+  /// and a pack's price can come from it instead of being asked for.
+  static Future<bool> captureSeen() async =>
+      (await SharedPreferences.getInstance()).getBool(_seenKey) ?? false;
+
+  static Future<void> markCaptureSeen() async =>
+      (await SharedPreferences.getInstance()).setBool(_seenKey, true);
+
+  static Future<void> remember(PendingPack pack) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, [
+      '${pack.useId}',
+      '${pack.categoryId ?? ''}',
+      '${pack.at.millisecondsSinceEpoch}',
+      pack.note,
+    ]);
+  }
+
+  /// Removes and returns the pending pack, if one is recent enough.
+  static Future<PendingPack?> claim() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getStringList(_key);
+    await prefs.remove(_key);
+    if (raw == null || raw.length != 4) return null;
+    final useId = int.tryParse(raw[0]);
+    final ms = int.tryParse(raw[2]);
+    if (useId == null || ms == null) return null;
+    final at = DateTime.fromMillisecondsSinceEpoch(ms);
+    if (DateTime.now().difference(at) > _window) return null;
+    return PendingPack(
+      useId: useId,
+      categoryId: int.tryParse(raw[1]),
+      note: raw[3],
+      at: at,
+    );
+  }
+}

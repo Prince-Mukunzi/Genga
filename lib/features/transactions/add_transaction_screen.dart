@@ -909,13 +909,29 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     }
   }
 
+  /// A pack bought from the launchpad left its category and note waiting
+  /// for this SMS, which is the only place its price shows up.
+  Future<void> _fillFromPendingPack(double amount) async {
+    final pack = await PendingPacks.claim();
+    if (pack == null) return;
+    await ref.read(databaseProvider).setShortcutUseAmount(pack.useId, amount);
+    final categories = await ref.read(categoriesProvider.future);
+    if (!mounted) return;
+    _category =
+        categories.where((c) => c.id == pack.categoryId).firstOrNull ??
+        _category;
+    _note = pack.note;
+  }
+
   /// The MoMo SMS shortcut fires for payments Genga dialed too. Those are
   /// already recorded, so only the balance check is worth doing.
   Future<void> _skipIfDialed(double amount) async {
+    await PendingPacks.markCaptureSeen();
     final dialed = await DialedPayments.claim(amount);
     if (!mounted) return;
     if (dialed == null) {
-      setState(() => _checkingCapture = false);
+      await _fillFromPendingPack(amount);
+      if (mounted) setState(() => _checkingCapture = false);
       return;
     }
     final accounts = await ref.read(accountsProvider.future);

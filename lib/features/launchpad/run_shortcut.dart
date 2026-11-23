@@ -192,6 +192,20 @@ Future<void> runShortcut(
     return;
   }
 
+  if (useId != null && mode == AmountMode.after && records) {
+    if (await PendingPacks.captureSeen()) {
+      await PendingPacks.remember(
+        PendingPack(
+          useId: useId,
+          categoryId: shortcut.categoryId,
+          note: note,
+          at: dialedAt,
+        ),
+      );
+      return;
+    }
+  }
+
   if (useId != null && mode == AmountMode.after && context.mounted) {
     final paid = await showGengaAmountPrompt(
       context,
