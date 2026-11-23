@@ -132,8 +132,8 @@
       "collectionGroup": "usage",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "debtsLent", "order": "ASCENDING" },
-        { "fieldPath": "debtsBorrowed", "order": "ASCENDING" }
+        { "fieldPath": "debtsBorrowed", "order": "ASCENDING" },
+        { "fieldPath": "debtsLent", "order": "ASCENDING" }
       ]
     }
   ],
