@@ -257,7 +257,7 @@ export function RailLayout({ rail, children }: { rail: React.ReactNode; children
   return (
     <div className="grid gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
       <aside className="flex flex-col gap-5 lg:sticky lg:top-24 lg:self-start">{rail}</aside>
-      <div className="flex min-w-0 flex-col gap-14">{children}</div>
+      <div className="flex min-w-0 flex-col gap-10">{children}</div>
     </div>
   )
 }
@@ -265,30 +265,77 @@ export function RailLayout({ rail, children }: { rail: React.ReactNode; children
 export function PageSection({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section>
-      <div className="mb-5 flex flex-col gap-1">
-        <h2 className="text-lg font-medium">{title}</h2>
-        {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-base font-medium">{title}</h2>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
       {children}
     </section>
   )
 }
 
-export function RailList({ title, items, children }: { title?: string; items: { label: string; value: string }[]; children?: React.ReactNode }) {
+export function RailList({
+  title,
+  items,
+  more,
+  children,
+}: {
+  title?: string
+  items: { label: string; value: string }[]
+  more?: { label: string; value: string }[]
+  children?: React.ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  const shown = open && more ? [...items, ...more] : items
   return (
-    <section>
-      {title && <h3 className="mb-2 px-1 text-xs text-muted-foreground">{title}</h3>}
-      <div className="rounded-2xl border border-border bg-card">
-        <dl className="flex flex-col gap-2.5 px-4 py-3.5 text-sm">
-          {items.map((f) => (
-            <div key={f.label} className="flex items-baseline justify-between gap-4">
-              <dt className="text-muted-foreground">{f.label}</dt>
-              <dd className="tabular truncate text-right">{f.value}</dd>
+    <section className="border-t border-border pt-4">
+      {title && <h3 className="mb-3 text-xs text-muted-foreground">{title}</h3>}
+      <dl className="flex flex-col gap-2.5 text-sm">
+        {shown.map((f) => (
+          <div key={f.label} className="flex items-baseline justify-between gap-4">
+            <dt className="text-muted-foreground">{f.label}</dt>
+            <dd className="tabular truncate text-right">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {more && more.length > 0 && (
+        <button onClick={() => setOpen((o) => !o)} className="mt-3 text-xs text-muted-foreground transition-colors hover:text-foreground">
+          {open ? "Fewer details" : `${more.length} more details`}
+        </button>
+      )}
+      {children}
+    </section>
+  )
+}
+
+export function Headline({
+  label,
+  value,
+  note,
+  stats,
+}: {
+  label: string
+  value: string
+  note?: React.ReactNode
+  stats: { label: string; value: string }[]
+}) {
+  return (
+    <div className="flex flex-col gap-7 border-b border-border pb-8">
+      <div>
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="tabular mt-1 text-4xl font-medium tracking-tight">{value}</p>
+        {note && <div className="mt-1.5 text-sm text-muted-foreground">{note}</div>}
+      </div>
+      {stats.length > 0 && (
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className="min-w-0">
+              <dt className="text-xs text-muted-foreground">{s.label}</dt>
+              <dd className="tabular mt-1 truncate text-lg">{s.value}</dd>
             </div>
           ))}
         </dl>
-        {children}
-      </div>
-    </section>
+      )}
+    </div>
   )
 }

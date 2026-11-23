@@ -5,7 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react"
 import { useEffect, useState } from "react"
 
 import { type InspectorView, useInspector } from "@/components/admin/inspector-context"
-import { ActionBar, Block, Composer, Faces, Line, PageSection, RailLayout, RailList, Reveal, errorText, useFlash } from "@/components/admin/detail-parts"
+import { ActionBar, Block, Composer, Faces, Headline, Line, PageSection, RailLayout, RailList, Reveal, errorText, useFlash } from "@/components/admin/detail-parts"
 import { Skeleton } from "@/components/ui/skeleton"
 import { downloadJson, requestRefresh, sendMessage } from "@/lib/actions"
 import { type Detail, type SavingsGroup, type Space, fetchAllDetail, rwf } from "@/lib/detail"
@@ -51,20 +51,26 @@ function SpaceBody({ owner, space, others }: { owner: Detail; space: Space; othe
   const accounts = owner.accounts.filter((a) => a.space === space.name)
   return (
     <>
-      <PageSection title="Money" hint="The last 30 days in this space.">
-        <p className="tabular text-5xl font-medium tracking-tight">{rwf(space.spent30d)}</p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          spent, with {rwf(space.income30d)} coming in across {space.transactions30d} transactions
-        </p>
-        {accounts.length > 0 && (
-          <Block title="Accounts in this space" className="mt-6">
+      <Headline
+        label="Spent in this space, 30 days"
+        value={rwf(space.spent30d)}
+        stats={[
+          { label: "Came in", value: rwf(space.income30d) },
+          { label: "Transactions", value: String(space.transactions30d) },
+          { label: "People", value: String(space.members.length) },
+          { label: "Per person", value: rwf(space.members.length > 0 ? space.spent30d / space.members.length : 0) },
+        ]}
+      />
+      {accounts.length > 0 && (
+        <PageSection title="Accounts in this space">
+          <Block>
             {accounts.map((a, k) => (
               <Line key={k} left={a.name} right={`${Math.round(a.balance).toLocaleString("en-US")} ${a.currency}`} />
             ))}
           </Block>
-        )}
-      </PageSection>
-      <PageSection title="People" hint={`${space.members.length} in this space.`}>
+        </PageSection>
+      )}
+      <PageSection title="People" hint={`${space.members.length} in this space`}>
         <Block>
           {space.members.map((m, k) => (
             <Line
@@ -86,12 +92,16 @@ function GroupBody({ owner, group, others }: { owner: Detail; group: SavingsGrou
   const { push } = useInspector()
   return (
     <>
-      <PageSection title="Each round" hint="What one payout is worth.">
-        <p className="tabular text-5xl font-medium tracking-tight">{rwf(group.contribution * group.members.length)}</p>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {group.members.length} people paying {rwf(group.contribution)} {group.frequency === "weekly" ? "every week" : "every month"}
-        </p>
-      </PageSection>
+      <Headline
+        label="Each round's payout"
+        value={rwf(group.contribution * group.members.length)}
+        stats={[
+          { label: "Each pays", value: rwf(group.contribution) },
+          { label: "How often", value: group.frequency === "weekly" ? "Weekly" : "Monthly" },
+          { label: "Members", value: String(group.members.length) },
+          { label: "Paid in so far", value: rwf(group.payments * group.contribution) },
+        ]}
+      />
       <PageSection title="Members">
         <Block>
           {group.members.map((m, k) => (
@@ -113,7 +123,7 @@ function OtherPhones({ others }: { others: Detail[] }) {
   const { push } = useInspector()
   if (others.length === 0) return null
   return (
-    <PageSection title="Members with Genga" hint="Their own phones report this too.">
+    <PageSection title="Members with Genga" hint="Their phones report this too">
       <Block>
         {others.map((d) => (
           <Line key={d.id} left={d.userName} sub={rwf(d.totalBalance)} onClick={() => push({ kind: "person", id: d.id })} />
@@ -168,15 +178,10 @@ export function SpaceView({ view }: { view: View }) {
     ? [
         { label: "Kind", value: space.type === "family" ? "Family" : "Team" },
         { label: "Started", value: timeAgo(space.createdAt) },
-        { label: "People", value: String(space.members.length) },
-        { label: "Transactions, 30 days", value: String(space.transactions30d) },
       ]
     : group
       ? [
-          { label: "Pays", value: group.frequency === "weekly" ? "Weekly" : "Monthly" },
-          { label: "Each pays", value: rwf(group.contribution) },
           { label: "Payments recorded", value: String(group.payments) },
-          { label: "Paid in so far", value: rwf(group.payments * group.contribution) },
         ]
       : []
 

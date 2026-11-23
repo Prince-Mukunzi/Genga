@@ -12,7 +12,7 @@ import {
   Composer,
   Confirm,
   Faces,
-  Facts,
+  Headline,
   Line,
   PageSection,
   RailLayout,
@@ -100,62 +100,44 @@ function NoteEditor({ initial, onSave, onCancel }: { initial: string; onSave: (n
   )
 }
 
-function MoneyTab({ detail }: { detail: Detail }) {
-  const m = detail.money30d
+function WhereItWent({ detail }: { detail: Detail }) {
   const top = detail.categories30d[0]?.spent ?? 0
+  if (detail.categories30d.length === 0) return <p className="text-sm text-muted-foreground">No spending recorded in the last 30 days.</p>
   return (
-    <div className="flex flex-col gap-6">
-      {m ? (
-        <Facts
-          wide
-          items={[
-            { label: "Spent", value: rwf(m.spent) },
-            { label: "Came in", value: rwf(m.income) },
-            { label: "Moved between accounts", value: rwf(m.transfers) },
-            { label: "MoMo fees", value: rwf(m.fees) },
-          ]}
+    <ol className="flex flex-col">
+      {detail.categories30d.slice(0, 8).map((c, k) => (
+        <li key={c.name} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_auto_3.5rem] items-center gap-4 py-2 text-sm">
+          <span className="truncate">{c.name}</span>
+          <span className="h-1.5 overflow-hidden rounded-full bg-genga-elevated">
+            <motion.span
+              className="block h-full origin-left rounded-full bg-genga-brand"
+              style={{ width: `${top > 0 ? (c.spent / top) * 100 : 0}%` }}
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ ...springs.roll, delay: 0.04 * k }}
+            />
+          </span>
+          <span className="tabular text-right">{rwf(c.spent)}</span>
+          <span className="tabular text-right text-xs text-muted-foreground">{n(c.count)}x</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function Accounts({ detail }: { detail: Detail }) {
+  return (
+    <Block>
+      {detail.accounts.map((a, k) => (
+        <Line
+          key={k}
+          left={a.name}
+          sub={`${brandName(a.brand)}${a.primary ? " · main" : ""}`}
+          right={`${n(Math.round(a.balance))} ${a.currency}`}
+          {...(a.balance < 0 ? { tone: "red" as const } : {})}
         />
-      ) : (
-        <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-          This phone has not sent its 30-day spending yet. It will on its next report.
-        </p>
-      )}
-
-      {detail.categories30d.length > 0 && (
-        <Block title="Where it went, last 30 days">
-          {detail.categories30d.slice(0, 8).map((c, k) => (
-            <div key={c.name} className="px-4 py-3 text-sm">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="truncate">{c.name}</span>
-                <span className="tabular shrink-0">{rwf(c.spent)}</span>
-              </div>
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-genga-elevated">
-                <motion.span
-                  className="block h-full origin-left rounded-full bg-genga-brand"
-                  style={{ width: `${top > 0 ? (c.spent / top) * 100 : 0}%` }}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ ...springs.roll, delay: 0.05 * k }}
-                />
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">{c.count === 1 ? "1 time" : `${n(c.count)} times`}</p>
-            </div>
-          ))}
-        </Block>
-      )}
-
-      <Block title="Accounts">
-        {detail.accounts.map((a, k) => (
-          <Line
-            key={k}
-            left={a.name}
-            sub={`${brandName(a.brand)}${a.primary ? " · main" : ""}${a.space ? ` · ${a.space}` : ""}`}
-            right={`${n(Math.round(a.balance))} ${a.currency}`}
-            {...(a.balance < 0 ? { tone: "red" as const } : {})}
-          />
-        ))}
-      </Block>
-    </div>
+      ))}
+    </Block>
   )
 }
 
@@ -254,8 +236,10 @@ function PhoneFacts({ device }: { device: Device }) {
       items={[
         { label: "Joined", value: timeAgo(device.firstSeen) },
         { label: "Last opened", value: timeAgo(device.lastSeen) },
-        { label: "Transactions ever", value: n(device.transactions) },
         { label: "Days active of 30", value: device.activeDays30 === undefined ? "Unknown" : String(device.activeDays30) },
+      ]}
+      more={[
+        { label: "Transactions ever", value: n(device.transactions) },
         { label: "Phone", value: `${device.platform === "ios" ? "iOS" : "Android"} ${device.osMajor ?? ""}`.trim() },
         { label: "Genga", value: `v${device.appVersion}` },
         { label: "MoMo capture", value: device.momoCapture ? "On" : "Off" },
@@ -327,7 +311,7 @@ export function PersonView({ id }: { id: string }) {
 
   const rail = (
     <>
-      {device && <DeviceAvatar device={device} size={64} />}
+      {device && <DeviceAvatar device={device} size={56} />}
       <div className="min-w-0">
         <h1 className="truncate text-3xl font-medium tracking-tight">{name}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -409,19 +393,31 @@ export function PersonView({ id }: { id: string }) {
     <RailLayout rail={rail}>
       {detail ? (
         <>
-          <PageSection title="Money" hint="Balances now, spending over the last 30 days.">
-            <div className="mb-6">
-              <p className="text-xs text-muted-foreground">Across every account</p>
-              <p className={cn("tabular mt-1 text-5xl font-medium tracking-tight", detail.totalBalance < 0 && "text-genga-red")}>
-                {rwf(detail.totalBalance)}
-              </p>
-            </div>
-            <MoneyTab detail={detail} />
+          <Headline
+            label="Across every account"
+            value={rwf(detail.totalBalance)}
+            {...(detail.totalBalance < 0 ? { note: <span className="text-genga-red">Owes more on cards than they hold</span> } : {})}
+            stats={
+              detail.money30d
+                ? [
+                    { label: "Spent, 30 days", value: rwf(detail.money30d.spent) },
+                    { label: "Came in", value: rwf(detail.money30d.income) },
+                    { label: "Moved between accounts", value: rwf(detail.money30d.transfers) },
+                    { label: "MoMo fees", value: rwf(detail.money30d.fees) },
+                  ]
+                : []
+            }
+          />
+          <PageSection title="Where it went" hint="Last 30 days">
+            <WhereItWent detail={detail} />
           </PageSection>
-          <PageSection title="Shared" hint="Spaces, savings groups and debts with other people.">
+          <PageSection title="Accounts" hint={`${detail.accounts.length} in Genga`}>
+            <Accounts detail={detail} />
+          </PageSection>
+          <PageSection title="Shared" hint="Spaces, groups and debts">
             <SharedTab detail={detail} />
           </PageSection>
-          <PageSection title="Features" hint="What they use, what they tried and dropped.">
+          <PageSection title="Features" hint="Last 30 days">
             <FeaturesTab detail={detail} />
           </PageSection>
         </>
