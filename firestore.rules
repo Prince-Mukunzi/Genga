@@ -31,6 +31,50 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/families/$(fid)).data;
     }
 
+    // Admins are listed by email in config/admins, edited in the console.
+    function isAppAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email
+          in get(/databases/$(database)/documents/config/admins).data.emails;
+    }
+
+    function validUsage() {
+      let d = request.resource.data;
+      return d.keys().hasOnly([
+          'v', 'platform', 'appVersion', 'firstSeen', 'lastSeen',
+          'accounts', 'brands', 'mainBrand',
+          'transactions', 'transactions30d', 'expenses', 'incomes',
+          'transfers', 'recurring',
+          'spaces', 'spacesPersonal', 'spacesFamily', 'spacesTeam',
+          'spaceMembers', 'customCategories', 'budgets',
+          'debtsLent', 'debtsBorrowed', 'savingsGroups', 'savingsMembers',
+          'momoCapture', 'appIcon'
+        ])
+        && d.v == 1
+        && d.platform in ['ios', 'android']
+        && d.lastSeen == request.time
+        && d.transactions is int
+        && d.accounts is int
+        && d.brands is map
+        && d.momoCapture is bool;
+    }
+
+    match /config/admins {
+      allow read: if isAppAdmin();
+    }
+
+    // One anonymous counts snapshot per device. Devices may only write their
+    // own and can never read anyone's; admins can only read.
+    match /usage/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid && validUsage()
+        && request.resource.data.firstSeen == request.time;
+      allow update: if signedIn() && request.auth.uid == uid && validUsage()
+        && request.resource.data.firstSeen == resource.data.firstSeen;
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow read: if isAppAdmin();
+    }
+
     match /families/{fid} {
       // Anyone holding the id may see the name before asking to join; the
       // id alone does not let them in.
