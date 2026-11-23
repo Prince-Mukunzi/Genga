@@ -90,5 +90,13 @@ void main() {
     expect(debt['person'], 'Eric');
     expect(debt['direction'], 'lent');
     expect(debt['settled'], isFalse);
+
+    final money = detail['money30d'] as Map<String, dynamic>;
+    expect(money['spent'], 3100.0);
+    expect(money['income'], 10000.0);
+    expect(money['fees'], 100.0);
+    final features = detail['features'] as Map<String, dynamic>;
+    expect(features['debts'], {'status': 'active', 'uses30d': 1});
+    expect(features['launchpad'], {'status': 'never', 'uses30d': 0});
   });
 }

@@ -101,15 +101,27 @@ service cloud.firestore {
     match /detail/{uid} {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(
-          ['v', 'lastSeen', 'userName', 'totalBalance', 'accounts', 'spaces', 'savingsGroups', 'debts'])
+          ['v', 'lastSeen', 'userName', 'totalBalance', 'accounts', 'spaces', 'savingsGroups', 'debts',
+           'money30d', 'categories30d', 'features'])
         && request.resource.data.v == 1
         && request.resource.data.lastSeen == request.time
         && request.resource.data.accounts.size() <= 60
         && request.resource.data.spaces.size() <= 60
         && request.resource.data.savingsGroups.size() <= 60
         && request.resource.data.debts.size() <= 60;
-      allow delete: if signedIn() && request.auth.uid == uid;
+      allow delete: if (signedIn() && request.auth.uid == uid) || isAppAdmin();
       allow read: if isAppAdmin();
+    }
+
+    // Messages and refresh requests from an admin; the phone only reads its own.
+    match /inbox/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow read, write: if isAppAdmin();
+    }
+
+    // Admin-only notes about a phone.
+    match /people/{uid} {
+      allow read, write: if isAppAdmin();
     }
 
     match /usage/{uid} {
@@ -117,7 +129,7 @@ service cloud.firestore {
         && request.resource.data.firstSeen == request.time;
       allow update: if signedIn() && request.auth.uid == uid && validUsage()
         && request.resource.data.firstSeen == resource.data.firstSeen;
-      allow delete: if signedIn() && request.auth.uid == uid;
+      allow delete: if (signedIn() && request.auth.uid == uid) || isAppAdmin();
       allow read: if isAppAdmin();
     }
 

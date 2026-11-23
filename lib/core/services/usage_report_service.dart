@@ -24,6 +24,8 @@ const _kOpenDays = 'usage_open_days';
 const _kTrackedSince = 'usage_tracked_since';
 const _kWeek2 = 'usage_retained_week2';
 const _kMonth2 = 'usage_retained_month2';
+const _kLastReportAt = 'usage_last_report_at';
+const _kLastMessage = 'usage_last_admin_message';
 
 final usageReportServiceProvider = Provider<UsageReportService>((ref) {
   return UsageReportService(
@@ -63,9 +65,14 @@ class UsageReportService {
       await _recordOpen(prefs);
       if (!analytics.isEnabled) return;
       final today = _dayKey(DateTime.now());
-      if (prefs.getString(_kLastReport) == today) return;
-
       final uid = await backend.ready();
+      // The inbox must never block the report itself.
+      final refresh = await _readInbox(uid, prefs).catchError((Object e) {
+        debugPrint('[Usage] inbox failed: $e');
+        return false;
+      });
+      if (prefs.getString(_kLastReport) == today && !refresh) return;
+
       final data = await _snapshot();
       final doc = FirebaseFirestore.instance.collection('usage').doc(uid);
       await _write(doc, data);
@@ -77,12 +84,38 @@ class UsageReportService {
             .timeout(_timeout);
       }
       await prefs.setString(_kLastReport, today);
+      await prefs.setString(_kLastReportAt, DateTime.now().toIso8601String());
     } catch (e) {
       // Stats are best-effort: a failed report retries on the next open.
       debugPrint('[Usage] report failed: $e');
     } finally {
       _running = false;
     }
+  }
+
+  /// Shows a message an admin left for this phone, once, and says whether
+  /// the admin asked for a report newer than the last one sent.
+  Future<bool> _readInbox(String uid, SharedPreferences prefs) async {
+    final snap = await FirebaseFirestore.instance
+        .collection('inbox')
+        .doc(uid)
+        .get()
+        .timeout(_timeout);
+    final data = snap.data();
+    if (data == null) return false;
+
+    final message = data['message'];
+    if (message is Map && message['id'] != prefs.getString(_kLastMessage)) {
+      await notifications.showAdminMessage(
+        title: '${message['title'] ?? 'Genga'}',
+        body: '${message['body'] ?? ''}',
+      );
+      await prefs.setString(_kLastMessage, '${message['id']}');
+    }
+
+    final asked = data['refreshAt'];
+    final last = DateTime.tryParse(prefs.getString(_kLastReportAt) ?? '');
+    return asked is Timestamp && (last == null || asked.toDate().isAfter(last));
   }
 
   // The device cannot read its own document, so it tries an update first and

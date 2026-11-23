@@ -210,6 +210,19 @@ class NotificationService {
     );
   }
 
+  Future<void> showAdminMessage({
+    required String title,
+    required String body,
+  }) async {
+    await init();
+    await _plugin.show(
+      DateTime.now().millisecondsSinceEpoch ~/ 1000 % _dueIdBase,
+      title,
+      body,
+      _details('messages', 'Messages from Genga'),
+    );
+  }
+
   tz.TZDateTime _nextAt({required int hour, required int minute}) {
     final now = tz.TZDateTime.now(tz.local);
     var when = tz.TZDateTime(
