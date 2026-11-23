@@ -155,8 +155,8 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(shortcutUses);
       }
       if (from < 21) {
-        await m.addColumn(debts, debts.marked);
-        await m.addColumn(debts, debts.markedCategoryId);
+        await _addColumnIfMissing(m, debts, debts.marked);
+        await _addColumnIfMissing(m, debts, debts.markedCategoryId);
       }
       // Indexes cover tables and columns from every version, so they can
       // only be built once all the steps above have run.
