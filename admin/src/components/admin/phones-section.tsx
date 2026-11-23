@@ -4,7 +4,6 @@ import { AndroidIcon, Apple01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react"
 import { useState } from "react"
 
-import { SectionHeader } from "@/components/admin/insight-sections"
 import { MixStrip, type MixSegment } from "@/components/admin/mix-strip"
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber } from "@/components/motion/rolling-number"
@@ -83,7 +82,6 @@ export function PhonesSection({ i }: { i: Insights }) {
 
   return (
     <Reveal>
-      <SectionHeader title="Phones" hint="What to support and translate" />
       <div className="grid gap-3 lg:grid-cols-3">
         <ShareTile
           label="Home screen widget"

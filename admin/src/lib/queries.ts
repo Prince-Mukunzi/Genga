@@ -192,7 +192,7 @@ export type DevicePage = {
   last: QueryDocumentSnapshot | null
 }
 
-export const PAGE_SIZE = 24
+export const PAGE_SIZE = 5
 
 function filterConstraints(filter: DeviceFilter): QueryConstraint[] {
   switch (filter) {
@@ -239,4 +239,44 @@ export async function fetchDevicePage(
   const snap = await getDocs(query(usage, ...constraints))
   const docs = snap.docs.slice(skipPages * PAGE_SIZE)
   return { devices: docs.map(parse).filter((d): d is Device => d !== null), last: docs.at(-1) ?? null }
+}
+
+export type CohortStats = Pick<
+  Overview,
+  "devices" | "ios" | "activeToday" | "active7" | "active30" | "lastOpened" | "momoCapture" | "spacesPersonal" | "spacesFamily" | "spacesTeam"
+>
+
+// Everything here is scoped to devices whose first report fell in the
+// range; each sum gets its own request because it needs its own index.
+export async function fetchCohort(from: Date, to: Date): Promise<CohortStats> {
+  const joined = [where("firstSeen", ">=", Timestamp.fromDate(from)), where("firstSeen", "<", Timestamp.fromDate(to))]
+  const spaceSum = async (field: string) => n((await aggregate({ total: sum(field) }, ...joined)).total)
+
+  const [lastOpened, devices, ios, momoCapture, spacesPersonal, spacesFamily, spacesTeam] = await Promise.all([
+    Promise.all(
+      Array.from({ length: 30 }, (_, day) =>
+        countWhere(...joined, where("lastSeen", ">=", ago(day + 1)), where("lastSeen", "<", ago(day))),
+      ),
+    ),
+    countWhere(...joined),
+    countWhere(...joined, where("platform", "==", "ios")),
+    countWhere(...joined, where("momoCapture", "==", true)),
+    spaceSum("spacesPersonal"),
+    spaceSum("spacesFamily"),
+    spaceSum("spacesTeam"),
+  ])
+  const within = (days: number) => lastOpened.slice(0, days).reduce((s, c) => s + c, 0)
+
+  return {
+    devices,
+    ios,
+    activeToday: within(1),
+    active7: within(7),
+    active30: within(30),
+    lastOpened,
+    momoCapture,
+    spacesPersonal,
+    spacesFamily,
+    spacesTeam,
+  }
 }

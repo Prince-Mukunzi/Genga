@@ -55,6 +55,71 @@
         { "fieldPath": "budgets", "order": "ASCENDING" }
       ]
     }
+,
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "v", "order": "ASCENDING" },
+        { "fieldPath": "debtsLent", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "v", "order": "ASCENDING" },
+        { "fieldPath": "debtsBorrowed", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "platform", "order": "ASCENDING" },
+        { "fieldPath": "firstSeen", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "momoCapture", "order": "ASCENDING" },
+        { "fieldPath": "firstSeen", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "firstSeen", "order": "ASCENDING" },
+        { "fieldPath": "lastSeen", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "firstSeen", "order": "ASCENDING" },
+        { "fieldPath": "spacesPersonal", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "firstSeen", "order": "ASCENDING" },
+        { "fieldPath": "spacesFamily", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "usage",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "firstSeen", "order": "ASCENDING" },
+        { "fieldPath": "spacesTeam", "order": "ASCENDING" }
+      ]
+    }
   ],
   "fieldOverrides": []
 }

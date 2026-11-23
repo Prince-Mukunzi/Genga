@@ -29,7 +29,7 @@ const count = z.number().int().nonnegative()
 const timestamp = z.instanceof(Timestamp).transform((t) => t.toDate())
 
 export const snapshotSchema = z.object({
-  v: z.literal(1),
+  v: z.union([z.literal(1), z.literal(2)]),
   platform: z.enum(["ios", "android"]),
   appVersion: z.string(),
   firstSeen: timestamp,

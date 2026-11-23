@@ -3,7 +3,6 @@
 import { motion, useReducedMotion } from "motion/react"
 import { useEffect, useState } from "react"
 
-import { SectionHeader } from "@/components/admin/insight-sections"
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
@@ -79,8 +78,10 @@ function Orbit({ groups, members }: { groups: number; members: number }) {
             key={i}
             cx={80 + Math.cos(a) * 56}
             cy={80 + Math.sin(a) * 56}
-            initial={{ r: 0 }}
-            whileInView={{ r: on ? 9 : 6 }}
+            r={6}
+            style={{ transformBox: "fill-box", transformOrigin: "center" }}
+            initial={{ scale: 0 }}
+            whileInView={{ scale: on ? 1.5 : 1 }}
             viewport={{ once: false }}
             transition={springs.bouncy}
             fill={on ? "var(--genga-brand)" : "var(--genga-neutral)"}
@@ -142,7 +143,6 @@ export function SocialSection({ o }: { o: Overview }) {
 
   return (
     <Reveal>
-      <SectionHeader title="Spaces and groups" hint="How people share money" />
       <div className="grid gap-3 lg:grid-cols-3">
         <Card label="Shared spaces">
           <RollingNumber value={shared} className="mt-5 text-5xl font-medium tracking-tight" />

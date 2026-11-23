@@ -16,11 +16,11 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / who
 
 export function SectionHeader({ title, hint, children }: { title: string; hint?: string; children?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-baseline gap-3">
-        <h2 className="text-lg font-medium">{title}</h2>
-        {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
-      </div>
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <h2 className="max-w-2xl text-lg leading-snug text-pretty">
+        <span className="font-medium">{title}.</span>
+        {hint && <span className="text-muted-foreground"> {hint}</span>}
+      </h2>
       {children}
     </div>
   )

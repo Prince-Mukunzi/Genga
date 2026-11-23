@@ -13,7 +13,6 @@ import {
   SpaceBadge,
   UsageBar,
 } from "@/components/admin/device-parts"
-import { SectionHeader } from "@/components/admin/insight-sections"
 import { Pagination } from "@/components/admin/pagination"
 import { Segmented } from "@/components/motion/segmented"
 import { Spotlight } from "@/components/motion/spotlight"
@@ -125,7 +124,7 @@ function Card({ device, max, index }: { device: Device; max: number; index: numb
   )
 }
 
-export function DevicesSection({ total }: { total: number }) {
+export function DevicesSection() {
   const [filter, setFilter] = useState<DeviceFilter>("all")
   const [view, setView] = useState<View>("table")
   const [search, setSearch] = useState("")
@@ -135,16 +134,6 @@ export function DevicesSection({ total }: { total: number }) {
 
   return (
     <section>
-      <SectionHeader title="All devices" hint={`${total.toLocaleString("en-US")} devices · sorted by last seen`}>
-        <Segmented
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "table", label: "Table", icon: LayoutTable01Icon },
-            { value: "cards", label: "Cards", icon: GridViewIcon },
-          ]}
-        />
-      </SectionHeader>
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Segmented value={filter} onChange={setFilter} options={FILTERS} />
@@ -167,6 +156,14 @@ export function DevicesSection({ total }: { total: number }) {
           <HugeiconsIcon icon={Download04Icon} size={18} />
           Export CSV
         </motion.button>
+        <Segmented
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "table", label: "Table", icon: LayoutTable01Icon },
+            { value: "cards", label: "Cards", icon: GridViewIcon },
+          ]}
+        />
       </div>
 
       {error && <p className="mb-4 rounded-2xl border border-genga-red/30 bg-genga-red/10 px-4 py-3 text-sm text-genga-red">{error}</p>}
@@ -221,10 +218,7 @@ export function DevicesSection({ total }: { total: number }) {
           <Pagination
             page={page}
             pages={pages}
-            onChange={(p) => {
-              void goTo(p)
-              document.getElementById("devices")?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }}
+            onChange={(p) => void goTo(p)}
           />
         </div>
       )}

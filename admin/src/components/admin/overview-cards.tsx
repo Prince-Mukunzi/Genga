@@ -9,7 +9,7 @@ import { MixStrip } from "@/components/admin/mix-strip"
 import { RollingNumber } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
-import type { Overview } from "@/lib/queries"
+import type { CohortStats } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
 const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
@@ -34,7 +34,7 @@ function barTone(day: number): string {
   return "bg-genga-faint"
 }
 
-export function HeroActive({ o }: { o: Overview }) {
+export function HeroActive({ o, group = "all devices" }: { o: CohortStats; group?: string }) {
   const [hover, setHover] = useState<number | null>(null)
   const max = Math.max(...o.lastOpened, 1)
   const daily = pct(o.activeToday, o.active30)
@@ -56,7 +56,7 @@ export function HeroActive({ o }: { o: Overview }) {
               <p className="text-muted-foreground">last opened {dayLabel(focus.day)}</p>
             </motion.div>
           ) : (
-            <p className="text-muted-foreground">{pct(o.active30, o.devices)}% of all devices</p>
+            <p className="text-muted-foreground">{pct(o.active30, o.devices)}% of {group}</p>
           )}
         </div>
       </div>
@@ -101,7 +101,7 @@ export function HeroActive({ o }: { o: Overview }) {
 
 type Bubble = { key: string; label: string; value: number; x: number; y: number; className: string }
 
-export function SpaceBubbles({ o }: { o: Overview }) {
+export function SpaceBubbles({ o }: { o: CohortStats }) {
   const [hover, setHover] = useState<string | null>(null)
   const total = o.spacesPersonal + o.spacesFamily + o.spacesTeam
   const max = Math.max(o.spacesPersonal, o.spacesFamily, o.spacesTeam, 1)
@@ -152,7 +152,7 @@ export function SpaceBubbles({ o }: { o: Overview }) {
   )
 }
 
-export function PlatformTile({ o }: { o: Overview }) {
+export function PlatformTile({ o }: { o: CohortStats }) {
   const [hover, setHover] = useState<string | null>(null)
   const android = Math.max(o.devices - o.ios, 0)
   const sides = [
@@ -187,8 +187,8 @@ export function PlatformTile({ o }: { o: Overview }) {
   )
 }
 
-export function MomoTile({ o }: { o: Overview }) {
-  const share = pct(o.adoption.momoCapture, o.devices)
+export function MomoTile({ o }: { o: CohortStats }) {
+  const share = pct(o.momoCapture, o.devices)
   const r = 22
   const c = 2 * Math.PI * r
 
