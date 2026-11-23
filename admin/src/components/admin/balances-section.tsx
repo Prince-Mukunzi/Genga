@@ -1,13 +1,14 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
 import { SectionHeader } from "@/components/admin/insight-sections"
 import { MixStrip } from "@/components/admin/mix-strip"
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber, compact } from "@/components/motion/rolling-number"
 import { Spotlight } from "@/components/motion/spotlight"
-import { type Detail, fetchAllDetail } from "@/lib/detail"
+import { useAllDetail } from "@/hooks/use-all-detail"
+import { median } from "@/lib/detail"
 import { BRANDS } from "@/lib/usage"
 import { cn } from "@/lib/utils"
 
@@ -18,12 +19,6 @@ const KINDS = [
 ] as const
 
 const kindOf = (brand: string) => BRANDS.find((b) => b.id === brand)?.kind ?? "other"
-
-function median(values: number[]): number {
-  const s = [...values].sort((a, b) => a - b)
-  const mid = Math.floor(s.length / 2)
-  return s.length === 0 ? 0 : s.length % 2 ? (s[mid] ?? 0) : ((s[mid - 1] ?? 0) + (s[mid] ?? 0)) / 2
-}
 
 function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
@@ -39,19 +34,8 @@ function Stat({ label, value, hint }: { label: string; value: number; hint: stri
 }
 
 export function BalancesSection() {
-  const [details, setDetails] = useState<Detail[] | null>(null)
+  const { details } = useAllDetail()
   const [hover, setHover] = useState<string | null>(null)
-
-  useEffect(() => {
-    let live = true
-    fetchAllDetail().then(
-      (d) => live && setDetails(d),
-      () => live && setDetails([]),
-    )
-    return () => {
-      live = false
-    }
-  }, [])
 
   if (!details || details.length === 0) return null
 

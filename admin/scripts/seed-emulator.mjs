@@ -138,6 +138,46 @@ const TEAM_SPACES = ["Office lunch", "Shop float", "Studio", "Church committee"]
 const GROUPS = ["Ikimina cya Kicukiro", "Office tontine", "Abavandimwe", "Friday savers"]
 const some = (list, k) => [...list].sort(() => Math.random() - 0.5).slice(0, k)
 
+const CATEGORIES = ["Food", "Transport", "Rent", "Airtime", "Groceries", "School fees", "Health", "Shopping", "Utilities", "Church", "Family", "Fun"]
+const FEATURES = {
+  capture: [0.55, 0.15],
+  dial: [0.25, 0.2],
+  budgets: [0.3, 0.2],
+  recurring: [0.2, 0.15],
+  debts: [0.35, 0.2],
+  savings: [0.2, 0.1],
+  sharedSpaces: [0.25, 0.15],
+  customCategories: [0.4, 0.15],
+  launchpad: [0.15, 0.2],
+}
+
+function features() {
+  return Object.fromEntries(
+    Object.entries(FEATURES).map(([name, [active, tried]]) => {
+      const r = Math.random()
+      return [name, r < active ? { status: "active", uses30d: rand(1, 40) } : { status: r < active + tried ? "tried" : "never", uses30d: 0 }]
+    }),
+  )
+}
+
+function money(d) {
+  const count = d.transactions30d
+  const cats = some(CATEGORIES, rand(2, 8)).map((name) => ({ name, spent: rand(2, 150) * 1000, count: rand(1, 20) }))
+  cats.sort((a, b) => b.spent - a.spent)
+  const spent = cats.reduce((s, c) => s + c.spent, 0)
+  return {
+    money30d: {
+      count,
+      spent,
+      income: count === 0 ? 0 : Math.round(spent * (0.6 + Math.random() * 0.9)),
+      transfers: rand(0, 200) * 1000,
+      fees: Math.round(spent * 0.012),
+      largest: cats[0]?.spent ?? 0,
+    },
+    categories30d: count === 0 ? [] : cats,
+  }
+}
+
 function detail(d) {
   const me = PEOPLE[rand(0, PEOPLE.length - 1)]
   const brands = Object.entries(d.brands).flatMap(([b, n]) => Array.from({ length: n }, () => b))
@@ -171,6 +211,8 @@ function detail(d) {
     userName: me,
     totalBalance: accounts.reduce((sum, a) => sum + a.balance, 0),
     accounts,
+    ...money(d),
+    features: features(),
     spaces,
     savingsGroups: some(GROUPS, d.savingsGroups).map((name) => ({
       name,

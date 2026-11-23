@@ -56,6 +56,11 @@ export const snapshotSchema = z.object({
   savingsMembers: count,
   momoCapture: z.boolean(),
   appIcon: z.string(),
+  activeDays30: count.optional(),
+  osMajor: count.optional(),
+  language: z.string().optional(),
+  widget: z.boolean().optional(),
+  notifications: z.boolean().optional(),
 })
 
 export type Snapshot = z.infer<typeof snapshotSchema>

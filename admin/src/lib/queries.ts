@@ -8,6 +8,8 @@ import {
   documentId,
   getAggregateFromServer,
   getCountFromServer,
+  doc,
+  getDoc,
   getDocs,
   limit,
   or,
@@ -284,4 +286,17 @@ export async function fetchCohort(from: Date, to: Date): Promise<CohortStats> {
 export async function fetchNewest(count: number): Promise<Device[]> {
   const snap = await getDocs(query(usage, orderBy("firstSeen", "desc"), limit(count)))
   return snap.docs.map(parse).filter((d): d is Device => d !== null)
+}
+
+export async function fetchDevice(id: string): Promise<Device | null> {
+  const snap = await getDoc(doc(usage, id))
+  const result = snapshotSchema.safeParse(snap.data())
+  return snap.exists() && result.success ? { id, ...result.data } : null
+}
+
+// `in` takes at most 30 ids, so larger sets are read in parallel batches.
+export async function fetchDevicesByIds(ids: string[]): Promise<Device[]> {
+  const batches = Array.from({ length: Math.ceil(ids.length / 30) }, (_, k) => ids.slice(k * 30, k * 30 + 30))
+  const snaps = await Promise.all(batches.map((b) => getDocs(query(usage, where(documentId(), "in", b)))))
+  return snaps.flatMap((s) => s.docs.map(parse)).filter((d): d is Device => d !== null)
 }

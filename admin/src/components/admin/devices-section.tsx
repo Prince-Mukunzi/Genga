@@ -14,7 +14,7 @@ import {
   UsageBar,
 } from "@/components/admin/device-parts"
 import { Pagination } from "@/components/admin/pagination"
-import { PersonSheet } from "@/components/admin/person-sheet"
+import { useInspector } from "@/components/admin/inspector-context"
 import { Segmented } from "@/components/motion/segmented"
 import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
@@ -150,7 +150,8 @@ export function DevicesSection() {
   const [search, setSearch] = useState("")
   const { devices, page, pages, total: matching, loading, error, goTo } = useDevices(filter, search)
   const names = useNames(devices.map((d) => d.id))
-  const [open, setOpen] = useState<Device | null>(null)
+  const { open } = useInspector()
+  const setOpen = (d: Device) => open({ kind: "person", id: d.id })
   const first = (page - 1) * PAGE_SIZE
   const max = Math.max(1, ...devices.map((d) => d.transactions30d))
 
@@ -244,7 +245,6 @@ export function DevicesSection() {
           />
         </div>
       )}
-      <PersonSheet device={open} onClose={() => setOpen(null)} />
     </section>
   )
 }

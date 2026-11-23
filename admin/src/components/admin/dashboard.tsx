@@ -12,6 +12,7 @@ import { AccountsSection } from "@/components/admin/accounts-section"
 import { BalancesSection } from "@/components/admin/balances-section"
 import { ActivitySection } from "@/components/admin/insight-sections"
 import { FeaturesSection } from "@/components/admin/features-section"
+import { InspectorProvider } from "@/components/admin/inspector"
 import { NamedSpaces } from "@/components/admin/named-spaces"
 import { SocialSection } from "@/components/admin/social-section"
 import { MoneySection } from "@/components/admin/money-section"
@@ -19,6 +20,7 @@ import { PhoneFacts } from "@/components/admin/phones-section"
 import { OverviewPage } from "@/components/admin/overview-page"
 import { springs } from "@/components/motion/springs"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { forgetAllDetail } from "@/lib/detail"
 import type { Insights } from "@/lib/insights"
 import type { Overview } from "@/lib/queries"
 import { timeAgo } from "@/lib/usage"
@@ -76,7 +78,7 @@ function PageBody({ page, o, i, go }: { page: PageId; o: Overview; i: Insights; 
         </>
       )
     case "features":
-      return <FeaturesSection o={o} i={i} />
+      return <FeaturesSection />
     case "devices":
       return (
         <>
@@ -151,72 +153,75 @@ export function Dashboard({
       rotate: [0, 360],
       transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] },
     })
+    forgetAllDetail()
     onRefresh()
   }
 
   return (
     <MotionConfig reducedMotion="user">
-      <SidebarProvider>
-        <AppSidebar active={page} onNavigate={go} user={user} onSignOut={onSignOut} />
-        <SidebarInset className="min-w-0 bg-background">
-          <header className={`sticky top-0 z-20 flex items-center justify-between gap-3 bg-background/80 py-4 backdrop-blur-md ${gutter}`}>
-            <div className="flex items-center gap-2">
-              <SidebarTrigger className="size-9 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground" />
-              <div className="flex h-9 items-center gap-2 overflow-hidden rounded-full border border-border bg-card px-4 text-sm">
-                <span className="text-muted-foreground">Admin</span>
-                <span className="text-muted-foreground/50">/</span>
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span
-                    key={page}
-                    initial={{ y: 14, opacity: 0, filter: "blur(4px)" }}
-                    animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-                    exit={{ y: -14, opacity: 0, filter: "blur(4px)" }}
-                    transition={springs.snappy}
-                  >
-                    {pageLabel(page)}
-                  </motion.span>
-                </AnimatePresence>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={toggleWide}
-                aria-pressed={wide}
-                aria-label={wide ? "Narrow layout" : "Wide layout"}
-                title={wide ? "Narrow layout" : "Wide layout"}
-                className={cn(CHIP, "w-9 shrink-0 justify-center px-0")}
-              >
-                <HugeiconsIcon icon={wide ? ArrowShrink01Icon : ArrowExpand01Icon} size={16} />
-              </button>
-              <button onClick={refresh} className={CHIP}>
-                <motion.span animate={spin}>
-                  <HugeiconsIcon icon={RefreshIcon} size={16} />
-                </motion.span>
-                Synced {timeAgo(refreshedAt, now).toLowerCase()}
-              </button>
-            </div>
-          </header>
-
-          <div className={`mx-auto w-full pb-24 ${gutter} ${wide ? "max-w-none" : "max-w-[1280px]"}`}>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={page}
-                initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
-                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-col gap-16"
-              >
-                <div className="mt-4">
-                  <h1 className="text-5xl font-medium tracking-[-0.03em]">{pageLabel(page)}</h1>
-                  <p className="mt-3 text-[15px] text-muted-foreground">{subtitle(page, o)}</p>
+      <InspectorProvider>
+        <SidebarProvider>
+          <AppSidebar active={page} onNavigate={go} user={user} onSignOut={onSignOut} />
+          <SidebarInset className="min-w-0 bg-background">
+            <header className={`sticky top-0 z-20 flex items-center justify-between gap-3 bg-background/80 py-4 backdrop-blur-md ${gutter}`}>
+              <div className="flex items-center gap-2">
+                <SidebarTrigger className="size-9 rounded-full border border-border bg-card text-muted-foreground hover:text-foreground" />
+                <div className="flex h-9 items-center gap-2 overflow-hidden rounded-full border border-border bg-card px-4 text-sm">
+                  <span className="text-muted-foreground">Admin</span>
+                  <span className="text-muted-foreground/50">/</span>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={page}
+                      initial={{ y: 14, opacity: 0, filter: "blur(4px)" }}
+                      animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
+                      exit={{ y: -14, opacity: 0, filter: "blur(4px)" }}
+                      transition={springs.snappy}
+                    >
+                      {pageLabel(page)}
+                    </motion.span>
+                  </AnimatePresence>
                 </div>
-                <PageBody page={page} o={o} i={i} go={go} />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </SidebarInset>
-      </SidebarProvider>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={toggleWide}
+                  aria-pressed={wide}
+                  aria-label={wide ? "Narrow layout" : "Wide layout"}
+                  title={wide ? "Narrow layout" : "Wide layout"}
+                  className={cn(CHIP, "w-9 shrink-0 justify-center px-0")}
+                >
+                  <HugeiconsIcon icon={wide ? ArrowShrink01Icon : ArrowExpand01Icon} size={16} />
+                </button>
+                <button onClick={refresh} className={CHIP}>
+                  <motion.span animate={spin}>
+                    <HugeiconsIcon icon={RefreshIcon} size={16} />
+                  </motion.span>
+                  Synced {timeAgo(refreshedAt, now).toLowerCase()}
+                </button>
+              </div>
+            </header>
+
+            <div className={`mx-auto w-full pb-24 ${gutter} ${wide ? "max-w-none" : "max-w-[1280px]"}`}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={page}
+                  initial={{ opacity: 0, y: 12, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -8, filter: "blur(6px)" }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex flex-col gap-16"
+                >
+                  <div className="mt-4">
+                    <h1 className="text-5xl font-medium tracking-[-0.03em]">{pageLabel(page)}</h1>
+                    <p className="mt-3 text-[15px] text-muted-foreground">{subtitle(page, o)}</p>
+                  </div>
+                  <PageBody page={page} o={o} i={i} go={go} />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </SidebarInset>
+        </SidebarProvider>
+      </InspectorProvider>
     </MotionConfig>
   )
 }

@@ -1,93 +1,221 @@
 "use client"
 
 import { motion } from "motion/react"
+import { useEffect, useState } from "react"
 
 import { SectionHeader } from "@/components/admin/insight-sections"
 import { Reveal } from "@/components/motion/reveal"
 import { RollingNumber } from "@/components/motion/rolling-number"
+import { Spotlight } from "@/components/motion/spotlight"
 import { springs } from "@/components/motion/springs"
-import { type Insights, SOURCES } from "@/lib/insights"
-import type { Overview } from "@/lib/queries"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useAllDetail } from "@/hooks/use-all-detail"
+import { type Detail, FEATURE_IDS, type FeatureId, median } from "@/lib/detail"
+import { FEATURES } from "@/lib/features"
+import { fetchDevicesByIds } from "@/lib/queries"
 
-const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0)
-const n = (v: number) => v.toLocaleString("en-US")
+const TONES = {
+  active: "var(--genga-brand)",
+  tried: "color-mix(in oklab, var(--genga-amber) 75%, var(--genga-elevated))",
+  never: "var(--genga-elevated)",
+} as const
 
-type Row = { name: string; share: number; detail: string }
+const LEGEND = [
+  { id: "active", label: "Used it in the last 30 days" },
+  { id: "tried", label: "Tried it, then stopped" },
+  { id: "never", label: "Never touched it" },
+] as const
 
-function rows(o: Overview, i: Insights): Row[] {
-  const moved = SOURCES.reduce((s, k) => s + i.sources[k], 0)
-  return [
-    {
-      name: "MoMo capture",
-      share: pct(o.adoption.momoCapture, o.devices),
-      detail: `${pct(i.sources.capture, moved)}% of last month's transactions came in this way`,
-    },
-    {
-      name: "Budgets",
-      share: pct(o.adoption.budgets, o.devices),
-      detail: `${pct(i.budgetsOver, i.budgeters)}% of them have gone over a budget this month`,
-    },
-    {
-      name: "Lend and borrow",
-      share: pct(o.adoption.debts, o.devices),
-      detail: `${pct(i.debtsSettled, i.debtsSettled + i.debtsOpen)}% of the debts they recorded are settled`,
-    },
-    {
-      name: "Recurring bills",
-      share: pct(o.adoption.recurring, o.devices),
-      detail: `${n(i.sources.recurring)} bills marked paid in the last 30 days`,
-    },
-    {
-      name: "Shared spaces",
-      share: pct(o.adoption.sharedSpace, o.devices),
-      detail: `${n(o.spaceMembers)} people in them altogether`,
-    },
-    {
-      name: "Savings groups",
-      share: pct(o.adoption.savingsGroups, o.devices),
-      detail: `${n(i.savingsPayments)} contributions paid in the last 30 days`,
-    },
-    {
-      name: "Launchpad",
-      share: pct(i.launchpadUsers, i.reporting),
-      detail: `${n(i.launchpadUses)} USSD shortcuts dialled in the last 30 days`,
-    },
-    {
-      name: "Custom categories",
-      share: pct(o.adoption.customCategories, o.devices),
-      detail: `${n(o.customCategories)} categories made`,
-    },
-  ].sort((a, b) => b.share - a.share)
+type Stat = {
+  id: FeatureId
+  active: number
+  tried: number
+  never: number
+  keep: number | null
+  uses: number
+  lift: number | null
 }
 
-export function FeaturesSection({ o, i }: { o: Overview; i: Insights }) {
+const avg = (v: number[]) => (v.length === 0 ? 0 : v.reduce((s, x) => s + x, 0) / v.length)
+
+function useActiveDays(details: Detail[] | null) {
+  const [days, setDays] = useState<Record<string, number> | null>(null)
+  useEffect(() => {
+    if (!details || details.length === 0) return
+    let live = true
+    fetchDevicesByIds(details.map((d) => d.id)).then(
+      (devices) =>
+        live &&
+        setDays(Object.fromEntries(devices.flatMap((d) => (d.activeDays30 === undefined ? [] : [[d.id, d.activeDays30] as const])))),
+      () => live && setDays({}),
+    )
+    return () => {
+      live = false
+    }
+  }, [details])
+  return days
+}
+
+function stats(details: Detail[], days: Record<string, number>): Stat[] {
+  return FEATURE_IDS.map((id) => {
+    const with_ = details.filter((d) => d.features[id])
+    const by = (s: string) => with_.filter((d) => d.features[id]?.status === s)
+    const active = by("active")
+    const tried = by("tried")
+    const never = by("never")
+    const daysOf = (list: Detail[]) => list.flatMap((d) => (days[d.id] === undefined ? [] : [days[d.id] ?? 0]))
+    const a = daysOf(active)
+    const n = daysOf(never)
+    return {
+      id,
+      active: active.length,
+      tried: tried.length,
+      never: never.length,
+      keep: active.length + tried.length >= 5 ? active.length / (active.length + tried.length) : null,
+      uses: median(active.map((d) => d.features[id]?.uses30d ?? 0)),
+      lift: a.length >= 3 && n.length >= 3 ? avg(a) - avg(n) : null,
+    }
+  }).sort((x, y) => y.active - x.active)
+}
+
+function Insight({ label, value, unit, text }: { label: string; value: number; unit: string; text: string }) {
+  return (
+    <Spotlight className="flex flex-col rounded-[22px] border border-border bg-card p-5">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-5">
+        <RollingNumber value={value} className="text-3xl font-medium tracking-tight" />
+        <span className="ml-1 text-sm text-muted-foreground">{unit}</span>
+      </p>
+      <p className="mt-2 text-sm text-pretty text-muted-foreground">{text}</p>
+    </Spotlight>
+  )
+}
+
+function Insights({ rows }: { rows: Stat[] }) {
+  const kept = rows.filter((r) => r.keep !== null).sort((a, b) => (b.keep ?? 0) - (a.keep ?? 0))
+  const best = kept[0]
+  const worst = kept.at(-1)
+  const pull = rows.filter((r) => r.lift !== null).sort((a, b) => (b.lift ?? 0) - (a.lift ?? 0))[0]
+  const pct = (v: number | null) => Math.round((v ?? 0) * 100)
+
+  return (
+    <div className="mb-3 grid gap-3 md:grid-cols-3">
+      {best && (
+        <Insight
+          label="Sticks best"
+          value={pct(best.keep)}
+          unit="%"
+          text={`of people who try ${FEATURES[best.id].label} are still using it.`}
+        />
+      )}
+      {worst && worst !== best && (
+        <Insight
+          label="Dropped most"
+          value={100 - pct(worst.keep)}
+          unit="%"
+          text={`of people who try ${FEATURES[worst.id].label} stop. Worth a look at why.`}
+        />
+      )}
+      {pull && (
+        <Insight
+          label="Brings people back"
+          value={Math.round((pull.lift ?? 0) * 10) / 10}
+          unit="more days"
+          text={`a month that people who use ${FEATURES[pull.id].label} open Genga, compared with those who never have.`}
+        />
+      )}
+    </div>
+  )
+}
+
+function Row({ r, total, index }: { r: Stat; total: number; index: number }) {
+  const parts = [
+    { id: "active", value: r.active },
+    { id: "tried", value: r.tried },
+    { id: "never", value: r.never },
+  ] as const
+  const share = total > 0 ? Math.round((r.active / total) * 100) : 0
+  const facts = [
+    r.uses > 0 && `a typical user, ${Math.round(r.uses)} ${FEATURES[r.id].use} a month`,
+    r.keep !== null && `${Math.round(r.keep * 100)}% keep using it after trying`,
+    r.lift !== null && r.lift >= 0.5 && `${Math.round(r.lift * 10) / 10} more active days`,
+  ].filter(Boolean)
+
+  return (
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 px-6 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
+      <div className="min-w-0">
+        <p className="text-[15px]">{FEATURES[r.id].label}</p>
+        <p className="mt-0.5 text-sm text-pretty text-muted-foreground">{facts.length > 0 ? facts.join(" · ") : "Too few people yet to say more"}</p>
+      </div>
+      <div className="col-span-2 row-start-2 flex h-2 gap-0.5 overflow-hidden rounded-full sm:col-span-1 sm:row-start-auto">
+        {parts.map((p, k) =>
+          p.value > 0 ? (
+            <motion.span
+              key={p.id}
+              title={`${p.value} ${LEGEND[k]?.label.toLowerCase()}`}
+              className="h-full origin-left first:rounded-l-full last:rounded-r-full"
+              style={{ flexGrow: p.value, backgroundColor: TONES[p.id] }}
+              initial={{ scaleX: 0 }}
+              whileInView={{ scaleX: 1 }}
+              viewport={{ once: true }}
+              transition={{ ...springs.roll, delay: 0.1 + index * 0.04 + k * 0.06 }}
+            />
+          ) : null,
+        )}
+      </div>
+      <p className="w-16 text-right">
+        <RollingNumber value={share} delay={index * 0.04} className="text-2xl font-medium tracking-tight" />
+        <span className="text-sm text-muted-foreground">%</span>
+      </p>
+    </li>
+  )
+}
+
+export function FeaturesSection() {
+  const { details, error } = useAllDetail()
+  const days = useActiveDays(details)
+  const sharing = details?.filter((d) => Object.keys(d.features).length > 0) ?? null
+  const rows = sharing && days ? stats(sharing, days) : null
+
   return (
     <Reveal>
-      <SectionHeader title="Who uses what" hint="Percent of everyone with Genga who uses each one, most used first." />
-      <ol className="divide-y divide-border rounded-[22px] border border-border bg-card">
-        {rows(o, i).map((r, k) => (
-          <li key={r.name} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 px-6 py-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto]">
-            <div className="min-w-0">
-              <p className="text-[15px]">{r.name}</p>
-              <p className="mt-0.5 text-sm text-muted-foreground">{r.detail}</p>
-            </div>
-            <div className="col-span-2 row-start-2 h-1.5 overflow-hidden rounded-full bg-genga-elevated sm:col-span-1 sm:row-start-auto">
-              <motion.span
-                className="block h-full origin-left rounded-full bg-genga-brand"
-                style={{ width: `${r.share}%` }}
-                initial={{ scaleX: 0 }}
-                whileInView={{ scaleX: 1 }}
-                viewport={{ once: true }}
-                transition={{ ...springs.roll, delay: 0.1 + k * 0.05 }}
-              />
-            </div>
-            <p className="w-16 text-right">
-              <RollingNumber value={r.share} delay={k * 0.05} className="text-2xl font-medium tracking-tight" />
-              <span className="text-sm text-muted-foreground">%</span>
-            </p>
-          </li>
-        ))}
-      </ol>
+      <SectionHeader
+        title="What people use"
+        hint={
+          sharing
+            ? `From the ${sharing.length.toLocaleString("en-US")} phones that share details. The number is who used it in the last 30 days.`
+            : "Loading what each phone uses."
+        }
+      >
+        <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+          {LEGEND.map((l) => (
+            <li key={l.id} className="flex items-center gap-2">
+              <span className="size-2.5 rounded-full ring-1 ring-border" style={{ backgroundColor: TONES[l.id] }} />
+              {l.label}
+            </li>
+          ))}
+        </ul>
+      </SectionHeader>
+      {error && <p className="mb-3 rounded-2xl border border-genga-red/30 bg-genga-red/10 px-4 py-3 text-sm text-genga-red">{error}</p>}
+      {sharing?.length === 0 ? (
+        <p className="rounded-[22px] border border-border bg-card p-6 text-sm text-muted-foreground">
+          No phone has sent feature use yet. It arrives with the next report from phones on the newest app.
+        </p>
+      ) : !rows || !sharing ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-36 rounded-[22px] bg-card" />
+          <Skeleton className="h-96 rounded-[22px] bg-card" />
+        </div>
+      ) : (
+        <>
+          <Insights rows={rows} />
+          <ol className="divide-y divide-border rounded-[22px] border border-border bg-card">
+            {rows.map((r, k) => (
+              <Row key={r.id} r={r} total={sharing.length} index={k} />
+            ))}
+          </ol>
+        </>
+      )}
     </Reveal>
   )
 }

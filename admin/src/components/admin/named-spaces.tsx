@@ -1,54 +1,24 @@
 "use client"
 
 import { motion } from "motion/react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 
+import { type InspectorView, useInspector } from "@/components/admin/inspector-context"
 import { SectionHeader } from "@/components/admin/insight-sections"
+import { Faces } from "@/components/admin/sheet-parts"
 import { Reveal } from "@/components/motion/reveal"
 import { springs } from "@/components/motion/springs"
 import { Skeleton } from "@/components/ui/skeleton"
-import { type Detail, fetchAllDetail, rwf } from "@/lib/detail"
+import { useAllDetail } from "@/hooks/use-all-detail"
+import { rwf } from "@/lib/detail"
 
 const SHOWN = 8
 
-function useAllDetail() {
-  const [state, setState] = useState<{ details: Detail[] | null; error: string | null }>({ details: null, error: null })
-  useEffect(() => {
-    let live = true
-    fetchAllDetail().then(
-      (details) => live && setState({ details, error: null }),
-      (e: unknown) => live && setState({ details: [], error: e instanceof Error ? e.message : "Couldn't load names." }),
-    )
-    return () => {
-      live = false
-    }
-  }, [])
-  return state
-}
-
-function Faces({ names }: { names: string[] }) {
-  return (
-    <span className="flex -space-x-2">
-      {names.slice(0, 4).map((n, k) => (
-        <span
-          key={k}
-          title={n}
-          className="grid size-7 place-items-center rounded-full border-2 border-card bg-genga-elevated text-[11px] font-medium text-foreground"
-        >
-          {n.slice(0, 1).toUpperCase()}
-        </span>
-      ))}
-      {names.length > 4 && (
-        <span className="grid size-7 place-items-center rounded-full border-2 border-card bg-genga-faint text-[11px]">+{names.length - 4}</span>
-      )}
-    </span>
-  )
-}
-
-type Item = { key: string; title: string; sub: string; faces: string[]; value: string; hint: string }
+type Item = { view: InspectorView; key: string; title: string; sub: string; faces: string[]; value: string; hint: string }
 
 function List({ items, empty }: { items: Item[] | null; empty: string }) {
   const [all, setAll] = useState(false)
+  const { open } = useInspector()
   if (items === null) return <Skeleton className="h-64 rounded-[22px] bg-card" />
   if (items.length === 0) return <p className="rounded-[22px] border border-border bg-card p-6 text-sm text-muted-foreground">{empty}</p>
   const shown = all ? items : items.slice(0, SHOWN)
@@ -59,10 +29,13 @@ function List({ items, empty }: { items: Item[] | null; empty: string }) {
         {shown.map((it, k) => (
           <motion.li
             key={it.key}
+            tabIndex={0}
+            onClick={() => open(it.view)}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open(it.view))}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ ...springs.snappy, delay: Math.min(k, 10) * 0.03 }}
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3.5 text-sm sm:grid-cols-[minmax(0,1fr)_auto_13rem]"
+            className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3.5 text-sm outline-none transition-colors first:rounded-t-[22px] last:rounded-b-[22px] hover:bg-genga-elevated/40 focus-visible:bg-genga-elevated/40 sm:grid-cols-[minmax(0,1fr)_auto_13rem]"
           >
             <div className="min-w-0">
               <p className="truncate">{it.title}</p>
@@ -96,6 +69,7 @@ export function NamedSpaces() {
       .flatMap((d) => d.spaces.filter((s) => s.type !== "personal").map((s, k) => ({ d, s, k })))
       .sort((a, b) => b.s.transactions30d - a.s.transactions30d)
       .map(({ d, s, k }) => ({
+        view: { kind: "space" as const, ownerId: d.id, name: s.name },
         key: `${d.id}-${k}`,
         title: s.name,
         sub: `${s.type === "family" ? "Family" : "Team"} · made by ${d.userName} · ${s.members.length} people`,
@@ -110,6 +84,7 @@ export function NamedSpaces() {
       .flatMap((d) => d.savingsGroups.map((g, k) => ({ d, g, k })))
       .sort((a, b) => b.g.contribution * b.g.members.length - a.g.contribution * a.g.members.length)
       .map(({ d, g, k }) => ({
+        view: { kind: "group" as const, ownerId: d.id, name: g.name },
         key: `${d.id}-${k}`,
         title: g.name,
         sub: `Kept by ${d.userName} · ${g.members.length} members · ${g.payments} payments so far`,
@@ -122,7 +97,7 @@ export function NamedSpaces() {
     <div className="flex flex-col gap-16">
       {error && <p className="rounded-2xl border border-genga-red/30 bg-genga-red/10 px-4 py-3 text-sm text-genga-red">{error}</p>}
       <Reveal>
-        <SectionHeader title="Every shared space" hint="Busiest first, from phones that share names. The same space can show once per member's phone." />
+        <SectionHeader title="Every shared space" hint="Busiest first. Click one to see who is in it and to reach the person who made it." />
         <List items={spaces} empty="No phone has shared a named space yet." />
       </Reveal>
       <Reveal>

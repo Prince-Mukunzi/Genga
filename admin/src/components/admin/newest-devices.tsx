@@ -7,7 +7,7 @@ import { useEffect, useState } from "react"
 
 import { DeviceAvatar, DeviceName } from "@/components/admin/device-parts"
 import { SectionHeader } from "@/components/admin/insight-sections"
-import { PersonSheet } from "@/components/admin/person-sheet"
+import { useInspector } from "@/components/admin/inspector-context"
 import { Reveal } from "@/components/motion/reveal"
 import { springs } from "@/components/motion/springs"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -34,7 +34,7 @@ function useNewest(count: number) {
 export function NewestDevices({ onSeeAll }: { onSeeAll: () => void }) {
   const { devices, error } = useNewest(5)
   const names = useNames(devices?.map((d) => d.id) ?? [])
-  const [open, setOpen] = useState<Device | null>(null)
+  const { open } = useInspector()
 
   return (
     <Reveal>
@@ -61,8 +61,8 @@ export function NewestDevices({ onSeeAll }: { onSeeAll: () => void }) {
               <motion.li
                 key={d.id}
                 tabIndex={0}
-                onClick={() => setOpen(d)}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpen(d))}
+                onClick={() => open({ kind: "person", id: d.id })}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open({ kind: "person", id: d.id }))}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...springs.snappy, delay: k * 0.05 }}
@@ -80,7 +80,6 @@ export function NewestDevices({ onSeeAll }: { onSeeAll: () => void }) {
               </motion.li>
             ))}
       </ul>
-      <PersonSheet device={open} onClose={() => setOpen(null)} />
     </Reveal>
   )
 }
