@@ -13,6 +13,7 @@ import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/core/services/app_icon_service.dart';
 import 'package:genga/core/services/notification_service.dart';
 import 'package:genga/core/services/sms_source.dart';
+import 'package:genga/core/services/usage_detail.dart';
 import 'package:genga/shared/brands/account_brand.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -33,9 +34,10 @@ final usageReportServiceProvider = Provider<UsageReportService>((ref) {
   );
 });
 
-/// Sends one anonymous snapshot of counts to `usage/{uid}` at most once a
-/// day, only when the user has turned on anonymous analytics. No amounts,
-/// names, phone numbers or notes ever leave the phone.
+/// Sends one snapshot of counts to `usage/{uid}` at most once a day, only
+/// when the user has turned on usage sharing. When they agreed to the
+/// detailed wording, names, balances and debts go to `detail/{uid}` too;
+/// phone numbers, notes and single transactions never leave the phone.
 class UsageReportService {
   UsageReportService({
     required this.db,
@@ -67,6 +69,13 @@ class UsageReportService {
       final data = await _snapshot();
       final doc = FirebaseFirestore.instance.collection('usage').doc(uid);
       await _write(doc, data);
+      if (analytics.shareDetail) {
+        await FirebaseFirestore.instance
+            .collection('detail')
+            .doc(uid)
+            .set(await readUsageDetail(db))
+            .timeout(_timeout);
+      }
       await prefs.setString(_kLastReport, today);
     } catch (e) {
       // Stats are best-effort: a failed report retries on the next open.

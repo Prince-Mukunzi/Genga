@@ -96,6 +96,22 @@ service cloud.firestore {
 
     // One anonymous counts snapshot per device. Devices may only write their
     // own and can never read anyone's; admins can only read.
+    // Named detail for phones that agreed to it: only the phone writes its
+    // own document and only admins read it.
+    match /detail/{uid} {
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(
+          ['v', 'lastSeen', 'userName', 'totalBalance', 'accounts', 'spaces', 'savingsGroups', 'debts'])
+        && request.resource.data.v == 1
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.accounts.size() <= 60
+        && request.resource.data.spaces.size() <= 60
+        && request.resource.data.savingsGroups.size() <= 60
+        && request.resource.data.debts.size() <= 60;
+      allow delete: if signedIn() && request.auth.uid == uid;
+      allow read: if isAppAdmin();
+    }
+
     match /usage/{uid} {
       allow create: if signedIn() && request.auth.uid == uid && validUsage()
         && request.resource.data.firstSeen == request.time;

@@ -12,6 +12,7 @@ import 'package:uuid/uuid.dart';
 
 const _kAnalyticsEnabled = 'pref_analytics_enabled';
 const _kAnonymousId = 'pref_anonymous_id';
+const _kDetailConsent = 'pref_usage_detail_consent';
 
 final analyticsServiceProvider = Provider<AnalyticsService>((ref) {
   return AnalyticsService();
@@ -19,6 +20,7 @@ final analyticsServiceProvider = Provider<AnalyticsService>((ref) {
 
 class AnalyticsService {
   bool _enabled = false;
+  bool _detail = false;
   bool _initialized = false;
   String? _anonymousId;
   DateTime? _sessionStart;
@@ -26,11 +28,17 @@ class AnalyticsService {
 
   bool get isEnabled => _enabled;
 
+  /// True only once the user has agreed to the dialog that names, balances
+  /// and debts are shared. People who turned analytics on under the older,
+  /// counts-only wording stay counts-only until they agree again.
+  bool get shareDetail => _enabled && _detail;
+
   Future<void> init() async {
     if (_initialized) return;
 
     final prefs = await SharedPreferences.getInstance();
     _enabled = prefs.getBool(_kAnalyticsEnabled) ?? false;
+    _detail = prefs.getBool(_kDetailConsent) ?? false;
 
     var id = prefs.getString(_kAnonymousId);
     if (id == null) {
@@ -66,8 +74,10 @@ class AnalyticsService {
 
   Future<void> setEnabled(bool enabled) async {
     _enabled = enabled;
+    _detail = enabled;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kAnalyticsEnabled, enabled);
+    await prefs.setBool(_kDetailConsent, enabled);
 
     // PostHog enable/disable is stubbed out.
     // if (enabled) await _initPostHog();

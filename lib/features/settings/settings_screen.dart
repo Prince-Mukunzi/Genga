@@ -551,18 +551,18 @@ class SettingsScreen extends ConsumerWidget {
 Future<bool> _confirmAnalytics(BuildContext context) {
   return showGengaConfirm(
     context,
-    title: 'Anonymous analytics',
+    title: 'Share usage data',
     message:
-        'Help improve Genga by sharing anonymous usage data.\n\n'
+        'Help improve Genga by sharing how you use it.\n\n'
         'What we collect:\n'
-        '• Which screens you visit\n'
-        '• How often you open the app\n'
-        '• Feature usage (categories, accounts)\n\n'
+        '• How often you open the app and which features you use\n'
+        '• Your name, and the names of your accounts, spaces and groups\n'
+        '• Account balances and 30-day totals per space\n'
+        '• Names and amounts of people you lend to or borrow from\n\n'
         'What we never collect:\n'
-        '• Transaction amounts\n'
-        '• Personal information\n'
+        '• Phone numbers\n'
         '• Notes or tags\n'
-        '• Phone numbers or names',
+        '• Individual transactions',
     confirmLabel: 'Enable',
   );
 }
@@ -988,7 +988,7 @@ class _PreferencesGroupState extends ConsumerState<_PreferencesGroup>
         _IconSwitchRow(
           icon: AppIcons.graphCircleFill,
           color: GengaColors.tintGray,
-          label: 'Anonymous analytics',
+          label: 'Share usage data',
           value: prefs.analyticsEnabled,
           isLast: true,
           onChanged: (v) async {
