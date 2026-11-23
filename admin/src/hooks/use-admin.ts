@@ -7,6 +7,7 @@ import {
   onAuthStateChanged,
   signInWithCredential,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from "firebase/auth"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -33,6 +34,17 @@ function signInAsSeededAdmin() {
 
 // Reading the overview doubles as the admin check: the security rules
 // refuse every query on `usage` unless the email is listed in config/admins.
+// Embedded browsers often block pop-ups, so fall back to a full-page redirect.
+async function signInWithGoogle() {
+  const provider = new GoogleAuthProvider()
+  try {
+    return await signInWithPopup(auth, provider)
+  } catch (e) {
+    if (e instanceof FirebaseError && e.code === "auth/popup-blocked") return signInWithRedirect(auth, provider)
+    throw e
+  }
+}
+
 export function useAdmin() {
   const [state, setState] = useState<AdminState>({ kind: "loading" })
   const user = useRef<User | null>(null)
@@ -72,7 +84,7 @@ export function useAdmin() {
     signIn: () =>
       env.NEXT_PUBLIC_USE_EMULATORS === "true"
         ? signInAsSeededAdmin()
-        : signInWithPopup(auth, new GoogleAuthProvider()),
+        : signInWithGoogle(),
     signOut: () => signOut(auth),
   }
 }

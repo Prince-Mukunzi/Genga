@@ -1,5 +1,6 @@
 "use client"
 
+import { FirebaseError } from "firebase/app"
 import { GoogleIcon, Logout01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { motion } from "motion/react"
@@ -25,6 +26,20 @@ function Shell({ children }: { children: React.ReactNode }) {
   )
 }
 
+function signInError(e: unknown): string {
+  if (!(e instanceof FirebaseError)) return "Couldn't sign in. Try again."
+  switch (e.code) {
+    case "auth/operation-not-allowed":
+      return "Google sign-in is turned off for this Firebase project. Turn it on under Authentication, Sign-in method."
+    case "auth/unauthorized-domain":
+      return `${window.location.hostname} isn't an authorized domain. Add it under Authentication, Settings.`
+    case "auth/popup-blocked":
+      return "The sign-in window was blocked. Allow pop-ups and try again."
+    default:
+      return `Couldn't sign in (${e.code}). Try again.`
+  }
+}
+
 export function SignInScreen({ onSignIn }: { onSignIn: () => Promise<unknown> }) {
   const [error, setError] = useState<string | null>(null)
 
@@ -33,7 +48,8 @@ export function SignInScreen({ onSignIn }: { onSignIn: () => Promise<unknown> })
     try {
       await onSignIn()
     } catch (e) {
-      setError(e instanceof Error && e.message.includes("popup-closed") ? null : "Couldn't sign in. Try again.")
+      if (e instanceof FirebaseError && e.code === "auth/popup-closed-by-user") return
+      setError(signInError(e))
     }
   }
 
