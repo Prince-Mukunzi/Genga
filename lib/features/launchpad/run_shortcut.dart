@@ -112,18 +112,21 @@ Future<void> runShortcut(
     }
   }
 
+  // A replayed price is only trusted when it is part of the code. Otherwise
+  // the real amount is typed into MTN's menu and may differ this time.
+  final amountInCode = fields.contains(ShortcutField.amount);
   double? amount = switch (mode) {
     AmountMode.fixed => shortcut.fixedAmount,
-    AmountMode.ask => replay?.amount,
+    AmountMode.ask when amountInCode => replay?.amount,
     _ => null,
   };
   final needsAmountFirst =
-      amount == null &&
-      (mode == AmountMode.ask || fields.contains(ShortcutField.amount));
+      amount == null && (mode == AmountMode.ask || amountInCode);
   if (needsAmountFirst) {
     amount = await showGengaAmountPrompt(
       context,
       title: shortcut.name,
+      initial: replay?.amount,
       confirmLabel: 'Dial',
     );
     if (amount == null || amount <= 0 || !context.mounted) return;
@@ -139,20 +142,37 @@ Future<void> runShortcut(
     );
     return;
   }
-
-  if (!await dialUssd(code)) {
+  if (!await canDialUssd(code)) {
     if (context.mounted) _cantDial(context);
     return;
   }
 
-  final records =
+  var records =
       payFromOf(shortcut.payFrom) == PayFrom.momo && mode != AmountMode.none;
-  final note = [shortcut.name, ...details].join(', ');
-
-  if (records && amount != null) {
-    await _record(ref, shortcut, amount, note);
+  final account = records ? _momoAccount(ref) : null;
+  if (records && account == null) {
+    if (!context.mounted) return;
+    final dialAnyway = await showGengaConfirm(
+      context,
+      title: 'No MTN MoMo account here',
+      message:
+          'Add one to this space so Genga can log what you buy. You can '
+          'still dial without logging.',
+      confirmLabel: 'Dial anyway',
+    );
+    if (!dialAnyway) return;
+    records = false;
   }
+  final note = [shortcut.name, ...details].join(', ');
   final db = ref.read(databaseProvider);
+
+  // Everything is saved before dialing: once the dialer opens, iOS can
+  // suspend Genga before a write finishes, and the MoMo SMS would then
+  // look like a new payment.
+  int? recorded;
+  if (records && amount != null) {
+    recorded = await _record(ref, account!, shortcut, amount, note);
+  }
   final useId = mode == AmountMode.none
       ? null
       : await db.logShortcutUse(
@@ -164,6 +184,13 @@ Future<void> runShortcut(
             usedAt: DateTime.now(),
           ),
         );
+  final dialedAt = DateTime.now();
+
+  if (!await dialUssd(code)) {
+    if (recorded != null) await db.deleteTransaction(recorded);
+    if (context.mounted) _cantDial(context);
+    return;
+  }
 
   if (useId != null && mode == AmountMode.after && context.mounted) {
     final paid = await showGengaAmountPrompt(
@@ -177,7 +204,20 @@ Future<void> runShortcut(
     );
     if (paid == null || paid <= 0) return;
     await db.setShortcutUseAmount(useId, paid);
-    if (records) await _record(ref, shortcut, paid, note);
+    if (!records) return;
+    final captured = await db.findExpenseSince(
+      accountId: account!.id,
+      amount: paid,
+      // createdAt is stored to the second, so allow for rounding.
+      since: dialedAt.subtract(const Duration(minutes: 1)),
+    );
+    if (captured == null) {
+      await _record(ref, account, shortcut, paid, note);
+    } else if (captured.categoryId == null) {
+      await db.updateTransaction(
+        captured.copyWith(categoryId: Value(shortcut.categoryId)),
+      );
+    }
   }
 }
 
@@ -186,6 +226,13 @@ void _cantDial(BuildContext context) => showGengaToast(
   "This phone didn't open the dialer, so nothing was logged.",
   icon: AppIcons.xmark,
 );
+
+Account? _momoAccount(WidgetRef ref) {
+  final accounts = ref.read(accountsProvider).valueOrNull ?? const <Account>[];
+  return accounts
+      .where((a) => brandFor(a.accountType).id == 'mtn_momo')
+      .firstOrNull;
+}
 
 /// Dials a code typed straight into the launchpad. Nothing is recorded,
 /// since Genga can't know what it buys.
@@ -222,21 +269,13 @@ Map<ShortcutField, String> _decodeValues(String json) {
   };
 }
 
-Future<void> _record(
+Future<int> _record(
   WidgetRef ref,
+  Account account,
   Shortcut shortcut,
   double amount,
   String note,
 ) async {
-  final accounts = ref.read(accountsProvider).valueOrNull ?? const <Account>[];
-  final account =
-      accounts
-          .where((a) => brandFor(a.accountType).id == 'mtn_momo')
-          .firstOrNull ??
-      accounts.where((a) => a.isPrimary).firstOrNull ??
-      accounts.firstOrNull;
-  if (account == null) return;
-
   final id = await ref
       .read(databaseProvider)
       .insertTransaction(
@@ -260,4 +299,5 @@ Future<void> _record(
     ),
   );
   ref.read(widgetDataServiceProvider).updateWidgetData();
+  return id;
 }

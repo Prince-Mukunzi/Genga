@@ -3,12 +3,16 @@ import 'package:genga/core/database/database.dart';
 import 'package:genga/shared/brands/account_brand.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Returns false when the phone refused to open the dialer, which is
-/// always the case on the simulator and on some iPhones.
+Uri _ussdUri(String code) => Uri.parse('tel:${Uri.encodeComponent(code)}');
+
+/// False on the simulator and on devices with no phone. Some iPhones still
+/// say yes here and then refuse codes with * or #, which no API reports.
+Future<bool> canDialUssd(String code) => canLaunchUrl(_ussdUri(code));
+
+/// Returns false when the phone refused to open the dialer.
 Future<bool> dialUssd(String code) async {
-  final uri = Uri.parse('tel:${Uri.encodeComponent(code)}');
-  if (!await canLaunchUrl(uri)) return false;
-  return launchUrl(uri);
+  if (!await canDialUssd(code)) return false;
+  return launchUrl(_ussdUri(code));
 }
 
 VoidCallback? balanceDialerFor(Account account) {

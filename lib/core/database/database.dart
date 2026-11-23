@@ -1723,6 +1723,25 @@ class AppDatabase extends _$AppDatabase {
     await (delete(shortcuts)..where((s) => s.id.equals(id))).go();
   });
 
+  /// An expense of about [amount] logged on [accountId] since [since],
+  /// such as one SMS capture saved while a launchpad price was pending.
+  Future<TransactionEntry?> findExpenseSince({
+    required int accountId,
+    required double amount,
+    required DateTime since,
+  }) =>
+      (select(transactions)
+            ..where(
+              (t) =>
+                  t.accountId.equals(accountId) &
+                  t.type.equalsValue(TransactionType.expense) &
+                  t.amount.isBetweenValues(amount - 1, amount + 1) &
+                  t.createdAt.isBiggerOrEqualValue(since),
+            )
+            ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+            ..limit(1))
+          .getSingleOrNull();
+
   Stream<List<ShortcutUse>> watchRecentUses({int limit = 30}) =>
       (select(shortcutUses)
             ..orderBy([(u) => OrderingTerm.desc(u.usedAt)])
