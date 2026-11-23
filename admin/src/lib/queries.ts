@@ -85,9 +85,13 @@ export type Adoption = {
 
 const n = (v: number | null) => v ?? 0
 
-// Firestore caps a request at five aggregates, and a document missing any
-// summed field drops out of that whole request, so totals that must cover
-// every device (the count, each brand) get a request of their own.
+// Each sum is its own request: summing several fields at once needs a
+// composite index and drops any device missing one of the fields.
+async function sums<K extends string>(fields: readonly K[]): Promise<Record<K, number | null>> {
+  const totals = await Promise.all(fields.map(async (f) => (await aggregate({ total: sum(f) })).total))
+  return Object.fromEntries(fields.map((f, k) => [f, totals[k] ?? null])) as Record<K, number | null>
+}
+
 export async function fetchOverview(): Promise<Overview> {
   const brandIds = BRANDS.map((b) => b.id)
   // Index 0 is "opened in the last 24 hours", index 29 is "29 to 30 days ago".
@@ -98,31 +102,10 @@ export async function fetchOverview(): Promise<Overview> {
   )
 
   const [a, b, c, d, brandSums, brandMain, counts, adoption] = await Promise.all([
-    aggregate({
-      transactions: sum("transactions"),
-      transactions30d: sum("transactions30d"),
-      accounts: sum("accounts"),
-      recurring: sum("recurring"),
-    }),
-    aggregate({
-      spacesPersonal: sum("spacesPersonal"),
-      spacesFamily: sum("spacesFamily"),
-      spacesTeam: sum("spacesTeam"),
-      spaceMembers: sum("spaceMembers"),
-      budgets: sum("budgets"),
-    }),
-    aggregate({
-      expenses: sum("expenses"),
-      incomes: sum("incomes"),
-      transfers: sum("transfers"),
-      customCategories: sum("customCategories"),
-    }),
-    aggregate({
-      debtsLent: sum("debtsLent"),
-      debtsBorrowed: sum("debtsBorrowed"),
-      savingsGroups: sum("savingsGroups"),
-      savingsMembers: sum("savingsMembers"),
-    }),
+    sums(["transactions", "transactions30d", "accounts", "recurring"]),
+    sums(["spacesPersonal", "spacesFamily", "spacesTeam", "spaceMembers", "budgets"]),
+    sums(["expenses", "incomes", "transfers", "customCategories"]),
+    sums(["debtsLent", "debtsBorrowed", "savingsGroups", "savingsMembers"]),
     Promise.all(brandIds.map((id) => aggregate({ total: sum(`brands.${id}`) }))),
     Promise.all(brandIds.map((id) => countWhere(where("mainBrand", "==", id)))),
     Promise.all([
