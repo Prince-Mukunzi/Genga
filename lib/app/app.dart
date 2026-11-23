@@ -11,6 +11,7 @@ import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/providers/preferences_provider.dart';
 import 'package:genga/core/services/analytics_service.dart';
+import 'package:genga/core/services/usage_report_service.dart';
 import 'package:genga/features/family/join_family_sheet.dart';
 import 'package:genga/core/services/invite_link_service.dart';
 import 'package:genga/core/services/notification_service.dart';
@@ -49,6 +50,10 @@ class _GengaAppState extends ConsumerState<GengaApp>
       const Duration(seconds: 2),
       () => ref.read(widgetDataServiceProvider).updateWidgetData(),
     );
+    Future.delayed(
+      const Duration(seconds: 4),
+      () => ref.read(usageReportServiceProvider).reportIfDue(),
+    );
 
     ref.read(analyticsServiceProvider).startSession();
   }
@@ -68,6 +73,7 @@ class _GengaAppState extends ConsumerState<GengaApp>
       ref.read(widgetDataServiceProvider).updateWidgetData();
       ref.read(preferencesProvider.notifier).reschedule();
       analytics.startSession();
+      ref.read(usageReportServiceProvider).reportIfDue();
     } else if (state == AppLifecycleState.paused) {
       analytics.endSession();
     }
