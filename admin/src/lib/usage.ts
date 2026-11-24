@@ -29,7 +29,7 @@ const count = z.number().int().nonnegative()
 const timestamp = z.instanceof(Timestamp).transform((t) => t.toDate())
 
 export const snapshotSchema = z.object({
-  v: z.union([z.literal(1), z.literal(2)]),
+  v: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   platform: z.enum(["ios", "android"]),
   appVersion: z.string(),
   firstSeen: timestamp,
@@ -59,6 +59,12 @@ export const snapshotSchema = z.object({
   activeDays30: count.optional(),
   osMajor: count.optional(),
   language: z.string().optional(),
+  spent30d: count.optional(),
+  income30d: count.optional(),
+  fees30d: count.optional(),
+  spendShare30d: z.record(z.string(), count).optional(),
+  capture30d: z.record(z.enum(["momo", "equity"]), z.object({ read: count, missed: count })).optional(),
+  spacesJoined: count.optional(),
   widget: z.boolean().optional(),
   notifications: z.boolean().optional(),
 })

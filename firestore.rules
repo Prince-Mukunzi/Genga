@@ -53,16 +53,29 @@ service cloud.firestore {
           'activeDays30', 'retainedWeek2', 'retainedMonth2', 'sources30d',
           'firstTransaction', 'volumeBand', 'budgetsOver', 'debtsSettled',
           'savingsPayments30d', 'launchpad30d', 'widget', 'notifications',
-          'osMajor', 'language'
+          'osMajor', 'language',
+          'spent30d', 'income30d', 'fees30d', 'spendShare30d',
+          'capture30d', 'spacesJoined'
         ])
-        && d.v in [1, 2]
+        && d.v in [1, 2, 3]
         && d.platform in ['ios', 'android']
         && d.lastSeen == request.time
         && d.transactions is int
         && d.accounts is int
         && d.brands is map
         && d.momoCapture is bool
-        && (d.v == 1 || validUsageV2(d));
+        && (d.v == 1 || validUsageV2(d))
+        && (d.v < 3 || validUsageV3(d));
+    }
+
+    function validUsageV3(d) {
+      return d.spent30d is int && d.spent30d >= 0
+        && d.income30d is int && d.income30d >= 0
+        && d.fees30d is int && d.fees30d >= 0
+        && d.spendShare30d is map && d.spendShare30d.size() <= 40
+        && d.capture30d is map
+        && d.capture30d.keys().hasOnly(['momo', 'equity'])
+        && d.spacesJoined is int && d.spacesJoined >= 0;
     }
 
     function validUsageV2(d) {

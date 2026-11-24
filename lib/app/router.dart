@@ -6,6 +6,7 @@ import 'package:genga/core/database/database.dart';
 import 'package:genga/core/models/enums.dart';
 import 'package:genga/core/services/analytics_observer.dart';
 import 'package:genga/core/services/analytics_service.dart';
+import 'package:genga/core/services/capture_log.dart';
 import 'package:genga/core/services/equity_sms.dart';
 import 'package:genga/core/services/sms_source.dart';
 import 'package:genga/features/analytics/analytics_screen.dart';
@@ -185,6 +186,13 @@ AddTransactionScreen addScreenForUri(Uri uri) {
   final rawAmount = q['amount']?.replaceAll(RegExp(r'[^0-9.]'), '');
   final note = q['note']?.trim();
   final rawBalance = q['balance']?.replaceAll(RegExp(r'[^0-9.]'), '');
+  if (q['source'] == 'momo') {
+    CaptureLog.record(
+      SmsSource.momo,
+      read: rawAmount != null && double.tryParse(rawAmount) != null,
+      linkId: uri.query,
+    );
+  }
   return AddTransactionScreen(
     key: ValueKey(uri.query),
     initialType: type,
@@ -199,6 +207,7 @@ AddTransactionScreen addScreenForUri(Uri uri) {
 // the same as a MoMo message the shortcut could not read.
 AddTransactionScreen _equityScreen(Uri uri) {
   final sms = EquitySms.parse(uri.queryParameters['sms'] ?? '');
+  CaptureLog.record(SmsSource.equity, read: sms != null, linkId: uri.query);
   return AddTransactionScreen(
     key: ValueKey(uri.query),
     initialType: sms?.type ?? TransactionType.expense,

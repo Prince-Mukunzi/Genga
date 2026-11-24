@@ -11,6 +11,7 @@ import 'package:genga/core/family/family_providers.dart';
 import 'package:genga/core/providers/database_provider.dart';
 import 'package:genga/core/services/analytics_service.dart';
 import 'package:genga/core/services/app_icon_service.dart';
+import 'package:genga/core/services/capture_log.dart';
 import 'package:genga/core/services/notification_service.dart';
 import 'package:genga/core/services/sms_source.dart';
 import 'package:genga/core/services/usage_detail.dart';
@@ -312,6 +313,78 @@ class UsageReportService {
     };
   }
 
+  static int _round(double value, int step) =>
+      (value / step).round() * step;
+
+  static String _slug(String name) => name
+      .toLowerCase()
+      .replaceAll(RegExp('[^a-z]+'), '_')
+      .replaceAll(RegExp(r'^_|_$'), '');
+
+  /// Money in the last 30 days, rounded so no exact figure leaves the phone:
+  /// totals to the nearest 10,000, fees to the nearest 100, and each built-in
+  /// category as a whole-percent share of spending.
+  Future<Map<String, dynamic>> _money(int since) async {
+    final totals = await db.customSelect(
+      '''
+      SELECT
+        (SELECT COALESCE(SUM(t.amount), 0.0) FROM transactions t
+           LEFT JOIN categories c ON c.id = t.category_id
+           WHERE t.date >= ?1 AND t.type = 0
+             AND (c.type IS NULL OR c.type != ?2)) AS spent,
+        (SELECT COALESCE(SUM(t.amount), 0.0) FROM transactions t
+           LEFT JOIN categories c ON c.id = t.category_id
+           WHERE t.date >= ?1 AND t.type = 1
+             AND (c.type IS NULL OR c.type != ?2)) AS income,
+        (SELECT COALESCE(SUM(momo_fee), 0.0) FROM transactions
+           WHERE date >= ?1) AS fees,
+        (SELECT COUNT(*) FROM space_members m JOIN spaces s ON s.id = m.space_id
+           WHERE s.type != 'personal' AND m.is_current_user = 1
+             AND m.role != 'admin') AS joined
+      ''',
+      variables: [Variable.withInt(since), Variable.withString(balanceSyncType)],
+    ).getSingle();
+
+    final defaults = await db.customSelect(
+      "SELECT name FROM categories WHERE is_default = 1 AND type = 'expense'",
+    ).get();
+    final byCategory = await db.customSelect(
+      '''
+      SELECT c.name, c.is_default, SUM(t.amount) AS spent FROM transactions t
+      LEFT JOIN categories c ON c.id = t.category_id
+      WHERE t.date >= ?1 AND t.type = 0
+        AND (c.type IS NULL OR c.type != ?2)
+      GROUP BY c.id
+      ''',
+      variables: [Variable.withInt(since), Variable.withString(balanceSyncType)],
+    ).get();
+
+    final spent = totals.read<double>('spent');
+    final amounts = <String, double>{
+      for (final r in defaults) _slug(r.read<String>('name')): 0,
+      'custom': 0,
+      'none': 0,
+    };
+    for (final r in byCategory) {
+      final name = r.readNullable<String>('name');
+      final key = name == null
+          ? 'none'
+          : (r.read<bool>('is_default') ? _slug(name) : 'custom');
+      amounts[key] = (amounts[key] ?? 0) + r.read<double>('spent');
+    }
+
+    return {
+      'spent30d': _round(spent, 10000),
+      'income30d': _round(totals.read<double>('income'), 10000),
+      'fees30d': _round(totals.read<double>('fees'), 100),
+      'spendShare30d': {
+        for (final e in amounts.entries)
+          e.key: spent <= 0 ? 0 : (e.value / spent * 100).round(),
+      },
+      'spacesJoined': totals.read<int>('joined'),
+    };
+  }
+
   Future<Map<String, dynamic>> _snapshot() async {
     final since = DateTime.now()
             .subtract(const Duration(days: 30))
@@ -365,8 +438,10 @@ class UsageReportService {
     final team = n('spaces_team');
 
     return {
-      'v': 2,
+      'v': 3,
       ...await _habits(prefs),
+      ...await _money(since),
+      'capture30d': CaptureLog.last30Days(prefs),
       'platform': Platform.isIOS ? 'ios' : 'android',
       'appVersion': info.version,
       'lastSeen': FieldValue.serverTimestamp(),
