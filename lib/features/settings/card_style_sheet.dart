@@ -4,7 +4,6 @@ import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/radii.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/providers/card_style_provider.dart';
-import 'package:genga/core/providers/transactions_provider.dart';
 import 'package:genga/shared/animations/springs.dart';
 import 'package:genga/shared/brands/account_brand.dart';
 import 'package:genga/shared/brands/hills_art.dart';
@@ -18,11 +17,9 @@ void showCardStyleSheet(BuildContext context) {
     builder: (ctx) => Consumer(
       builder: (ctx, ref, _) {
         final current = ref.watch(cardStyleProvider);
-        final accounts = ref.watch(accountsProvider).valueOrNull ?? const [];
-        final sample = accounts.where((a) => a.isPrimary).firstOrNull ??
-            accounts.firstOrNull;
-        final brand = brandFor(sample?.accountType ?? 'mtn_momo');
-        final seed = sample?.id ?? 1;
+        // A deep blue shows every style's detail; pale brands wash it out.
+        final brand = brandFor('bk');
+        const seed = 3;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
