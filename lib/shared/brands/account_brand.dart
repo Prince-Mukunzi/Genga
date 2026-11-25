@@ -95,7 +95,7 @@ final kBrands = <AccountBrand>[
     ussdMenu: '*182#',
     balanceUssd: '*182*6*1#',
     automatedMomoPay: true,
-    logoScale: 1.35,
+    logoScale: 1.1,
   ),
   AccountBrand(
     id: 'airtel_money',
