@@ -6,12 +6,23 @@ enum BrandKind { mobileMoney, bank, other }
 
 enum LogoTone { original, white, whiteFromDark }
 
+class CardTones {
+  final Color light;
+  final Color mid;
+  final Color dark;
+  final Color glow;
+  final Color shade;
+
+  const CardTones(this.light, this.mid, this.dark, this.glow, this.shade);
+}
+
 class AccountBrand {
   final String id;
   final String name;
   final BrandKind kind;
   final String? logoAsset;
   final LogoTone tone;
+  final CardTones tones;
   final List<Gradient> layers;
   final bool light;
   final Color base;
@@ -22,11 +33,12 @@ class AccountBrand {
   final bool automatedMomoPay;
   final double logoScale;
 
-  const AccountBrand({
+  AccountBrand({
     required this.id,
     required this.name,
     required this.kind,
-    required this.layers,
+    required this.tones,
+    List<Gradient>? layers,
     this.light = false,
     required this.base,
     required this.onCard,
@@ -37,7 +49,7 @@ class AccountBrand {
     this.balanceUssd,
     this.automatedMomoPay = false,
     this.logoScale = 1,
-  });
+  }) : layers = layers ?? _mesh(tones);
 
   Color get onCardMuted => onCard.withValues(alpha: 0.7);
   bool get isLightCard => light;
@@ -45,22 +57,22 @@ class AccountBrand {
 
 const _white = Color(0xFFFFFFFF);
 
-List<Gradient> _mesh(int a, int b, int c, int glow, int shade) => [
+List<Gradient> _mesh(CardTones t) => [
   LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(a), Color(b), Color(c)],
+    colors: [t.light, t.mid, t.dark],
     stops: const [0, 0.55, 1],
   ),
   RadialGradient(
     center: const Alignment(1.05, -1.15),
     radius: 0.95,
-    colors: [Color(glow).withAlpha(140), Color(glow).withAlpha(0)],
+    colors: [t.glow.withAlpha(140), t.glow.withAlpha(0)],
   ),
   RadialGradient(
     center: const Alignment(-1.1, 1.25),
     radius: 1.05,
-    colors: [Color(shade).withAlpha(120), Color(shade).withAlpha(0)],
+    colors: [t.shade.withAlpha(120), t.shade.withAlpha(0)],
   ),
 ];
 
@@ -71,7 +83,13 @@ final kBrands = <AccountBrand>[
     kind: BrandKind.mobileMoney,
     logoAsset: 'assets/brands/momo.png',
     base: Color(0xFFFFCC00),
-    layers: _mesh(0xFFFFE867, 0xFFFFC800, 0xFFF09400, 0xFFFFF6B8, 0xFFB85F00),
+    tones: CardTones(
+      Color(0xFFFFE867),
+      Color(0xFFFFC800),
+      Color(0xFFF09400),
+      Color(0xFFFFF6B8),
+      Color(0xFFB85F00),
+    ),
     onCard: Color(0xFF00334A),
     icon: AppIcons.creditcardFill,
     ussdMenu: '*182#',
@@ -86,7 +104,13 @@ final kBrands = <AccountBrand>[
     logoAsset: 'assets/brands/airtel.png',
     tone: LogoTone.white,
     base: Color(0xFFED1C24),
-    layers: _mesh(0xFFFF5A63, 0xFFE1202A, 0xFF9A0E18, 0xFFFF9A9F, 0xFF4F0309),
+    tones: CardTones(
+      Color(0xFFFF5A63),
+      Color(0xFFE1202A),
+      Color(0xFF9A0E18),
+      Color(0xFFFF9A9F),
+      Color(0xFF4F0309),
+    ),
     onCard: _white,
     icon: AppIcons.creditcardFill,
     ussdMenu: '*182#',
@@ -97,7 +121,13 @@ final kBrands = <AccountBrand>[
     kind: BrandKind.bank,
     logoAsset: 'assets/brands/bk.png',
     base: Color(0xFF0A5BBE),
-    layers: _mesh(0xFF3FA2FF, 0xFF0F66D6, 0xFF06307A, 0xFF8BE0FF, 0xFF021846),
+    tones: CardTones(
+      Color(0xFF3FA2FF),
+      Color(0xFF0F66D6),
+      Color(0xFF06307A),
+      Color(0xFF8BE0FF),
+      Color(0xFF021846),
+    ),
     onCard: _white,
     icon: AppIcons.building2Fill,
     ussdMenu: '*334#',
@@ -110,7 +140,13 @@ final kBrands = <AccountBrand>[
     logoAsset: 'assets/brands/equity.png',
     tone: LogoTone.white,
     base: Color(0xFFA32A29),
-    layers: _mesh(0xFFDD5550, 0xFFA32A29, 0xFF561010, 0xFFFF9A84, 0xFF260404),
+    tones: CardTones(
+      Color(0xFFDD5550),
+      Color(0xFFA32A29),
+      Color(0xFF561010),
+      Color(0xFFFF9A84),
+      Color(0xFF260404),
+    ),
     onCard: _white,
     icon: AppIcons.building2Fill,
     ussdMenu: '*555#',
@@ -123,7 +159,13 @@ final kBrands = <AccountBrand>[
     logoAsset: 'assets/brands/im.png',
     tone: LogoTone.white,
     base: Color(0xFF2B7FA8),
-    layers: _mesh(0xFF2D5CB8, 0xFF2A8BA8, 0xFF33C2AC, 0xFF8CF5E0, 0xFF0C1B4A),
+    tones: CardTones(
+      Color(0xFF2D5CB8),
+      Color(0xFF2A8BA8),
+      Color(0xFF33C2AC),
+      Color(0xFF8CF5E0),
+      Color(0xFF0C1B4A),
+    ),
     onCard: _white,
     icon: AppIcons.building2Fill,
     ussdMenu: '*227#',
@@ -136,7 +178,13 @@ final kBrands = <AccountBrand>[
     logoAsset: 'assets/brands/access.png',
     tone: LogoTone.white,
     base: Color(0xFFF08A24),
-    layers: _mesh(0xFFFFC078, 0xFFF08A24, 0xFFCC5A08, 0xFFFFE6B8, 0xFF1F3A73),
+    tones: CardTones(
+      Color(0xFFFFC078),
+      Color(0xFFF08A24),
+      Color(0xFFCC5A08),
+      Color(0xFFFFE6B8),
+      Color(0xFF1F3A73),
+    ),
     onCard: _white,
     icon: AppIcons.building2Fill,
     ussdMenu: '*903#',
@@ -147,7 +195,13 @@ final kBrands = <AccountBrand>[
     kind: BrandKind.bank,
     logoAsset: 'assets/brands/ncba.png',
     base: Color(0xFF3A3436),
-    layers: _mesh(0xFF625A5C, 0xFF2E292A, 0xFF111011, 0xFFB3A7AA, 0xFF000000),
+    tones: CardTones(
+      Color(0xFF625A5C),
+      Color(0xFF2E292A),
+      Color(0xFF111011),
+      Color(0xFFB3A7AA),
+      Color(0xFF000000),
+    ),
     onCard: _white,
     icon: AppIcons.building2Fill,
     ussdMenu: '*650#',
@@ -160,7 +214,13 @@ final kBrands = <AccountBrand>[
     tone: LogoTone.white,
     logoScale: 0.95,
     base: Color(0xFF3A3A42),
-    layers: _mesh(0xFF50505A, 0xFF27272D, 0xFF111114, 0xFF8A8A99, 0xFF000000),
+    tones: CardTones(
+      Color(0xFF50505A),
+      Color(0xFF27272D),
+      Color(0xFF111114),
+      Color(0xFF8A8A99),
+      Color(0xFF000000),
+    ),
     onCard: _white,
     icon: AppIcons.moneyDollarCircleFill,
   ),
@@ -169,18 +229,31 @@ final kBrands = <AccountBrand>[
     name: 'Credit card',
     kind: BrandKind.other,
     base: Color(0xFF4A4F86),
-    layers: _mesh(0xFF7479C4, 0xFF3C4080, 0xFF13152D, 0xFFB3A6FF, 0xFF05060F),
+    tones: CardTones(
+      Color(0xFF7479C4),
+      Color(0xFF3C4080),
+      Color(0xFF13152D),
+      Color(0xFFB3A6FF),
+      Color(0xFF05060F),
+    ),
     onCard: _white,
     icon: AppIcons.creditcardFill,
   ),
 ];
 
-const _generic = AccountBrand(
+final _generic = AccountBrand(
   id: 'other',
   name: 'Account',
   kind: BrandKind.other,
   base: Color(0xFF3A3A42),
-  layers: [
+  tones: CardTones(
+    Color(0xFF4A4A52),
+    Color(0xFF2C2C33),
+    Color(0xFF16161B),
+    Color(0xFF7A7A88),
+    Color(0xFF000000),
+  ),
+  layers: const [
     LinearGradient(
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,

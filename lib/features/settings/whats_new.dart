@@ -45,6 +45,10 @@ const List<WhatsNewTip> whatsNewTips = [
 
 final List<ShippedFeature> shippedFeatures = [
   (
+    date: DateTime(2026, 11, 25),
+    title: 'Account cards show the thousand hills, in a style you pick in Settings',
+  ),
+  (
     date: DateTime(2026, 11, 23),
     title: 'Mark a payment as money lent or borrowed, so it leaves your spending',
   ),

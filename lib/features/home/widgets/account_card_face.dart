@@ -6,6 +6,7 @@ import 'package:genga/app/theme/colors.dart';
 import 'package:genga/app/theme/typography.dart';
 import 'package:genga/core/database/database.dart';
 import 'package:genga/shared/brands/account_brand.dart';
+import 'package:genga/shared/brands/hills_art.dart';
 import 'package:genga/shared/icons/app_icon.dart';
 import 'package:genga/shared/icons/app_icons.dart';
 import 'package:genga/shared/widgets/pressable.dart';
@@ -59,8 +60,9 @@ class AccountCardFace extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(GengaRadii.xxl),
-        child: BrandBackground(
+        child: HillsArt(
           brand: brand,
+          seed: account.id,
           child: Stack(
             children: [
               Positioned.fill(

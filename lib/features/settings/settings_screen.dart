@@ -46,6 +46,8 @@ import 'package:genga/core/services/contacts_access.dart';
 import 'package:genga/core/services/widget_data_service.dart';
 import 'package:genga/features/settings/momo_capture_sheet.dart';
 import 'package:genga/features/settings/app_icon_sheet.dart';
+import 'package:genga/features/settings/card_style_sheet.dart';
+import 'package:genga/core/providers/card_style_provider.dart';
 import 'package:genga/features/settings/note_tags_screen.dart';
 import 'package:genga/core/services/app_icon_service.dart';
 import 'package:genga/features/settings/tip_sheet.dart';
@@ -934,6 +936,13 @@ class _PreferencesGroupState extends ConsumerState<_PreferencesGroup>
             value: appIcon.label,
             onTap: () => showAppIconSheet(context, ref),
           ),
+        _IconRow(
+          icon: AppIcons.creditcardFill,
+          color: GengaColors.tintGray,
+          label: 'Card style',
+          value: ref.watch(cardStyleProvider)?.label,
+          onTap: () => showCardStyleSheet(context),
+        ),
         _IconSwitchRow(
           icon: AppIcons.bellFill,
           color: GengaColors.tintPink,

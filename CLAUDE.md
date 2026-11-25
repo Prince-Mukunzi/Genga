@@ -33,6 +33,7 @@ Before writing any new widget, search `lib/shared/` for an existing one. Only cr
 | Transaction row | `TransactionTile` |
 | Amount display | `AmountText` / `AnimatedAmount` |
 | Category icon | `CategoryIcon` |
+| Account card terrain (ridgelines / survey map / clay relief, per Settings) | `HillsArt` (`shared/brands/hills_art.dart`) |
 | Icons | `AppIcon` + `AppIcons` (Hugeicons) |
 | Screen scaffold | `GengaScaffold` |
 | Entrance motion | `EntranceAnimation` |

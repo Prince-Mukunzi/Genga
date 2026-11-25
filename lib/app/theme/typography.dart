@@ -190,4 +190,11 @@ abstract final class GengaTypography {
     decoration: TextDecoration.none,
     fontFeatures: [FontFeature.tabularFigures()],
   );
+
+  static const TextStyle cardMicro = TextStyle(
+    fontSize: 8,
+    fontWeight: FontWeight.w600,
+    decoration: TextDecoration.none,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
 }
