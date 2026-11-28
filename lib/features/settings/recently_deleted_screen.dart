@@ -36,12 +36,9 @@ class RecentlyDeletedScreen extends ConsumerWidget {
       for (final c in ref.watch(categoriesProvider).valueOrNull ?? <Category>[])
         c.id: c,
     };
-    final deleted = [
-      for (final d
-          in ref.watch(deletedTransactionsProvider).valueOrNull ??
-              <DeletedTransactionView>[])
-        if (accounts.containsKey(d.transaction.accountId)) d,
-    ];
+    final deleted =
+        ref.watch(deletedTransactionsProvider).valueOrNull ??
+        <DeletedTransactionView>[];
 
     return GengaScaffold(
       child: SafeArea(
