@@ -1,14 +1,21 @@
 import {AbsoluteFill, Easing, Img, random, staticFile, useCurrentFrame} from 'remotion';
 import {Headline} from '../Headline';
 import {mix, pop, ramp} from '../motion';
+import {Notification, purchase, transfer} from '../Notification';
 import {colors, font} from '../theme';
 
-const payments = [
-  ['Lunch', '4,500'], ['Moto', '1,200'], ['Groceries', '28,700'], ['Cash power', '10,000'],
-  ['Data bundle', '5,000'], ['Coffee', '3,000'], ['Rent', '180,000'], ['Airtime', '2,000'],
-  ['Pharmacy', '8,400'], ['Fuel', '15,000'], ['School fees', '65,000'], ['Dinner', '48,000'],
-  ['Water', '6,200'], ['Salon', '7,000'], ['Cinema', '9,000'], ['Market', '12,300'],
-] as const;
+const messages = [
+  transfer('4500', 'Aline UWASE', '250788000111', '07:12:09', 100, 412300),
+  purchase('1200', 'DEMO MOTO LTD', '07:40:51', 411100, 1),
+  transfer('28700', 'Diane DEMO', '250788000222', '08:05:33', 250, 382150),
+  purchase('10000', 'DEMO POWER LTD', '08:31:02', 372150, 2),
+  transfer('5000', 'Kevin SAMPLE', '250788000333', '08:47:19', 100, 367050),
+  purchase('3000', 'DEMO CAFE LTD', '09:02:44', 364050, 3),
+  transfer('65000', 'Claire SAMPLE', '250788000444', '09:15:27', 500, 298550),
+  purchase('2000', 'MTN RWANDACELL  LIMITED', '09:21:08', 296550, 4),
+  transfer('48000', 'Yves DEMO', '250788000555', '09:30:56', 250, 248300),
+  purchase('2400', 'DEMO PHARMACY', '09:38:34', 245900, 5),
+];
 
 const suck = 124;
 const land = 150;
@@ -22,40 +29,26 @@ export const Hook = () => {
 
   return (
     <AbsoluteFill style={{background: colors.background, fontFamily: font, overflow: 'hidden'}}>
-      {payments.map(([what, amount], i) => {
+      {messages.map((body, i) => {
         // Arrivals bunch up toward the end so the pile feels like it is speeding up.
-        const at = Math.round(92 * Math.pow(i / payments.length, 0.62)) - 10;
+        const at = Math.round(92 * Math.pow(i / messages.length, 0.62)) - 10;
         if (frame < at || pull >= 1) return null;
-        const t = pop(frame, at, 11, 190);
-        const x = 540 + (random(`x${i}`) - 0.5) * 420;
-        const y = i < 2 ? 640 + i * 560 : 260 + ((i * 397) % 1400);
-        const tilt = (random(`r${i}`) - 0.5) * 22;
+        const t = pop(frame, at, 13, 170);
+        const x = 540 + (random(`x${i}`) - 0.5) * 100;
+        const y = [760, 1180, 360, 1560, 960, 560, 1360, 220, 1700, 880][i] ?? 960;
+        const tilt = i === 0 ? 0 : (random(`r${i}`) - 0.5) * 12;
         return (
           <div
-            key={what}
+            key={body}
             style={{
               position: 'absolute',
-              left: mix(x, 540, pull) - 390,
-              top: mix(y, 960, pull) - 85,
-              width: 780,
-              padding: '34px 44px',
-              boxSizing: 'border-box',
-              borderRadius: 48,
-              background: 'rgba(36,36,41,0.97)',
-              border: '1.5px solid rgba(255,255,255,0.12)',
-              boxShadow: '0 30px 70px rgba(0,0,0,0.6)',
+              left: mix(x, 540, pull) - 480,
+              top: mix(y, 960, pull) - 150 - (1 - t) * 220,
               opacity: Math.min(1, t * 2),
-              transform: `scale(${(1.6 - 0.6 * t) * (1 - pull)}) rotate(${tilt + pull * 240}deg)`,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
+              transform: `scale(${(1.12 - 0.12 * t) * (1 - pull)}) rotate(${tilt + pull * 240}deg)`,
             }}
           >
-            <div>
-              <div style={{fontSize: 30, color: colors.muted, fontWeight: 500}}>Payment sent</div>
-              <div style={{fontSize: 46, color: colors.offWhite, fontWeight: 700}}>{what}</div>
-            </div>
-            <div style={{fontSize: 50, color: '#FF453A', fontWeight: 700}}>-{amount}</div>
+            <Notification body={body} />
           </div>
         );
       })}

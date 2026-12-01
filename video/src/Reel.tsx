@@ -5,7 +5,11 @@ import {Capture} from './scenes/Capture';
 import {Close} from './scenes/Close';
 import {Hook} from './scenes/Hook';
 import {Keypad} from './scenes/Keypad';
-import {People} from './scenes/People';
+import {Recurring} from './scenes/Recurring';
+import {Banks} from './scenes/Banks';
+import {Fees} from './scenes/Fees';
+import {Launchpad} from './scenes/Launchpad';
+import {Sync} from './scenes/Sync';
 import {Reports} from './scenes/Reports';
 import {WalletScene} from './scenes/WalletScene';
 import {colors} from './theme';
@@ -29,11 +33,15 @@ const Wallet = () => (
 export const scenes: {id: string; length: number; scene: ComponentType}[] = [
   {id: 'Hook', length: 180, scene: Hook},
   {id: 'Wallet', length: 390, scene: Wallet},
-  {id: 'Capture', length: 270, scene: Capture},
+  {id: 'Banks', length: 240, scene: Banks},
+  {id: 'Capture', length: 210, scene: Capture},
+  {id: 'Fees', length: 180, scene: Fees},
+  {id: 'Sync', length: 240, scene: Sync},
   {id: 'Keypad', length: 180, scene: Keypad},
+  {id: 'Launchpad', length: 390, scene: Launchpad},
+  {id: 'Recurring', length: 180, scene: Recurring},
   {id: 'Reports', length: 180, scene: Reports},
-  {id: 'People', length: 180, scene: People},
-  {id: 'Close', length: 180, scene: Close},
+  {id: 'Close', length: 210, scene: Close},
 ];
 
 export const reelLength = scenes.reduce((sum, item) => sum + item.length, 0);
