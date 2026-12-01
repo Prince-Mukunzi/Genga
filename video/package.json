@@ -1,0 +1,19 @@
+{
+  "name": "genga-reel",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.tsx",
+    "beat": "python3 audio/beat.py public/beat.wav",
+    "render": "remotion render src/index.tsx Reel out/genga-reel.mp4 --timeout=180000 --crf=17"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.548",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.548"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.0",
+    "typescript": "5.8.3"
+  }
+}
