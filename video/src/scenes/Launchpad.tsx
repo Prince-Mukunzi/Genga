@@ -16,7 +16,7 @@ const tiles = [
   {name: 'Balance', x: 793, to: {x: 790, y: 1300}},
 ];
 
-const t = {open: 34, burst: 52, choose: 120, meter: 150, meterTap: 182, amount: 192, typed: 214, dialTap: 258, code: 268};
+const t = {open: 30, burst: 60, choose: 120, meter: 150, meterTap: 180, amount: 195, typed: 210, dialTap: 270, code: 285};
 
 const code = '*720*1*04000123456#';
 
@@ -46,7 +46,7 @@ export const Launchpad = () => {
 
       {frame >= t.burst && gone < 1
         ? tiles.map((tile, i) => {
-            const each = pop(frame, t.burst + i * 7, 11, 130);
+            const each = pop(frame, t.burst + i * 7.5, 11, 130);
             const picked = tile.name === 'Electricity';
             const from = at(tile.x * k, 735 * k);
             const x = mix(from.x, tile.to.x, each);
@@ -83,7 +83,7 @@ export const Launchpad = () => {
             <div style={{position: 'relative'}}>
               <Crop name="pad-amount" x={0} y={2167} w={1320} h={590} scale={980 / 1320} />
               <div style={{position: 'absolute', left: (258 * 980) / 1320, top: ((2378 - 2167) * 980) / 1320, width: (200 * 980) / 1320, height: (90 * 980) / 1320, background: '#1E1E22', display: 'flex', alignItems: 'center', paddingLeft: (10 * 980) / 1320, fontFamily: font, fontSize: (54 * 980) / 1320, color: colors.offWhite}}>
-                {'5000'.slice(0, Math.max(0, Math.floor((frame - t.typed) / 8) + 1)) || <span style={{color: colors.muted}}>0</span>}
+                {'5000'.slice(0, Math.max(0, Math.floor((frame - t.typed) / 15) + 1)) || <span style={{color: colors.muted}}>0</span>}
               </div>
             </div>
           </div>

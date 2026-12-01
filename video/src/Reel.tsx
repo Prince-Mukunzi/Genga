@@ -50,7 +50,7 @@ export const Reel = () => {
   let from = 0;
   return (
     <AbsoluteFill style={{background: colors.background}}>
-      <Audio src={staticFile('beat.wav')} />
+      <Audio src={staticFile('mix.wav')} />
       {scenes.map(({id, length, scene: Scene}) => {
         const start = from;
         from += length;

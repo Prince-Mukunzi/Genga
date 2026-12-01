@@ -9,7 +9,7 @@ const rows = [0, 1, 2, 3, 4];
 const top = 368;
 const step = 216;
 const height = 193;
-const t = {lift: 54, back: 150};
+const t = {lift: 60, back: 150};
 
 export const Recurring = () => {
   const frame = useCurrentFrame();
@@ -28,7 +28,7 @@ export const Recurring = () => {
       </AbsoluteFill>
       {frame >= t.lift
         ? rows.map((i) => {
-            const each = pop(frame, t.lift + i * 8, 12, 130) * (1 - ramp(frame, t.back + i * 2, t.back + 18 + i * 2));
+            const each = pop(frame, t.lift + i * 7.5, 12, 130) * (1 - ramp(frame, t.back + i * 2, t.back + 18 + i * 2));
             const from = at(660, top + i * step + height / 2);
             const side = i % 2 === 0 ? -1 : 1;
             return each > 0.01 ? (

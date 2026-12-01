@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "studio": "remotion studio src/index.tsx",
-    "beat": "python3 audio/beat.py public/beat.wav",
+    "mix": "python3 audio/mix.py",
     "render": "remotion render src/index.tsx Reel out/genga-reel.mp4 --timeout=180000 --crf=17"
   },
   "dependencies": {

@@ -17,9 +17,9 @@ const keys = [
   {label: '0', x: 502, y: 2319},
 ];
 
-const first = 18;
-const gap = 12;
-const total = 132;
+const first = 15;
+const gap = 15;
+const total = 150;
 
 export const Keypad = () => {
   const frame = useCurrentFrame();

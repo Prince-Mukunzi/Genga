@@ -2,3 +2,5 @@ node_modules/
 out/
 capture/
 .sim-backup/
+audio/*.mp3
+public/mix.wav

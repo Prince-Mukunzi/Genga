@@ -9,7 +9,7 @@ import {colors, font} from '../theme';
 
 const message = transfer('2500', 'Jean SAMPLE', '250788000666', '09:41:07', 100, 236000);
 
-const t = {sms: 12, dive: 76, filled: 90, pick: 156};
+const t = {sms: 15, dive: 76, filled: 90, pick: 150};
 
 export const Capture = () => {
   const frame = useCurrentFrame();

@@ -31,7 +31,7 @@ export const Hook = () => {
     <AbsoluteFill style={{background: colors.background, fontFamily: font, overflow: 'hidden'}}>
       {messages.map((body, i) => {
         // Arrivals bunch up toward the end so the pile feels like it is speeding up.
-        const at = Math.round(92 * Math.pow(i / messages.length, 0.62)) - 10;
+        const at = i === 0 ? -10 : Math.round((92 * Math.pow(i / messages.length, 0.62)) / 7.5) * 7.5;
         if (frame < at || pull >= 1) return null;
         const t = pop(frame, at, 13, 170);
         const x = 540 + (random(`x${i}`) - 0.5) * 100;

@@ -19,7 +19,7 @@ const spend = [
   {name: 'Other', share: 16, color: '#55555C'},
 ];
 
-const t = {lift: 76, back: 156};
+const t = {lift: 75, back: 150};
 
 export const Reports = () => {
   const frame = useCurrentFrame();

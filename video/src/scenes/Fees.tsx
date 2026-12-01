@@ -1,51 +1,74 @@
 import {AbsoluteFill, Easing, useCurrentFrame} from 'remotion';
+import {AppCard} from '../AppCard';
 import {Device, Ripple, Shot, Tilted} from '../Device';
+import {Label, RollingNumber} from '../Figures';
 import {Headline} from '../Headline';
 import {mix, pop, ramp} from '../motion';
-import {Pop} from '../Pop';
-import {Scrim, Stage} from '../Stage';
+import {bump, Scrim, Stage} from '../Stage';
 import {colors, font} from '../theme';
 
-const t = {yes: 40, receipt: 48, fee: 80, total: 116};
-
-const Line = ({label, value, color, progress}: {label: string; value: string; color: string; progress: number}) => (
-  <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', opacity: Math.min(1, progress * 1.5), transform: `translateX(${(1 - progress) * 420}px)`}}>
-    <span style={{fontSize: 54, fontWeight: 500, color: colors.muted}}>{label}</span>
-    <span style={{fontSize: 96, fontWeight: 700, color}}>{value}</span>
-  </div>
-);
+const t = {yes: 30, out: 36, fee: 60, merge: 90};
+const gold = '#FFC93C';
 
 export const Fees = () => {
   const frame = useCurrentFrame();
   const arrive = pop(frame, 0, 15, 90);
-  const card = pop(frame, t.receipt, 13, 100);
-  const count = ramp(frame, t.total, t.total + 28, Easing.out(Easing.cubic));
-  const stamp = pop(frame, t.total, 9, 170);
-  const total = Math.round(2500 + 100 * count);
+  const leave = ramp(frame, t.out, t.out + 20, Easing.in(Easing.cubic));
+  const card = pop(frame, t.out + 4, 16, 90);
+  const amount = pop(frame, t.out + 12, 16, 100);
+  const fee = pop(frame, t.fee, 14, 130);
+  const travel = ramp(frame, t.merge - 14, t.merge, Easing.in(Easing.cubic));
+  const flare = bump(frame, t.merge);
+  const detail = ramp(frame, t.merge + 20, t.merge + 36);
+  const drift = ramp(frame, t.out, 180, Easing.linear);
 
   return (
-    <Stage length={180} hits={[t.total]} glow="255,159,10">
-      <AbsoluteFill style={{opacity: 1 - Math.min(1, card) * 0.85, filter: card > 0.01 ? `blur(${Math.min(1, card) * 10}px)` : 'none'}}>
-        <Tilted y={mix(-20, 0, arrive)} dy={(1 - arrive) * 400} scale={1 - card * 0.1}>
-          <Device>
-            <Shot name="capture-fee" />
-            <Ripple frame={frame} at={t.yes} x={660} y={2425} />
-          </Device>
-        </Tilted>
-      </AbsoluteFill>
+    <Stage length={180} hits={[t.merge]} glow="255,201,60">
+      {leave < 1 ? (
+        <AbsoluteFill style={{opacity: 1 - leave}}>
+          <Tilted y={mix(-18, 0, arrive)} dy={(1 - arrive) * 400 + leave * 900} scale={1 - leave * 0.15}>
+            <Device>
+              <Shot name="capture-fee" />
+              <Ripple frame={frame} at={t.yes} x={660} y={2425} />
+            </Device>
+          </Tilted>
+        </AbsoluteFill>
+      ) : null}
 
-      {frame >= t.receipt ? (
-        <Pop x={540} y={mix(1900, 1030, card)} opacity={Math.min(1, card * 2)} tilt={(1 - card) * 8}>
-          <div style={{width: 940, boxSizing: 'border-box', padding: '70px 70px 60px', borderRadius: 72, background: '#1E1E22', border: '2px solid rgba(255,255,255,0.1)', fontFamily: font, boxShadow: '0 60px 140px rgba(0,0,0,0.75)', display: 'flex', flexDirection: 'column', gap: 34, overflow: 'hidden'}}>
-            <Line label="You sent" value="2,500" color={colors.offWhite} progress={pop(frame, t.receipt + 8, 13, 140)} />
-            <Line label="MoMo fee" value="+ 100" color="#FF9F0A" progress={pop(frame, t.fee, 11, 150)} />
-            <div style={{height: 0, borderTop: '5px dashed rgba(237,234,228,0.3)'}} />
-            <div style={{textAlign: 'center', transform: `scale(${frame < t.total ? 0.9 : 0.9 + stamp * 0.1})`, opacity: frame < t.total ? 0.25 : 1}}>
-              <div style={{fontSize: 50, fontWeight: 500, color: colors.muted}}>Left your wallet</div>
-              <div style={{fontSize: 220, fontWeight: 800, letterSpacing: -8, color: colors.offWhite, fontVariantNumeric: 'tabular-nums'}}>{total.toLocaleString('en-US')}</div>
+      {frame >= t.out ? (
+        <>
+          <div style={{position: 'absolute', inset: 0, perspective: 1800}}>
+            <div style={{position: 'absolute', left: 90, top: 450 - (1 - card) * 700, opacity: Math.min(1, card), transform: `rotateX(${mix(26, 8, drift)}deg) rotateY(${mix(-14, 9, drift)}deg) scale(${1 + flare * 0.025})`}}>
+              <AppCard name="momo-242200" next="momo-239600" roll={ramp(frame, t.merge, t.merge + 20, Easing.bezier(0.7, 0, 0.15, 1))} sheen={ramp(frame, t.merge + 2, t.merge + 36)} width={900} glow="rgba(255,201,60,0.28)" />
             </div>
           </div>
-        </Pop>
+
+          <div style={{position: 'absolute', left: 0, right: 0, top: 990 + (1 - amount) * 200, opacity: Math.min(1, amount)}}>
+            <Label>{frame < t.merge ? 'You sent' : 'Left your wallet'}</Label>
+            <div style={{transform: `scale(${1 + flare * 0.07})`, textShadow: `0 0 ${flare * 90}px ${gold}`}}>
+              <RollingNumber frame={frame} from="2,500" to="2,600" at={t.merge - 2} size={290} />
+            </div>
+          </div>
+
+          {frame >= t.fee && travel < 1 ? (
+            <div style={{position: 'absolute', left: 0, right: 0, top: mix(1450, 1150, travel) + (1 - fee) * 140, opacity: Math.min(1, fee) * (1 - ramp(frame, t.merge - 5, t.merge)), transform: `scale(${1 - travel * 0.55})`, fontFamily: font, textAlign: 'center'}}>
+              <div style={{fontSize: 150, fontWeight: 600, color: gold, letterSpacing: -4, textShadow: `0 0 60px rgba(255,201,60,0.5)`}}>+100</div>
+              <Label color={gold}>MoMo fee</Label>
+            </div>
+          ) : null}
+
+          <div style={{position: 'absolute', left: 150, right: 150, top: 1440, opacity: detail, transform: `translateY(${(1 - detail) * 40}px)`, fontFamily: font}}>
+            <div style={{height: 2, background: `linear-gradient(90deg, transparent, rgba(255,201,60,0.7), transparent)`, transform: `scaleX(${detail})`}} />
+            <div style={{display: 'flex', justifyContent: 'space-between', marginTop: 44, fontSize: 52, color: colors.muted}}>
+              <span>
+                Sent <b style={{color: colors.offWhite, fontWeight: 600}}>2,500</b>
+              </span>
+              <span>
+                MoMo fee <b style={{color: gold, fontWeight: 600}}>100</b>
+              </span>
+            </div>
+          </div>
+        </>
       ) : null}
 
       <Scrim />
